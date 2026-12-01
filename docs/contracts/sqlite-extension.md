@@ -19,13 +19,15 @@ It follows the driver's [asynchronous connection and cursor context managers](ht
 No database server, ORM or connection pool is generated.
 
 `Settings.sqlite_path` is a `Path` loaded from `SQLITE_PATH`, including the
-normal `.env` settings file. The example is `data/app.sqlite3`, relative to the
+normal `.env` settings file; the extension's `.env.example` is the core one
+(`SERVICE_NAME`, `ENVIRONMENT`, `HOST`, `PORT`) plus `SQLITE_PATH`. The example is `data/app.sqlite3`, relative to the
 process working directory. Application code passes that path to
 `connect_database`; importing the client or generating the project opens no
 database. Entering the connection context creates missing parent directories.
 
-The SQLite extension owns its environment example and initial migration seed.
-The base Python content plan must not replace them with Postgres examples.
+The SQLite extension owns its environment example and initial migration seed,
+with or without `--example`. The base Python content plan must not replace them
+with Postgres examples.
 The manifest records `extensions.database: sqlite`; generated helpers, settings,
 migration and usage notes remain user-owned seeds after creation.
 
@@ -44,9 +46,9 @@ example table. The generated operations guide shows an explicit application
 step. There is no automatic startup migration, version ledger, schema diff or
 rollback manager. Owners must review and evolve the seed for their application.
 
-The sample API repository remains in memory until application code integrates
-the client. Enabling the extension does not silently replace its storage or
-make the ordinary health route depend on a database.
+With `--example`, the sample API repository remains in memory until application
+code integrates the client. Enabling the extension does not silently replace its
+storage or make the ordinary health route depend on a database.
 
 ## Local development and storage
 

@@ -56,9 +56,11 @@ kickstart create system platform --runtime local   # Docker Compose only
 kickstart adopt path/to/repo --check   # check an existing repo against the standard
 ```
 
-For Python, Postgres and JWT add independent database and token/password helpers.
-The example `/users` routes still use in-memory storage; signup, login, credential
-persistence, and route protection are application work. See the
+A Python service starts with a health route and its test, and its `.env.example`
+lists only the settings its code reads. Add `--example` for sample `/users` routes
+(in-memory), entities and a users migration. Postgres and JWT add independent
+database and token/password helpers; signup, login, credential persistence, and
+route protection are application work. See the
 [Python Postgres/JWT contract](docs/contracts/python-postgres-jwt.md).
 
 ## What it generates
@@ -72,7 +74,8 @@ persistence, and route protection are application work. See the
   deploy workflow, until you know where it will run. `--cloud none` only removes
   provider targets. Create projects inside its `apps/`, `services/`, `libs/` or
   `tools/` directory (for example `--root platform/services`) and the system
-  root's `make check` and CI run them.
+  root's `make check` and CI run them. The root's Docker Compose file starts with
+  no services; add one per contained project you want to run locally.
 
 Every project also gets `AGENTS.md`, `CLAUDE.md`, `docs/` and
 `.kickstart/scaffold.json`.
