@@ -3,7 +3,7 @@
 from typing import Literal, NotRequired, TypedDict
 
 ProjectKind = Literal["service", "worker", "frontend", "library", "cli", "system"]
-RepoLayout = Literal["single-project", "monorepo"]
+RepoLayout = Literal["single-project", "monorepo", "system-member"]
 MANIFEST_PATH = ".kickstart/scaffold.json"
 JsonValue = str | int | float | bool | None | list["JsonValue"] | dict[str, "JsonValue"]
 ParsedManifest = dict[str, JsonValue]

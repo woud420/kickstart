@@ -2,8 +2,9 @@ from src.generator.base import BaseGenerator
 from src.utils.github import create_repo
 from src.stack.profile import stack_registry, SystemSelection
 from src.generator.layouts import system_directories
-from src.generator.scaffold_contract import ScaffoldArtifacts, ScaffoldContract
+from src.generator.scaffold_contract import SYSTEM_CHILD_MANIFEST_GLOBS, ScaffoldArtifacts, ScaffoldContract
 from src.generator.specs import SystemSpec
+from src.generator.system_membership import place_project
 from src.generator.template_plan import TemplatePlan
 from src.utils.types import GeneratorConfig, TemplateValue
 
@@ -64,6 +65,8 @@ class SystemGenerator(BaseGenerator):
 
     def create(self) -> None:
         selection = self.selection
+        # A system inside another system stays standalone; this only reports why.
+        place_project(self.project, "system", gh=self.gh)
 
         directories = system_directories(selection)
         
@@ -201,6 +204,7 @@ class SystemGenerator(BaseGenerator):
             "include_backstage": selection.include_backstage,
             "include_obsidian": selection.include_obsidian,
             "artifact_label": selection.artifact_label.lower(),
+            "child_manifest_globs": list(SYSTEM_CHILD_MANIFEST_GLOBS),
         }
 
     def _create_helm_structure(self) -> None:

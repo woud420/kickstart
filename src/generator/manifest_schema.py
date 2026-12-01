@@ -69,6 +69,8 @@ def manifest_v4_schema() -> ParsedManifest:
                 "properties": {"project": {"required": ["language"]}},
             },
         ),
+        # Systems are never wired into another system; only leaf projects are members.
+        _when(_at("project.repo_layout", {"const": "system-member"}), {"not": _at("project.kind", {"const": "system"})}),
     ]
     languages = {
         "service": ["python", "rust", "typescript", "go", "cpp"],

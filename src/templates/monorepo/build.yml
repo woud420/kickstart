@@ -21,7 +21,8 @@ jobs:
           bun-version: "{{ bun_version }}"
 
 {% endif %}
-      - run: make install
-      - run: make typecheck
-      - run: make test
-      - run: make build
+      # Root files only (CHILDREN=): test.yml checks each contained project with its toolchain.
+      - run: make install CHILDREN=
+      - run: make typecheck CHILDREN=
+      - run: make test CHILDREN=
+      - run: make build CHILDREN=

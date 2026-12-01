@@ -61,4 +61,22 @@ make tf-plan ENV=dev
 {% endif -%}
 ```
 
+## Contained Projects
+
+Create projects inside a component slot so this root runs them:
+
+```bash
+kickstart create service api --lang python --root services
+kickstart create frontend web --root apps
+```
+
+A project in `apps/`, `services/`, `libs/` or `tools/` is a member of this system: its
+manifest records `repo_layout: system-member` and it gets no `.github/` directory.
+`make install`, `make test`, `make check` and `make build` here run the same target in
+every member found when the command runs (`build` only where a member's manifest
+declares it), and `make children` lists them. Run only this root's own checks with
+`make check CHILDREN=`, or a subset with `make check CHILDREN=services/api`. The
+`test.yml` workflow runs each member's `make check` with its language toolchain.
+Nested systems are skipped.
+
 Review `docs/decisions/0001-stack-profile.md` before adding production resources.

@@ -7,6 +7,7 @@ from src.generator.file_plan import ContentFile
 from src.generator.layouts import cli_directories, library_directories
 from src.generator.scaffold_contract import ScaffoldArtifacts, ScaffoldContract
 from src.generator.specs import CliSpec, LibrarySpec
+from src.generator.system_membership import place_project
 from src.generator.template_plan import TemplatePlan
 from src.generator.template_plans import cli_template_plan, library_template_plan
 from src.stack.profile import stack_registry
@@ -173,13 +174,15 @@ class LibraryGenerator(BaseGenerator):
         language_setup_fn: Callable[[], bool],
     ) -> None:
         """Create a package-like project using the shared generator flow."""
+        placement = place_project(self.project, scaffold_contract.project_kind, gh=self.gh)
+
         def github_create_fn() -> bool | None:
             return create_repo(self.name) if self.gh else None
 
         self.execute_create_flow(
             directories=directories,
-            template_plan=template_plan,
-            scaffold_contract=scaffold_contract,
+            template_plan=placement.template_plan(template_plan),
+            scaffold_contract=placement.contract(scaffold_contract),
             success_message=success_message,
             language_setup_fn=language_setup_fn,
             github_create_fn=github_create_fn if self.gh else None,

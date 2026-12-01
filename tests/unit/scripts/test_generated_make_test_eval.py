@@ -188,3 +188,16 @@ def test_optional_cleanup_failure_preserves_target_result_and_records_warning(tm
     assert result.cleanup_errors == (f"node_modules: OSError errno={errno.ENOTEMPTY}",)
     assert (component / "node_modules").is_dir()
     assert not (component / ".cache").exists()
+
+
+def test_system_roots_run_only_their_own_target(tmp_path: Path) -> None:
+    from scripts.generated_make_test_eval import run_make_tests
+
+    root = _component(tmp_path, "system", kind="system")
+    # The root target fails if it would recurse into its contained projects.
+    (root / "Makefile").write_text('CHILDREN ?= services/leaf\ntest:\n\t@test -z "$(CHILDREN)"\n', encoding="utf-8")
+    leaf = _component(tmp_path, "leaf", kind="service")
+
+    results = run_make_tests(tmp_path, timeout_seconds=5, workers=2, target="test", env=os.environ.copy())
+
+    assert {result.path: result.returncode for result in results} == {leaf: 0, root: 0}

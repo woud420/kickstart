@@ -208,7 +208,13 @@ def operations_content(contract: ScaffoldContract, profile: ProjectionProfile = 
     """Render ``docs/operations/README.md`` for the contract's project kind."""
     if profile == PROFILE_TYPESCRIPT_CLOUDFLARE_WORKER and contract.is_worker:
         return _worker_operations_content()
+    member = contract.repo_layout == "system-member"
     if contract.project_kind == "cli":
+        ci = (
+            "the enclosing system root's CI invokes this same target"
+            if member
+            else "CI emits `.github/workflows/ci.yml` to invoke this same target"
+        )
         return (
             "# Operations\n\n"
             "- `make install`: install package dependencies.\n"
@@ -216,18 +222,22 @@ def operations_content(contract: ScaffoldContract, profile: ProjectionProfile = 
             "- `make lint`: run the language linter (and clippy for Rust, ESLint for TypeScript).\n"
             "- `make fmt`: format sources in place.\n"
             "- `make typecheck`: run the language type checker.\n"
-            "- `make check`: run lint + typecheck + tests; CI emits `.github/workflows/ci.yml` "
-            "to invoke this same target.\n\n"
+            f"- `make check`: run lint + typecheck + tests; {ci}.\n\n"
             "Add packaging, installation, release, signing, and operator runbooks here as the "
             "CLI matures.\n"
         )
+    ci = (
+        "The enclosing system root's `.github/workflows/test.yml` runs this project's `make check`"
+        if member
+        else "The generated `.github/workflows/ci.yml` runs `make check`"
+    )
     return (
         "# Operations\n\n"
         f"Document {contract.operations_subjects} here.\n"
         "\n"
         "Canonical make targets: `install`, `test`, `lint`, `fmt`, `typecheck`, `check`, "
-        "`build`. Services with a `Dockerfile` also expose `docker-build`. The generated "
-        "`.github/workflows/ci.yml` runs `make check` on push and pull requests.\n"
+        f"`build`. Services with a `Dockerfile` also expose `docker-build`. {ci} "
+        "on push and pull requests.\n"
     )
 
 

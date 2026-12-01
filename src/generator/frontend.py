@@ -2,6 +2,7 @@ from src.generator.base import BaseGenerator
 from src.generator.layouts import frontend_directories
 from src.generator.scaffold_contract import ScaffoldArtifacts, ScaffoldContract
 from src.generator.specs import FrontendSpec
+from src.generator.system_membership import place_project
 from src.generator.template_plans import frontend_template_plan
 from src.utils.github import create_repo
 from src.utils.types import GeneratorConfig
@@ -19,8 +20,9 @@ class FrontendGenerator(BaseGenerator):
 
     def create(self) -> None:
         directories = frontend_directories()
-        template_plan = frontend_template_plan()
-
+        placement = place_project(self.project, "frontend", gh=self.gh)
+        template_plan = placement.template_plan(frontend_template_plan())
+        
         success_message: str = f"Frontend app '{self.name}' created successfully in '{self.project}'!"
         
         def github_create_fn() -> bool | None:
@@ -29,14 +31,14 @@ class FrontendGenerator(BaseGenerator):
         self.execute_create_flow(
             directories=directories,
             template_plan=template_plan,
-            scaffold_contract=ScaffoldContract(
+            scaffold_contract=placement.contract(ScaffoldContract(
                 project_kind="frontend",
                 language="typescript",
                 framework="react",
                 execution_models=("static-site",),
                 runtime_platforms=("static-host",),
                 artifacts=ScaffoldArtifacts(static_site="vite", image="dockerfile"),
-            ),
+            )),
             success_message=success_message,
             github_create_fn=github_create_fn if self.gh else None
         )

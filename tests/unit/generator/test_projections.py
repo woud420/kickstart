@@ -241,3 +241,14 @@ def test_worker_agent_map_derives_commands_from_contract_lifecycle() -> None:
     assert "`npm ci`" in content
     assert "before `npm run deploy`" in content
     assert "make check" not in content
+
+
+def test_system_member_operations_point_at_the_system_root_ci() -> None:
+    from dataclasses import replace
+
+    for contract in (_service_contract(), _cli_contract()):
+        standalone = operations_content(contract)
+        member = operations_content(replace(contract, repo_layout="system-member"))
+        assert ".github/workflows/ci.yml" in standalone
+        assert ".github/workflows/ci.yml" not in member
+        assert "enclosing system root's" in member

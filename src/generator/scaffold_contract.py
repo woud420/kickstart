@@ -38,7 +38,17 @@ from src.generator.ownership_plan import OwnershipRecord, ownership_from_manifes
 SEMANTICS_REFERENCE = f"https://github.com/woud420/kickstart/blob/v{__version__}/docs/scaffold-contract.md"
 
 _PROJECT_KINDS: frozenset[str] = frozenset({"service", "worker", "frontend", "library", "cli", "system"})
-_REPO_LAYOUTS: frozenset[str] = frozenset({"single-project", "monorepo"})
+_REPO_LAYOUTS: frozenset[str] = frozenset({"single-project", "monorepo", "system-member"})
+
+# Where a system root finds its contained projects. The generated root Makefile
+# discovers children from these same globs each time it runs.
+SYSTEM_COMPONENT_SLOTS: tuple[str, ...] = ("apps", "services", "libs", "tools")
+SYSTEM_CHILD_MANIFEST_GLOBS: tuple[str, ...] = tuple(f"{slot}/*/{MANIFEST_PATH}" for slot in SYSTEM_COMPONENT_SLOTS)
+SYSTEM_VALIDATION = (
+    "Root make install, test, check and build run that target in each contained project matched "
+    "by child_manifest_globs when the command runs; test and check run the root's scaffold checks "
+    "first, build runs only where a child's lifecycle declares it, and nested systems are skipped."
+)
 
 def load_parsed_manifest(manifest_file: "Path", reader: ContentReader = WORKING_TREE) -> ParsedManifest:
     """Read and parse an on-disk scaffold manifest, fail-closed.
@@ -263,17 +273,9 @@ class ScaffoldContract:
                 composition=self.recorded_composition or {
                     "status": "experimental",
                     "workspace_tooling": self.workspace_tooling,
-                    "component_slots": ["apps", "services", "libs", "tools"],
-                    "child_manifest_globs": [
-                        "apps/*/.kickstart/scaffold.json",
-                        "services/*/.kickstart/scaffold.json",
-                        "libs/*/.kickstart/scaffold.json",
-                        "tools/*/.kickstart/scaffold.json",
-                    ],
-                    "validation": (
-                        "System roots validate scaffold files only. Validate contained projects "
-                        "by reading child manifests and running their lifecycle commands."
-                    ),
+                    "component_slots": list(SYSTEM_COMPONENT_SLOTS),
+                    "child_manifest_globs": list(SYSTEM_CHILD_MANIFEST_GLOBS),
+                    "validation": SYSTEM_VALIDATION,
                 },
             )
             manifest = system_manifest
