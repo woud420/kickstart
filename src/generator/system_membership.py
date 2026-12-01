@@ -89,11 +89,12 @@ def enclosing_system(project_dir: Path) -> EnclosingSystem | None:
     """Return the nearest ancestor system; unreadable or non-system manifests are passed over."""
     for ancestor in project_dir.resolve().parents:
         manifest_file = ancestor / MANIFEST_PATH
-        if not manifest_file.is_file():
-            continue
         try:
+            # Python before 3.14 raises instead of returning False for an unreadable directory.
+            if not manifest_file.is_file():
+                continue
             manifest = load_parsed_manifest(manifest_file)
-        except ManifestShapeError:
+        except (OSError, ManifestShapeError):
             continue
         project = manifest.get("project")
         composition = manifest.get("composition")

@@ -136,3 +136,17 @@ def test_a_system_that_predates_member_wiring_keeps_slot_projects_standalone(tmp
     assert not placement.member
     assert placement.notice is not None and "validates scaffold files only" in placement.notice
     assert "standalone project with its own CI" in placement.notice
+
+
+def test_unreadable_ancestor_directories_are_passed_over(tmp_path: Path) -> None:
+    _write_system(tmp_path)
+    locked = tmp_path / "services" / "locked"
+    locked.mkdir(parents=True)
+    locked.chmod(0o000)
+    try:
+        placement = system_placement(locked / "inner" / "api", "service")
+    finally:
+        locked.chmod(0o755)
+
+    assert placement.system is not None and placement.system.name == "platform"
+    assert not placement.member
