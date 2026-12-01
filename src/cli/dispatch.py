@@ -93,6 +93,8 @@ def _reject_inapplicable_options(options: CreateOptions) -> None:
             "--framework": options.framework,
         }
         rejected = [flag for flag, value in service_only.items() if value not in (None, "none")]
+        if options.example:
+            rejected.append("--example")
         if rejected:
             raise UnsupportedOptionError(
                 f"{', '.join(rejected)} only applies to services, not '{project_type}' projects."
@@ -143,6 +145,8 @@ def dispatch_project_creation(options: CreateOptions, config: GeneratorConfig, c
             service_kwargs["framework"] = options.framework
         if options.runtime is not None:
             service_kwargs["runtime"] = options.runtime
+        if options.example:
+            service_kwargs["example"] = True
 
         creators.service(options.name, options.lang, options.gh, config, **service_kwargs)
         return

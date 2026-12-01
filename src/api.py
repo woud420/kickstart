@@ -17,7 +17,7 @@ __all__ = [
 
 def create_service(name: str, lang: str, gh: bool, config: GeneratorConfig, *, helm: bool = False, root: str | None = None,
                   database: str | None = None, cache: str | None = None, auth: str | None = None,
-                  framework: str | None = None, runtime: str = "container") -> None:
+                  framework: str | None = None, runtime: str = "container", example: bool = False) -> None:
     """Create a backend service project.
 
     Args:
@@ -32,6 +32,7 @@ def create_service(name: str, lang: str, gh: bool, config: GeneratorConfig, *, h
         auth: Authentication extension (implemented: jwt for Python/FastAPI, Rust, and TypeScript container services)
         framework: HTTP framework (None for FastAPI default, minimal for standard library)
         runtime: Service execution profile (container or cloudflare-workers)
+        example: Add sample users code (Python FastAPI container services only)
     """
     generator = ServiceGenerator(
         name,
@@ -45,6 +46,7 @@ def create_service(name: str, lang: str, gh: bool, config: GeneratorConfig, *, h
         auth=auth,
         framework=framework,
         runtime=runtime,
+        example=example,
     )
     generator.create()
 

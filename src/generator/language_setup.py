@@ -80,30 +80,14 @@ def python_init_content_files(package_paths: Sequence[str]) -> tuple[ContentFile
     return tuple(ContentFile(f"{package_path}/__init__.py", "") for package_path in package_paths)
 
 
-def python_service_content_files(
-    *,
-    env_content: str,
-    migration_content: str,
-    framework: str | None = None,
-    include_sqlite_database: bool = False,
-    include_postgres_database: bool = False,
-) -> tuple[ContentFile, ...]:
+def python_service_content_files(*, framework: str | None = None) -> tuple[ContentFile, ...]:
     """Return direct content files for Python services.
 
-    Database extensions own the files they render: SQLite writes its own env and
-    migration, and Postgres writes its own migration.
+    The core template plan renders `.env.example` and, with `--example`, the
+    sample migration; the SQLite extension replaces the env file with its own.
     """
     smoke_test = PYTHON_MINIMAL_SMOKE_TEST_CONTENT if framework == "minimal" else PYTHON_FASTAPI_SMOKE_TEST_CONTENT
-    files = (ContentFile("tests/test_smoke.py", smoke_test),)
-    if include_sqlite_database:
-        return files
-    if include_postgres_database:
-        return (ContentFile(".env.example", env_content), *files)
-    return (
-        ContentFile(".env.example", env_content),
-        ContentFile("migrations/001_initial.sql", migration_content),
-        *files,
-    )
+    return (ContentFile("tests/test_smoke.py", smoke_test),)
 
 
 def rust_service_content_templates(

@@ -154,15 +154,27 @@ def test_create_fails_when_create_project_fails(mock_create_project, service_gen
     mock_create_project.assert_called_once()
 
 
+PYTHON_SAMPLE_TEMPLATE_CALLS = [
+    call("src/model/__init__.py", "python/core/model/__init__.py.tpl"),
+    call("src/model/entities.py", "python/core/model/entities.py.tpl"),
+    call("src/model/dto.py", "python/core/model/dto.py.tpl"),
+    call("src/model/repository.py", "python/core/model/repository.py.tpl"),
+    call("src/api/__init__.py", "python/core/api/__init__.py.tpl"),
+    call("src/api/services.py", "python/core/api/services.py.tpl"),
+    call("src/routes/users.py", "python/core/routes/users.py.tpl"),
+    call("migrations/001_initial.sql", "python/core/migrations/001_initial.sql.tpl"),
+]
+
+
 @patch.object(ServiceGenerator, 'create_directories')
-@patch.object(ServiceGenerator, 'write_template')  
+@patch.object(ServiceGenerator, 'write_template')
 @patch.object(ServiceGenerator, 'write_content')
 def test_create_python_structure(mock_write_content, mock_write_template, mock_create_directories, service_generator):
     service_generator._create_python_structure()
-    
+
     # Empty __init__.py markers for packages the core plan doesn't render
     expected_python_packages = [
-        "src", "src/handler", "src/clients",
+        "src", "src/model", "src/api", "src/handler", "src/clients",
         "tests", "tests/unit", "tests/unit/model", "tests/unit/api", "tests/unit/routes",
         "tests/integration", "tests/integration/api", "tests/integration/clients",
         "tests/fixtures"
@@ -170,55 +182,51 @@ def test_create_python_structure(mock_write_content, mock_write_template, mock_c
 
     expected_init_calls = [call(f"{package}/__init__.py", "") for package in expected_python_packages]
     mock_write_content.assert_has_calls(expected_init_calls, any_order=True)
-    for package in ("src/model", "src/api", "src/routes", "src/config"):
+    for package in ("src/routes", "src/config"):
         assert call(f"{package}/__init__.py", "") not in mock_write_content.call_args_list
-    
+
     # Verify key template files are written
     expected_template_calls = [
-        call("src/main.py", "python/core/main.py.tpl"),
-        call("src/model/__init__.py", "python/core/model/__init__.py.tpl"),
-        call("src/model/entities.py", "python/core/model/entities.py.tpl"),
-        call("src/model/dto.py", "python/core/model/dto.py.tpl"),
-        call("src/model/repository.py", "python/core/model/repository.py.tpl"),
-        call("src/api/__init__.py", "python/core/api/__init__.py.tpl"),
-        call("src/api/services.py", "python/core/api/services.py.tpl"),
-        call("src/routes/__init__.py", "python/core/routes/__init__.py.tpl"),
-        call("src/routes/users.py", "python/core/routes/users.py.tpl"),
+        call("src/main.py", "python/core/main.py.tpl", example=False),
+        call("src/routes/__init__.py", "python/core/routes/__init__.py.tpl", example=False),
         call("src/routes/health.py", "python/core/routes/health.py.tpl"),
         call("src/config/__init__.py", "python/core/config/__init__.py.tpl"),
         call("src/config/settings.py", "python/core/config/settings.py.tpl"),
+        call(".env.example", "python/core/env.example.tpl"),
     ]
 
     for expected_call in expected_template_calls:
-        mock_write_template.assert_any_call(*expected_call.args)
+        mock_write_template.assert_any_call(*expected_call.args, **expected_call.kwargs)
+
+    # Sample users code is opt-in (--example)
+    written_templates = [c.args[0] for c in mock_write_template.call_args_list]
+    for sample_call in PYTHON_SAMPLE_TEMPLATE_CALLS:
+        assert sample_call.args[0] not in written_templates
 
     # Dependencies live only in pyproject.toml; no requirements.txt is written.
     written = [c.args[0] for c in (*mock_write_template.call_args_list, *mock_write_content.call_args_list)]
     assert "requirements.txt" not in written
-    
-    # Verify directories are created
-    mock_create_directories.assert_called_with(["migrations"])
+
+    # No migrations directory without a migration to put in it
+    mock_create_directories.assert_not_called()
 
 
 @patch.object(ServiceGenerator, 'create_directories')
-@patch.object(ServiceGenerator, 'write_template')  
+@patch.object(ServiceGenerator, 'write_template')
 @patch.object(ServiceGenerator, 'write_content')
-def test_create_python_structure_writes_env_example(mock_write_content, mock_write_template, mock_create_directories, service_generator):
-    service_generator._create_python_structure()
-    
-    # Verify .env.example is created with proper content
-    env_content_calls = [call for call in mock_write_content.call_args_list if '.env.example' in str(call)]
-    assert len(env_content_calls) > 0, "Should create .env.example file"
-    
-    # Verify the content contains expected environment variables
-    env_call = env_content_calls[0]
-    env_content = env_call[0][1]  # Second argument is the content
-    
-    # Check for key configuration sections
-    assert "APP_NAME=" in env_content
-    assert "DB_HOST=" in env_content
-    assert "REDIS_HOST=" in env_content
-    assert "SECRET_KEY=" in env_content
+def test_create_python_structure_with_example_writes_sample_users_code(
+    mock_write_content, mock_write_template, mock_create_directories
+):
+    generator = ServiceGenerator("test-service", "python", False, {}, example=True)
+
+    generator._create_python_structure()
+
+    for sample_call in PYTHON_SAMPLE_TEMPLATE_CALLS:
+        mock_write_template.assert_any_call(*sample_call.args)
+    mock_write_template.assert_any_call("src/main.py", "python/core/main.py.tpl", example=True)
+    mock_write_template.assert_any_call("src/routes/__init__.py", "python/core/routes/__init__.py.tpl", example=True)
+    for package in ("src/model", "src/api"):
+        assert call(f"{package}/__init__.py", "") not in mock_write_content.call_args_list
 
 
 @patch.object(ServiceGenerator, 'write_template')

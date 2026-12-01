@@ -66,30 +66,55 @@ def cli_template_plan(language: str) -> TemplatePlan:
     return TemplatePlan.from_templates([*common, *language_specific.get(language, ())])
 
 
-def python_service_core_template_plan(framework: str | None) -> TemplatePlan:
-    """Return the core Python service template plan for the selected framework."""
+def python_service_core_template_plan(
+    framework: str | None, *, example: bool = False, database: str | None = None
+) -> TemplatePlan:
+    """Return the core Python service template plan for the selected framework.
+
+    ``example`` adds the sample users code (FastAPI only); ``database`` picks its migration.
+    """
     if framework == "minimal":
         return TemplatePlan.from_templates(
             [
                 TemplateConfig("src/main.py", "python/extensions/minimal/core/main.py.tpl"),
+                TemplateConfig(".env.example", "python/extensions/minimal/core/env.example.tpl"),
             ]
         )
 
     return TemplatePlan.from_templates(
         [
-            TemplateConfig("src/main.py", "python/core/main.py.tpl"),
-            TemplateConfig("src/model/__init__.py", "python/core/model/__init__.py.tpl"),
-            TemplateConfig("src/model/entities.py", "python/core/model/entities.py.tpl"),
-            TemplateConfig("src/model/dto.py", "python/core/model/dto.py.tpl"),
-            TemplateConfig("src/model/repository.py", "python/core/model/repository.py.tpl"),
-            TemplateConfig("src/api/__init__.py", "python/core/api/__init__.py.tpl"),
-            TemplateConfig("src/api/services.py", "python/core/api/services.py.tpl"),
-            TemplateConfig("src/routes/__init__.py", "python/core/routes/__init__.py.tpl"),
-            TemplateConfig("src/routes/users.py", "python/core/routes/users.py.tpl"),
+            TemplateConfig("src/main.py", "python/core/main.py.tpl", {"example": example}),
+            *(python_service_example_templates(database) if example else ()),
+            TemplateConfig("src/routes/__init__.py", "python/core/routes/__init__.py.tpl", {"example": example}),
             TemplateConfig("src/routes/health.py", "python/core/routes/health.py.tpl"),
             TemplateConfig("src/config/__init__.py", "python/core/config/__init__.py.tpl"),
             TemplateConfig("src/config/settings.py", "python/core/config/settings.py.tpl"),
+            TemplateConfig(".env.example", "python/core/env.example.tpl"),
         ]
+    )
+
+
+def python_service_example_templates(database: str | None) -> tuple[TemplateConfig, ...]:
+    """Return the sample users domain that ``create service --example`` adds.
+
+    The migration follows the database: the generic users schema without one, the
+    Postgres users/profiles schema with Postgres. SQLite keeps its own seed, which
+    its extension writes and its generated tests apply.
+    """
+    migrations = {
+        None: "python/core/migrations/001_initial.sql.tpl",
+        "postgres": "python/extensions/database/migrations.sql.tpl",
+    }
+    migration = migrations.get(database)
+    return (
+        TemplateConfig("src/model/__init__.py", "python/core/model/__init__.py.tpl"),
+        TemplateConfig("src/model/entities.py", "python/core/model/entities.py.tpl"),
+        TemplateConfig("src/model/dto.py", "python/core/model/dto.py.tpl"),
+        TemplateConfig("src/model/repository.py", "python/core/model/repository.py.tpl"),
+        TemplateConfig("src/api/__init__.py", "python/core/api/__init__.py.tpl"),
+        TemplateConfig("src/api/services.py", "python/core/api/services.py.tpl"),
+        TemplateConfig("src/routes/users.py", "python/core/routes/users.py.tpl"),
+        *((TemplateConfig("migrations/001_initial.sql", migration),) if migration else ()),
     )
 
 

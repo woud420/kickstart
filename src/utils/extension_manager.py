@@ -113,10 +113,8 @@ class ExtensionManager:
             templates=(
                 TemplateConfig("src/clients/database.py", "python/extensions/database/dao.py.tpl"),
                 TemplateConfig("tests/unit/clients/test_database.py", "python/extensions/database/test_postgres_client.py.tpl"),
-                TemplateConfig("migrations/001_initial.sql", "python/extensions/database/migrations.sql.tpl"),
             ),
             dependencies=POSTGRES_DEPENDENCIES,
-            directories=("migrations",),
         )
         self._register_extension(DatabaseExtension(postgres_config))
         sqlite_config = ExtensionConfig(

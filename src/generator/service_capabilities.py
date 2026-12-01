@@ -2,7 +2,7 @@
 
 from dataclasses import dataclass
 
-from src.utils.errors import ExtensionError
+from src.utils.errors import ExtensionError, UnsupportedOptionError
 
 
 @dataclass(frozen=True)
@@ -46,6 +46,10 @@ _SERVICE_EXTENSION_SUPPORT: dict[tuple[str, str, str], ServiceExtensionSupport] 
         auth=IMPLEMENTED_AUTH_EXTENSIONS,
     ),
 }
+
+
+# Profiles with sample code behind `create service --example`.
+EXAMPLE_CODE_PROFILES = frozenset({("python", "container", "fastapi")})
 
 
 def normalize_framework(*, language: str, framework: str | None) -> str:
@@ -103,6 +107,16 @@ def validate_service_extensions(
         framework=framework_id,
     )
     return selection
+
+
+def validate_service_example(*, language: str, runtime: str, framework: str | None, example: bool) -> None:
+    """Refuse --example where no sample code exists, instead of silently dropping it."""
+    framework_id = normalize_framework(language=language, framework=framework)
+    if example and (language, runtime, framework_id) not in EXAMPLE_CODE_PROFILES:
+        raise UnsupportedOptionError(
+            f"--example is only available for python/container/fastapi services, "
+            f"not {language}/{runtime}/{framework_id}."
+        )
 
 
 def _normalize_optional(value: str | None) -> str | None:

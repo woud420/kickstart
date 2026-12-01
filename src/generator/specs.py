@@ -26,6 +26,7 @@ class ServiceSpec:
     auth: str | None = None
     framework: str | None = None
     runtime: str = "container"
+    example: bool = False
 
     @classmethod
     def from_options(
@@ -42,6 +43,7 @@ class ServiceSpec:
         auth: str | None = None,
         framework: str | None = None,
         runtime: str = "container",
+        example: bool = False,
     ) -> "ServiceSpec":
         """Create a service spec from public constructor options."""
         return cls(
@@ -56,6 +58,7 @@ class ServiceSpec:
             auth=auth,
             framework=framework,
             runtime=stack_registry.normalize_service_runtime(runtime),
+            example=example,
         )
 
 

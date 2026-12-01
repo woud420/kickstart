@@ -166,6 +166,24 @@ DEFAULT_CASES: tuple[BootstrapCase, ...] = (
         slug="python-service-sqlite",
         args=("create", "service", "local-api", "--lang", "python", "--database", "sqlite"),
     ),
+    # Sample users code is opt-in, so the plain cases above no longer exercise it.
+    BootstrapCase(
+        slug="python-service-example",
+        args=(
+            "create",
+            "service",
+            "sample-api",
+            "--lang",
+            "python",
+            "--database",
+            "postgres",
+            "--cache",
+            "redis",
+            "--auth",
+            "jwt",
+            "--example",
+        ),
+    ),
     BootstrapCase(
         slug="typescript-worker",
         args=("create", "service", "edge", "--lang", "typescript", "--runtime", "cloudflare-workers"),
