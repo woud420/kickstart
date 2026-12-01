@@ -12,6 +12,7 @@ from src.cli.exports import export_app
 from src.cli.inspection import adopt, plan
 from src.cli.installation import install, uninstall
 from src.cli.migrate import migrate
+from src.cli.ownership import ownership
 from src.cli.telemetry import telemetry_app
 from src.cli.updates import managed_layout_handoff, upgrade
 from src.utils.handoff import HANDOFF_COMMAND
@@ -52,6 +53,7 @@ app.command()(upgrade)
 app.command(HANDOFF_COMMAND, hidden=True)(managed_layout_handoff)
 app.add_typer(export_app, name="export")
 app.command()(plan)
+app.command()(ownership)
 app.command()(adopt)
 app.command()(install)
 app.command()(uninstall)
