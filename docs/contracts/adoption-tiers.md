@@ -22,8 +22,8 @@ Level 1 plus kickstart state that makes the repo verifiable and reconcilable:
 - a valid `.kickstart/scaffold.json` (parseable, schema-shaped, able to drive
   the docs projections), and
 - fence-managed docs: every managed projection target exists with its
-  ownership fence (`kickstart plan` statuses `in-sync`, `presence-only`, or
-  `content-drift`; content drift does not change the achieved conformance level).
+  ownership fence (`kickstart plan` statuses `in-sync` or `content-drift`;
+  content drift does not change the achieved conformance level).
 
 The manifest is adoption payoff — it enables `kickstart plan` today and the
 roadmapped drift/reconcile — never a precondition for conformance. The write
@@ -68,7 +68,7 @@ For schema-4 manifests with an explicit ownership map, fence readiness checks
 only recorded managed regions. Seed and unlisted files remain user-owned and
 do not require fences. An explicitly empty map claims no managed regions.
 Manifests without ownership records retain the full registered projection fence
-check, including architecture presence. All Level 1 requirements still apply.
+check, including the architecture README's fence. All Level 1 requirements still apply.
 
 Ownership records describe the actual adoption boundary; fresh generators
 continue to record their managed docs. A successful check covers that declared

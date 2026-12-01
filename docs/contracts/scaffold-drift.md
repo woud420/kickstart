@@ -17,7 +17,7 @@ looks only for the existence of evidence.
 | Class | Scope | Comparison |
 | --- | --- | --- |
 | `scaffold` | Manifest shape, agent map and agent guidance fences | Schema validation or current managed render |
-| `docs` | Recorded documentation fences | Current managed render; architecture fence presence only |
+| `docs` | Recorded documentation fences | Current managed render |
 | `ci` | Recorded workflow files | YAML structure and standard job identity |
 | `artifact` | Recorded Makefile | Literal `check` target declaration, including target lists |
 
