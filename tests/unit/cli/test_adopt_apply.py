@@ -101,6 +101,13 @@ def test_dry_run_shows_the_diff_then_apply_writes_it_and_the_repo_is_clean(tmp_p
     assert tree(root) == settled
 
 
+def test_content_drift_detail_names_the_command(tmp_path: Path) -> None:
+    root = service_with_legacy_readme(tmp_path)
+    result = runner.invoke(app, ["drift", str(root)])
+    assert result.exit_code == 1
+    assert "`kickstart adopt --apply` re-renders it" in text(result)
+
+
 def test_seed_unfenced_and_missing_docs_exit_1_in_both_modes_and_stay_untouched(tmp_path: Path) -> None:
     root = service_with_legacy_readme(tmp_path)
     manifest = root / ".kickstart/scaffold.json"
