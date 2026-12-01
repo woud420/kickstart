@@ -156,7 +156,9 @@ export const documentationPages: readonly DocPage[] = [
         p("These extensions have specific template support. Other combinations are rejected; adding an option does not provision a database, cache, identity provider, or production environment."),
       ] },
       { id: "systems", title: "Compose a system", blocks: [
-        list("--cloud: aws, gcp, cloudflare, multi, or none.", "--runtime: kubernetes, cloudflare-workers, or hybrid.", "--helm selects Helm rather than the default Kustomize artifacts for Kubernetes.", "--workspace-tooling bun-turbo adds a Bun/Turbo workspace; none leaves the root language-neutral.", "--knowledge obsidian, backstage, or both adds external knowledge metadata; none is the default."),
+        list("--cloud: aws, gcp, cloudflare, multi, or none. none removes provider targets only; Terraform and the deploy workflow are still generated.", "--runtime: kubernetes, cloudflare-workers, hybrid, or local. local runs with Docker Compose only: no Kubernetes, Terraform, or deploy workflow, and no provider targets.", "--helm selects Helm rather than the default Kustomize artifacts for Kubernetes.", "--workspace-tooling bun-turbo adds a Bun/Turbo workspace; none leaves the root language-neutral.", "--knowledge obsidian, backstage, or both adds external knowledge metadata; none is the default."),
+        p("Start with --runtime local while the system only runs on developer machines and in CI. Choose kubernetes, cloudflare-workers, or hybrid once you know where it will be deployed; moving a local system to one of them later is up to you."),
+        code("kickstart create system platform --runtime local"),
         p("Cloudflare Containers are not implemented. A Cloudflare Worker profile does not imply container support. Project documentation and scaffold metadata are generated even with --knowledge none."),
       ] },
     ],

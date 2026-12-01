@@ -112,13 +112,31 @@ Provider target:
 
 - `multi`: AWS, GCP, and Cloudflare entrypoints
 - `aws`, `gcp`, `cloudflare`: provider-specific entrypoints
-- `none`: no cloud provider assumptions
+- `none`: no provider targets. This only empties the provider list: the
+  selected platform profile still generates Terraform, the deploy workflow and
+  its Kubernetes or Worker files. For a system without them, use
+  `--runtime local`.
 
-Platform profile:
+Platform profile (`--runtime`):
 
 - `kubernetes`: Kustomize by default, Helm with `--helm`
 - `cloudflare-workers`: Wrangler-oriented Worker runtime notes
 - `hybrid`: Kubernetes plus Cloudflare Workers
+- `local` (aliases `compose`, `docker-compose`, `local-only`): Docker Compose
+  only. The scaffold has the Compose stack and the system wiring, but no
+  `infra/k8s/`, no `infra/terraform/`, no `.github/workflows/deploy.yml` and
+  no Terraform or Kubernetes Make targets. The manifest records
+  `execution.platforms: ["local"]`, only the `local` and `ci` artifacts, and
+  no provider targets.
+
+Choose `local` while the system only needs to run on developer machines and in
+CI, which is where most systems start. Choose `kubernetes`,
+`cloudflare-workers` or `hybrid` once you know where it will be deployed.
+`local` has no provider targets, so it rejects `--cloud aws`, `gcp` or
+`cloudflare` and `--helm`. Moving a local system to a deployment profile later
+is left to the project: kickstart has no migration command for it. One way is
+to generate a throwaway system with the target profile and copy the
+infrastructure and workflow files you need.
 
 Workspace tooling:
 

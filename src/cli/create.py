@@ -29,6 +29,7 @@ CREATE_EPILOG = (
     "  kickstart create service edge --lang typescript --runtime cloudflare-workers\n\n"
     "  kickstart create cli ops-tool --lang rust\n\n"
     "  kickstart create system platform --cloud aws --runtime kubernetes\n\n"
+    "  kickstart create system platform --runtime local\n\n"
     "Every project generates with tests, docs, and a Makefile; verify with: make check"
 )
 
@@ -100,14 +101,27 @@ def create(
         "--framework",
         help="HTTP framework (minimal for standard library, default is FastAPI)",
     ),
-    cloud: str = typer.Option("multi", "--cloud", help="System provider target (aws, gcp, cloudflare, multi, none)"),
+    cloud: str = typer.Option(
+        "multi",
+        "--cloud",
+        help=(
+            "System provider target (aws, gcp, cloudflare, multi, none). "
+            "none drops provider targets only; Terraform, the deploy workflow and any Kubernetes files "
+            "are still generated. For a Compose-only system use --runtime local."
+        ),
+    ),
     knowledge: str = typer.Option(
         "none", "--knowledge", help="External knowledge adapter metadata (none, obsidian, backstage, both)"
     ),
     runtime: Optional[str] = typer.Option(
         None,
         "--runtime",
-        help="Execution/platform profile. Services: container or cloudflare-workers. Systems: kubernetes, cloudflare-workers, hybrid.",
+        help=(
+            "Execution/platform profile. Services: container or cloudflare-workers. "
+            "Systems: kubernetes, cloudflare-workers, hybrid, or local. "
+            "local runs with Docker Compose only (no Kubernetes, Terraform or deploy workflow); "
+            "choose it until the system needs a deployment target."
+        ),
     ),
     workspace_tooling: Optional[str] = typer.Option(
         None,
