@@ -161,6 +161,7 @@ SYSTEM_ARCHETYPES = (
     ("cloudflare", "cloudflare-workers", False, "backstage"),
     ("cloudflare", "hybrid", True, "both"),
     ("none", "kubernetes", False, "none"),
+    ("none", "local", False, "none"),
 )
 
 
@@ -750,6 +751,12 @@ def _validate_system(target_path: Path, manifest: ManifestObject, issues: list[s
         issues.append("kustomize artifact declared but infra/k8s/base/deployment.yaml missing")
     if artifacts.get("kubernetes") == "helm":
         _validate_helm(target_path, issues)
+    if "kubernetes" not in artifacts and (target_path / "infra/k8s").exists():
+        issues.append("infra/k8s generated without a kubernetes artifact")
+    if "iac" not in artifacts and (target_path / "infra/terraform").exists():
+        issues.append("infra/terraform generated without an iac artifact")
+    if "local" in platforms and (target_path / ".github/workflows/deploy.yml").exists():
+        issues.append("local-only system generated a deploy workflow")
     tfvars = target_path / "infra/terraform/env/dev/terraform.tfvars.example"
     if tfvars.exists():
         text = tfvars.read_text()

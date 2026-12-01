@@ -129,6 +129,10 @@ DEFAULT_CASES: tuple[ScaffoldCase, ...] = (
         ),
     ),
     ScaffoldCase(
+        slug="local-system",
+        args=("create", "system", "platform", "--runtime", "local", "--knowledge", "none"),
+    ),
+    ScaffoldCase(
         slug="python-cli",
         args=("create", "cli", "ops-cli", "--lang", "python"),
     ),
