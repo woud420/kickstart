@@ -48,19 +48,24 @@ def _discovery_script(root: Path) -> str:
     return next(step["run"] for step in steps if step.get("id") == "children")
 
 
-def _discover(root: Path, tmp_path: Path) -> list[dict[str, str]]:
-    """Run the workflow's discovery step as a script against a generated system."""
+def _run_discovery(root: Path, tmp_path: Path, **env: str) -> tuple[subprocess.CompletedProcess[str], Path]:
+    """Run the workflow's discovery step against a generated system with GitHub's default `bash -e`."""
     if shutil.which("jq") is None:
         pytest.skip("jq is required to exercise the CI discovery step")
     output = tmp_path / "github-output"
     output.write_text("")
     completed = subprocess.run(
-        ["bash", "-eo", "pipefail", "-c", _discovery_script(root)],
+        ["bash", "-e", "-c", _discovery_script(root)],
         cwd=root,
-        env={**os.environ, "GITHUB_OUTPUT": str(output)},
+        env={**os.environ, "GITHUB_OUTPUT": str(output), **env},
         capture_output=True,
         text=True,
     )
+    return completed, output
+
+
+def _discover(root: Path, tmp_path: Path) -> list[dict[str, str]]:
+    completed, output = _run_discovery(root, tmp_path)
     assert completed.returncode == 0, completed.stderr
     key, _, value = output.read_text().strip().partition("=")
     assert key == "children"
@@ -210,3 +215,11 @@ def test_a_system_generated_before_member_wiring_keeps_children_standalone(kicks
     child = system_root / "services/api"
     assert json.loads((child / ".kickstart/scaffold.json").read_text())["project"]["repo_layout"] == "single-project"
     assert (child / GITHUB_DIR / "workflows/ci.yml").is_file()
+
+
+def test_ci_discovery_fails_instead_of_dropping_an_unreadable_member(system_with_members: Path, tmp_path: Path) -> None:
+    # A listed project without a manifest, ahead of a valid one, must fail the step, not shrink the matrix.
+    completed, output = _run_discovery(system_with_members, tmp_path, CHILDREN="services/ghost apps/demo-web")
+
+    assert completed.returncode != 0
+    assert output.read_text() == ""
