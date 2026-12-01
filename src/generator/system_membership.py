@@ -8,7 +8,10 @@ reads workflows and Dependabot configuration only at the repository root.
 
 A project inside a system but outside its slots stays standalone, and so does a
 system created inside another system: the outer root's discovery skips nested
-systems. The root location is never recorded; it is derived from the path.
+systems. A system whose manifest still records the legacy validation sentence
+was generated before members existed: its root runs no children, so projects
+created in its slots stay standalone and keep their own CI. The root location
+is never recorded; it is derived from the path.
 """
 
 from __future__ import annotations
@@ -26,6 +29,12 @@ from src.utils.logger import info
 # GitHub reads this directory only at the repository root, so a member never gets one.
 REPOSITORY_ROOT_ONLY_DIR = ".github/"
 
+# Recorded by systems generated before roots ran their members (kickstart 0.4.6 and older).
+LEGACY_SYSTEM_VALIDATION = (
+    "System roots validate scaffold files only. Validate contained projects "
+    "by reading child manifests and running their lifecycle commands."
+)
+
 
 @dataclass(frozen=True)
 class EnclosingSystem:
@@ -34,6 +43,7 @@ class EnclosingSystem:
     root: Path
     name: str
     child_manifest_globs: tuple[str, ...]
+    runs_members: bool = True
 
     def slot_path(self, project_dir: Path) -> str | None:
         """Return the project's path relative to the root when a child glob matches it."""
@@ -96,6 +106,7 @@ def enclosing_system(project_dir: Path) -> EnclosingSystem | None:
             root=ancestor,
             name=name if isinstance(name, str) else ancestor.name,
             child_manifest_globs=tuple(glob for glob in recorded if isinstance(glob, str)),
+            runs_members=composition.get("validation") != LEGACY_SYSTEM_VALIDATION,
         )
     return None
 
@@ -113,6 +124,15 @@ def system_placement(project_dir: Path, project_kind: ProjectKind) -> SystemPlac
             notice=(
                 f"'{name}' is inside system '{system.name}' but not in one of its component slots "
                 f"({system.slots()}), so it is created as a standalone project."
+            ),
+        )
+    if project_kind != "system" and not system.runs_members:
+        return SystemPlacement(
+            system,
+            notice=(
+                f"'{name}' is in a component slot of system '{system.name}' ({slot_path}), but that system's "
+                "manifest records that its root validates scaffold files only, so the root would not run it. "
+                "It is created as a standalone project with its own CI."
             ),
         )
     if project_kind == "system":

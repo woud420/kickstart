@@ -9,6 +9,8 @@ from pathlib import Path
 import pytest
 import yaml
 
+from src.generator.system_membership import LEGACY_SYSTEM_VALIDATION
+
 GITHUB_DIR = ".github"
 MEMBER_SETUP_LANGUAGES = ("python", "typescript", "rust", "go", "cpp")
 
@@ -193,3 +195,18 @@ def test_adoption_accepts_members_through_the_system_root(kickstart_run, system_
     assert gap.returncode == 1
     workflow = next(item for item in json.loads(gap.stdout)["artifacts"] if item["path"] == ".github/workflows/")
     assert workflow["present"] is False and "system root 'demo-sys'" in workflow["issue"]
+
+
+def test_a_system_generated_before_member_wiring_keeps_children_standalone(kickstart_run, system_root: Path) -> None:
+    manifest_path = system_root / ".kickstart/scaffold.json"
+    manifest = json.loads(manifest_path.read_text())
+    manifest["composition"]["validation"] = LEGACY_SYSTEM_VALIDATION
+    manifest_path.write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n")
+
+    created = _create(kickstart_run, "service", "api", "--lang", "python", "--root", str(system_root / "services"))
+
+    assert created.returncode == 0, created.stdout + created.stderr
+    assert "validates scaffold files only" in " ".join(created.stdout.split())
+    child = system_root / "services/api"
+    assert json.loads((child / ".kickstart/scaffold.json").read_text())["project"]["repo_layout"] == "single-project"
+    assert (child / GITHUB_DIR / "workflows/ci.yml").is_file()

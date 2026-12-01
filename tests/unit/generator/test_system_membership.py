@@ -6,13 +6,15 @@ from pathlib import Path
 import pytest
 
 from src.generator.scaffold_contract import MANIFEST_PATH, ScaffoldArtifacts, ScaffoldContract
-from src.generator.system_membership import place_project, system_placement
+from src.generator.system_membership import LEGACY_SYSTEM_VALIDATION, place_project, system_placement
 from src.generator.template_plan import TemplatePlan
 from src.stack.types import TemplateConfig
 from src.utils.errors import UnsupportedOptionError
 
 
-def _write_system(root: Path, name: str = "platform", globs: list[str] | None = None) -> None:
+def _write_system(
+    root: Path, name: str = "platform", globs: list[str] | None = None, validation: str | None = None
+) -> None:
     contract = ScaffoldContract(
         project_kind="system",
         execution_models=("container",),
@@ -23,6 +25,8 @@ def _write_system(root: Path, name: str = "platform", globs: list[str] | None = 
     manifest = json.loads(contract.manifest_json(name))
     if globs is not None:
         manifest["composition"]["child_manifest_globs"] = globs
+    if validation is not None:
+        manifest["composition"]["validation"] = validation
     (root / ".kickstart").mkdir(parents=True)
     (root / MANIFEST_PATH).write_text(json.dumps(manifest))
 
@@ -122,3 +126,13 @@ def test_place_project_refuses_gh_for_a_member_only(tmp_path: Path) -> None:
         place_project(tmp_path / "services" / "api", "service", gh=True)
     assert not place_project(tmp_path / "packages" / "api", "service", gh=True).member
     assert not place_project(tmp_path / "services" / "inner", "system", gh=True).member
+
+
+def test_a_system_that_predates_member_wiring_keeps_slot_projects_standalone(tmp_path: Path) -> None:
+    _write_system(tmp_path, validation=LEGACY_SYSTEM_VALIDATION)
+
+    placement = system_placement(tmp_path / "services" / "api", "service")
+
+    assert not placement.member
+    assert placement.notice is not None and "validates scaffold files only" in placement.notice
+    assert "standalone project with its own CI" in placement.notice
