@@ -10,5 +10,6 @@ This directory records durable project decisions for kickstart itself.
 - [Headroom Benchmark Learnings](headroom-benchmark-learnings.md): adopt/defer reasoning behind the scaffold-weight baselines and the tiered eval runner.
 - [Scaffold Metadata Architecture Review](scaffold-metadata-architecture-review.md): drift-as-reconciliation review of scaffold.json; schema 4.0 roadmap and migration ordering.
 - [Recorded Fact Evidence](recorded-fact-evidence.md): why the drift report reads seed paths for existence-only evidence of recorded manifest facts, and the four rules that bound it.
+- [Manifest Amendment](manifest-amendment.md): `kickstart amend` changes one recorded fact from a closed list and re-renders only the fenced regions that depend on it; broader reconciliation stays undecided.
 
 Use this directory for decisions that should survive beyond a single implementation PR.

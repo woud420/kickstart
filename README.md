@@ -78,7 +78,7 @@ Every project also gets `AGENTS.md`, `CLAUDE.md`, `docs/` and
 ## Docs
 
 - [Human guide](docs/human-guide.md): every option, and the inspection commands
-  (`adopt`, `drift`, `plan`, `ownership`, `export`, `migrate`).
+  (`adopt`, `drift`, `plan`, `ownership`, `export`, `migrate`, `amend`).
 - [Agent guide](docs/agent-guide.md): the compact generation contract for agents.
 - [Scaffold contract](docs/scaffold-contract.md): what every project always gets.
 - [Changelog](CHANGELOG.md), also on [kickstart-cli.org](https://kickstart-cli.org).

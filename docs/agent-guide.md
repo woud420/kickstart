@@ -74,6 +74,8 @@ with `in-sync`/`drifted`/`not-checked`/`unmanaged` (read-only; exit 0 nothing dr
 1 drifted / 2 usage error). Check it before committing edits to generated files.
 Contract: `docs/contracts/scaffold-ownership.md`.
 
+Fact correction: `kickstart amend REPO (--set FACT=VALUE | --unset FACT) --json` plans a change to one recorded fact (exit 0 ready or no-op / 1 blocked / 2 invalid); rerun with `--apply --expected-sha256 <source_sha256>` to write it. Never hand-edit the manifest or a fenced region. Contract: `docs/contracts/manifest-amendment.md`.
+
 ## Source Of Truth
 
 - Public API: `src/api.py`

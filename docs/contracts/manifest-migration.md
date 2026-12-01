@@ -4,6 +4,7 @@
 `--apply` explicitly applies a fully resolved plan. It writes only
 `.kickstart/scaffold.json`; application files, managed docs, Makefiles and CI
 workflows are not repaired or adopted by this command.
+`migrate` changes only the schema version; to change a recorded fact in a 4.0 manifest and re-render the docs rendered from it, use [`kickstart amend`](manifest-amendment.md).
 
 ```bash
 kickstart migrate ./old-repo --json
