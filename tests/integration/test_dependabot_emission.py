@@ -55,6 +55,7 @@ SCAFFOLDS = (
         id="system-bun-turbo",
     ),
     pytest.param(("system", "--cloud", "none"), ["docker-compose", "github-actions"], id="system-no-cloud"),
+    pytest.param(("system", "--runtime", "local"), ["docker-compose", "github-actions"], id="system-local"),
 )
 
 

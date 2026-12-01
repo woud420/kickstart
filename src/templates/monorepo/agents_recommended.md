@@ -6,7 +6,7 @@ Use these review lanes when evolving this workspace.
 | --- | --- | --- |
 | External contracts | `io-mapper` | Source-cited CLI, HTTP, files, config, and network surface |
 | Architecture map | `mermaid-architect` | Mermaid diagrams and machine-readable component model |
-| Infrastructure | `infra-architect-iac` | K8s and Terraform changes aligned with detected app needs |
+| Infrastructure | `infra-architect-iac` | {% if local_only %}Docker Compose{% else %}K8s and Terraform{% endif %} changes aligned with detected app needs |
 | Data model | `data-modeler` | SQL schema, indexes, consistency tradeoffs, migration notes |
 | Python implementation | `python-coder` | Typed Python modules and tests |
 | Rust implementation | `rust-coder` | Layered Rust service or CLI code with tests |

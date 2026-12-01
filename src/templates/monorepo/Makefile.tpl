@@ -1,14 +1,18 @@
+{% if not local_only %}
 ENV ?= dev
+{% endif %}
 {% if uses_kubernetes %}
 KUSTOMIZE ?= kubectl kustomize
 {% endif %}
+{% if not local_only %}
 TERRAFORM ?= terraform
+{% endif %}
 {% if uses_bun_turbo %}
 BUN ?= bun
 {% endif %}
 {% include "_shared/make_logging.mk.tpl" %}
 
-.PHONY: install dev test typecheck check build compose-up compose-down tf-init tf-plan tf-validate docs-check child-validation-note{% if uses_kubernetes %} k8s-render{% endif %}{% if uses_cloudflare_workers %} cf-worker-notes{% endif %}
+.PHONY: install dev test typecheck check build compose-up compose-down{% if not local_only %} tf-init tf-plan tf-validate{% endif %} docs-check child-validation-note{% if uses_kubernetes %} k8s-render{% endif %}{% if uses_cloudflare_workers %} cf-worker-notes{% endif %}
 
 install:
 	@$(call log,Showing system install note)
@@ -40,6 +44,7 @@ compose-down:
 	@$(call log,Stopping compose stack)
 	@docker compose -f infra/docker/docker-compose.yml down
 
+{% if not local_only %}
 {% if uses_kubernetes %}
 k8s-render:
 	@$(call log,Rendering Kubernetes manifests)
@@ -65,6 +70,7 @@ tf-validate:
 	@$(call log,Validating Terraform)
 	@cd infra/terraform/env/$(ENV) && $(TERRAFORM) validate
 
+{% endif %}
 docs-check:
 	@$(call log,Checking system docs)
 	@test -f AGENTS.md

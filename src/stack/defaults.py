@@ -113,6 +113,14 @@ system_runtimes: dict[str, RuntimeProfile] = {
         uses_kubernetes=True,
         uses_cloudflare_workers=True,
     ),
+    "local": RuntimeProfile(
+        id="local",
+        display_name="Local (Docker Compose)",
+        aliases=("compose", "docker-compose", "local-only"),
+        artifact_tools=("compose",),
+        smoke_commands=("make install", "make test", "make check"),
+        local_only=True,
+    ),
 }
 
 clouds: dict[str, CloudProfile] = {
@@ -160,6 +168,7 @@ artifact_tools: dict[str, ArtifactToolProfile] = {
     "kustomize": ArtifactToolProfile(id="kustomize", display_name="Kustomize"),
     "helm": ArtifactToolProfile(id="helm", display_name="Helm"),
     "wrangler": ArtifactToolProfile(id="wrangler", display_name="Wrangler"),
+    "compose": ArtifactToolProfile(id="compose", display_name="Docker Compose"),
 }
 
 workspace_tooling: dict[str, WorkspaceToolingProfile] = {

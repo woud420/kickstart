@@ -13,7 +13,9 @@ flowchart LR
   UI -->|edge route| Worker[Cloudflare Worker]
   Worker -->|calls| API
 {% endif %}
-{% if not uses_kubernetes %}
+{% if local_only %}
+  API -->|container| Compose[Docker Compose]
+{% elif not uses_kubernetes %}
   API -->|provider resources| Providers[{{ cloud_label }}]
 {% endif %}
 
@@ -27,7 +29,7 @@ flowchart LR
   class API{% if uses_cloudflare_workers %},Worker{% endif %} service;
   class DB db;
   class Redis cache;
-  class {% if uses_kubernetes %}K8s,{% endif %}Providers infra;
+  class {% if local_only %}Compose{% else %}{% if uses_kubernetes %}K8s,{% endif %}Providers{% endif %} infra;
 ```
 
 Update this diagram when new services, queues, object stores, or external APIs are added.
