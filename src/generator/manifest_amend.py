@@ -412,16 +412,19 @@ def _dependent_regions(
         raise ManifestAmendError("the amendment would change the docs profile; refusing to re-render")
     before = managed_docs_projections(contract, project_name, profile)
     after = managed_docs_projections(amended, project_name, profile)
-    scope = _managed_scope(contract)
+    scope = managed_scope(contract)
     return tuple(
-        _region_plan(root, projection, scope)
+        plan_region(root, projection, scope)
         for previous, projection in zip(before, after, strict=True)
         if previous.body != projection.body
     )
 
 
-def _managed_scope(contract: ScaffoldContract) -> frozenset[str] | None:
-    """Managed region ids the manifest records; ``None`` keeps the legacy full fence scope."""
+def managed_scope(contract: ScaffoldContract) -> frozenset[str] | None:
+    """Managed region ids the manifest records; ``None`` keeps the legacy full fence scope.
+
+    Shared with ``kickstart adopt --apply`` (``src/generator/region_rerender.py``).
+    """
     if contract.ownership is None:
         return None
     return frozenset(
@@ -431,7 +434,12 @@ def _managed_scope(contract: ScaffoldContract) -> frozenset[str] | None:
     )
 
 
-def _region_plan(root: Path, projection: DocsProjection, scope: frozenset[str] | None) -> RegionPlan:
+def plan_region(root: Path, projection: DocsProjection, scope: frozenset[str] | None) -> RegionPlan:
+    """Plan replacing one managed region with ``projection.body`` inside the fence it already has.
+
+    Shared with ``kickstart adopt --apply``, which adds the architecture README's
+    Layout carry-over (``src/generator/region_rerender.py``).
+    """
     def entry(status: RegionStatus, detail: str) -> RegionPlan:
         return RegionPlan(projection.id, projection.target, status, detail)
 
@@ -440,9 +448,11 @@ def _region_plan(root: Path, projection: DocsProjection, scope: frozenset[str] |
     path = root / projection.target
     try:
         if not path.exists() and not path.is_symlink():
-            return entry("missing", "the managed file is missing; amend never creates a file")
+            return entry("missing", "the managed file is missing; this command never creates it")
         if path.resolve() != path:
-            return entry("unreadable", "the managed file is reached through a symlink; amend never writes through one")
+            return entry(
+                "unreadable", "the managed file is reached through a symlink; this command never writes through one"
+            )
         snapshot = snapshot_file(path, projection.target)
         text = snapshot.content.decode("utf-8")
     except (GuardedWriteError, OSError, RuntimeError, UnicodeDecodeError) as error:
@@ -452,7 +462,7 @@ def _region_plan(root: Path, projection: DocsProjection, scope: frozenset[str] |
     except MarkerError as error:
         return entry("malformed-markers", str(error))
     if region is None:
-        return entry("unfenced", "no ownership fence; amend never inserts one")
+        return entry("unfenced", "no ownership fence; this command never inserts one")
     updated = replace_fenced_region(text, projection.id, projection.body)
     if updated == text:
         return RegionPlan(projection.id, projection.target, "current", "already holds the amended render", snapshot)
