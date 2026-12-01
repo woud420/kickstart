@@ -74,3 +74,47 @@ this change; this contract does not mark that proposal accepted.
 
 Exit codes: 0 when the recorded scope passes, 1 for findings or unrecorded ownership,
 2 for an unusable target or invalid manifest.
+
+## Per-path lookup
+
+```bash
+kickstart ownership PATH... [--json] [--staged]
+```
+
+`plan --ownership` answers per manifest root. A commit hook holds a list of
+paths instead, so this command answers per path. Each path, relative to the
+current directory, resolves to its nearest ancestor directory that holds
+`.kickstart/scaffold.json`, so one call covers a system and its child projects.
+Paths are grouped by manifest and each manifest is inspected once with the same
+comparison `plan --ownership` makes. The command never writes.
+
+| Status | Meaning |
+| --- | --- |
+| `in-sync` | Recorded managed region or structural artifact passes its bounded check (`in-sync` or `presence-only` above) |
+| `drifted` | Recorded managed region or structural artifact fails it, including a recorded file that no longer exists |
+| `not-checked` | Recorded `seed`: project-owned, never compared |
+| `unmanaged` | No manifest encloses the path, the enclosing manifest does not record it, or that manifest records no ownership index |
+
+`--json` emits `{"staged", "in_sync", "paths": [...]}`. Each path entry has
+`path` (as given), `manifest` (the nearest enclosing manifest file that answered,
+or `null` when none encloses the path), `target` (the path relative to that
+manifest's root, or `null`), `classification` (`managed-region`, `structural`,
+`seed` or `unmanaged`), `status`, and the underlying `check`, `ownership_status`,
+`detail` and `diff` from the ownership inspection, so a hook can say why.
+
+Directory arguments are not expanded. Ownership records files, so a directory,
+including a submodule path, reports `unmanaged`; use `plan DIR --ownership` for
+a whole project. A missing path that a manifest records as managed is `drifted`;
+a missing path that nothing records is `unmanaged`.
+
+`--staged` reads the checked paths and the manifests that enclose them from the
+git index instead of the working tree: a hook judges what the commit will
+record, even when a file is only partly staged. A staged symbolic link at a
+managed path is reported unreadable rather than followed. `--staged` outside a git
+work tree is a usage error.
+
+Exit codes: 0 when no path is `drifted` (seed and unmanaged paths are clean),
+1 when at least one path is `drifted`, 2 for a usage error: no paths, or an
+enclosing manifest that is unreadable or invalid, since the question cannot be
+answered. [Pre-commit ownership hook](../operations/pre-commit-hook.md) is the
+operator recipe.

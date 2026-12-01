@@ -64,6 +64,12 @@ projections from `.kickstart/scaffold.json` and reports per-artifact status
 (read-only; exit 0 in sync / 1 findings / 2 usage error). Scope contract:
 `docs/contracts/plan-drift-scope.md`.
 
+Per-path ownership: `kickstart ownership PATH... --json [--staged]` resolves each
+path to its nearest manifest and reports `managed-region`/`structural`/`seed`/`unmanaged`
+with `in-sync`/`drifted`/`not-checked`/`unmanaged` (read-only; exit 0 nothing drifted /
+1 drifted / 2 usage error). Check it before committing edits to generated files.
+Contract: `docs/contracts/scaffold-ownership.md`.
+
 ## Source Of Truth
 
 - Public API: `src/api.py`
