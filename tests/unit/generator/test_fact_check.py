@@ -8,6 +8,8 @@ from pathlib import Path
 
 import pytest
 
+import src.generator.drift as drift
+
 from src.generator.adoption import inspect_repo
 from src.generator.drift import inspect_drift
 from src.generator.fact_check import inspect_facts, recorded_facts
@@ -15,6 +17,7 @@ from src.generator.fact_rules import FACT_RULES, UNCHECKED_FIELDS
 from src.generator.scaffold_contract import MANIFEST_PATH, ScaffoldArtifacts, ScaffoldContract
 from src.generator.service import ServiceGenerator
 from src.generator.system import SystemGenerator
+from src.utils.errors import DriftTargetError
 
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -99,6 +102,7 @@ def test_service_recording_jwt_without_dependency_or_code_is_unsupported(service
         ("Cargo.toml", '[target.\'cfg(unix)\'.dependencies]\ntoken = { package = "jsonwebtoken", version = "9" }\n'),
         ("package.json", '{"devDependencies": {"jose": "^6"}}'),
         ("go.mod", "module api\n\nrequire (\n\tgithub.com/golang-jwt/jwt/v5 v5.2.1 // indirect\n)\n"),
+        ("go.mod", "module api\n\nrequire github.com/golang-jwt/jwt/v5 v5.2.1\n"),
     ],
 )
 def test_any_dependency_manifest_supports_the_fact(service: Path, manifest: str, text: str) -> None:
@@ -141,6 +145,41 @@ def test_evidence_outside_the_root_is_not_followed(service: Path, tmp_path: Path
 
     assert finding.status == "unchecked"
     assert "requirements.txt" in finding.detail
+
+
+def test_evidence_path_linked_outside_the_root_is_unchecked(system: Path, tmp_path: Path) -> None:
+    outside = tmp_path / "outside-terraform"
+    shutil.move(system / "infra/terraform", outside)
+    (system / "infra/terraform").symlink_to(outside, target_is_directory=True)
+
+    finding = _facts(system)[("artifacts.iac", "terraform")]
+
+    assert finding.status == "unchecked"
+    assert finding.detail == "absence not established; unreadable: infra/terraform/"
+
+
+@pytest.mark.parametrize("change", ["outside-link", "invalid json"])
+def test_manifest_changed_after_ownership_inspection_is_a_usage_error(
+    service: Path, tmp_path: Path, monkeypatch, change: str
+) -> None:
+    original = drift.inspect_ownership
+
+    def changed_manifest(root: Path):
+        report = original(root)
+        path = root / MANIFEST_PATH
+        if change == "outside-link":
+            outside = tmp_path / "outside.json"
+            outside.write_bytes(path.read_bytes())
+            path.unlink()
+            path.symlink_to(outside)
+        else:
+            path.write_text("invalid json")
+        return report
+
+    monkeypatch.setattr(drift, "inspect_ownership", changed_manifest)
+
+    with pytest.raises(DriftTargetError, match="outside" if change == "outside-link" else "recorded facts"):
+        inspect_drift(service)
 
 
 def test_system_without_terraform_or_kustomize_reports_each_fact(system: Path) -> None:

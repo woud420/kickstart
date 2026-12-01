@@ -118,6 +118,19 @@ def test_human_output_lists_recorded_facts_with_expected_evidence(project: Path)
         assert "supported artifacts.image: dockerfile" in result.output
 
 
+def test_manifest_without_checkable_facts_says_so(project: Path) -> None:
+    path = project / ".kickstart/scaffold.json"
+    manifest = json.loads(path.read_text())
+    manifest["artifacts"] = {}
+    manifest["execution"]["platforms"] = []
+    path.write_text(json.dumps(manifest))
+
+    result = CliRunner().invoke(app, ["drift", str(project)])
+
+    assert result.exit_code == 0, result.output
+    assert "Recorded facts: none" in result.output
+
+
 def test_human_output_names_unavailable_ownership(project: Path) -> None:
     path = project / ".kickstart/scaffold.json"
     manifest = json.loads(path.read_text())
