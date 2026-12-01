@@ -6,7 +6,7 @@ Accepted for initial scaffold.
 
 ## Context
 
-This workspace starts from a polyglot application shape: Python, Rust, TypeScript, C++, and Go for services, Python and Rust for package/CLI tooling, SQL for durable data contracts, {% if local_only %}and Docker for local parity{% else %}Docker for local parity, and Terraform for provider resources{% endif %}.
+This workspace starts from a polyglot application shape: Python, Rust, TypeScript, C++, and Go for services, Python and Rust for package/CLI tooling, {% if local_only %}and Docker for local parity{% else %}Docker for local parity, and Terraform for provider resources{% endif %}.
 
 Generated directories separate deployable `apps/`, service runtimes, automation `tools/`, durable `knowledge/`, and shared infrastructure.
 {% if uses_bun_turbo %}
@@ -28,9 +28,8 @@ Cloudflare support covers DNS, Workers, routes, tunnels, and access-policy scaff
 
 ## Decision
 
-- Use PostgreSQL as the default relational store.
-- Use Redis as the default local cache.
-- Use Docker Compose for local dependency orchestration.
+- Use Docker Compose to run contained projects together locally; each project adds its own service to it.
+- Leave data stores and caches to the contained projects that need them.
 {% if not local_only -%}
 - Use Terraform environment folders for provider-specific infrastructure.
 {% endif -%}
@@ -46,11 +45,11 @@ Knowledge artifacts live in Markdown-first docs so they can be read directly, op
 ## Consequences
 
 {% if local_only -%}
-- Service teams get a runnable local stack.
+- Service teams get a Compose file to add their services to; it declares none until they do.
 - Generated projects start with review paths for data modeling, security, architecture, and external interface mapping.
 - Choosing where the system runs beyond the local machine is a later, explicit decision.
 {% else -%}
-- Service teams get a runnable local stack before provider resources exist.
+- Service teams get a Compose file to add their services to before provider resources exist; it declares none until they do.
 - Infrastructure code has clear dev, staging, and prod entrypoints.
 - Generated projects start with review paths for data modeling, security, architecture, and external interface mapping.
 - Provider resources are intentionally stubs until application-specific requirements are known.

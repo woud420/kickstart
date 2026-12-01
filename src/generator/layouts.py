@@ -82,7 +82,6 @@ def system_directories(selection: SystemSelection) -> list[str]:
         "libs",
         "services",
         "tools",
-        "data/postgres",
         "knowledge",
         *scaffold_contract_directories(),
         "docs/agents",

@@ -2,9 +2,7 @@
 
 ```mermaid
 flowchart LR
-  UI[TypeScript UI or edge app] -->|HTTP| API[Service API]
-  API -->|SQL| DB[(PostgreSQL)]
-  API -->|cache| Redis[(Redis)]
+  UI["apps/: UI or edge app"] -->|HTTP| API["services/: service API"]
 {% if uses_kubernetes %}
   API -->|container| K8s[Kubernetes]
   K8s -->|provisions| Providers[{{ cloud_label }}]
@@ -21,15 +19,13 @@ flowchart LR
 
   classDef ui fill:#E0F7FA,stroke:#00ACC1,color:#006064;
   classDef service fill:#E8F5E9,stroke:#43A047,color:#1B5E20;
-  classDef db fill:#FFF3E0,stroke:#FB8C00,color:#E65100;
-  classDef cache fill:#F1F8E9,stroke:#7CB342,color:#33691E;
   classDef infra fill:#ECEFF1,stroke:#607D8B,color:#263238;
 
   class UI ui;
   class API{% if uses_cloudflare_workers %},Worker{% endif %} service;
-  class DB db;
-  class Redis cache;
   class {% if local_only %}Compose{% else %}{% if uses_kubernetes %}K8s,{% endif %}Providers{% endif %} infra;
 ```
 
-Update this diagram when new services, queues, object stores, or external APIs are added.
+`apps/` and `services/` hold the contained projects; the system generates none
+itself. Add databases, caches, queues, object stores and external APIs to this
+diagram when a contained project starts using them.

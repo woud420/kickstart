@@ -158,7 +158,6 @@ export const commandExamples: CommandExample[] = [
       ".github/workflows/build.yml",
       ".github/workflows/test.yml",
       ".github/workflows/deploy.yml",
-      "data/postgres/schema.sql",
       ".kickstart/scaffold.json",
       "AGENTS.md",
       "CLAUDE.md",
