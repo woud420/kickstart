@@ -111,6 +111,10 @@ class ManifestAmendError(KickstartError):
     """Raised when a recorded scaffold fact cannot be amended or its amendment cannot be applied."""
 
 
+class RegionRerenderError(KickstartError):
+    """Raised when managed regions cannot be planned from the manifest or their re-render cannot be written."""
+
+
 class OwnershipPlanTargetError(KickstartError):
     """Raised when persisted ownership cannot be inspected safely."""
 

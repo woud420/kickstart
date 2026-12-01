@@ -134,10 +134,12 @@ def test_adopt_check_names_gaps(runner: CliRunner, tmp_path: Path) -> None:
     assert "missing" in result.stdout
 
 
-def test_adopt_without_check_is_a_usage_error(runner: CliRunner, tmp_path: Path) -> None:
+def test_adopt_without_check_needs_a_manifest(runner: CliRunner, tmp_path: Path) -> None:
+    # Without --check, adopt previews re-rendered managed regions, which needs a manifest.
     result = runner.invoke(app, ["adopt", str(tmp_path)])
 
     assert result.exit_code == 2
+    assert "needs a valid manifest" in " ".join(result.stdout.split())
 
 
 def test_export_backstage_refuses_unfenced_catalog(runner: CliRunner, tmp_path: Path) -> None:

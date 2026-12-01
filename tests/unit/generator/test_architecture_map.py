@@ -21,6 +21,7 @@ from src.generator.layouts import ARCHITECTURE_LAYOUT_OWNERSHIP
 from src.generator.lib import CLIGenerator, LibraryGenerator
 from src.generator.markers import end_marker
 from src.generator.ownership_check import inspect_ownership
+from src.generator.region_rerender import apply_rerender, plan_rerender
 from src.generator.service import ServiceGenerator
 from src.generator.system import SystemGenerator
 from src.stack.profile import stack_registry
@@ -166,40 +167,20 @@ def _pre_change_readme(fresh: str) -> str:
     return old + END
 
 
-def _apply_expected_side(text: str, diff: str) -> str:
-    """Make the fence read as the plan diff's expected side (`-` lines replace `+` lines)."""
-    lines = [line for line in diff.splitlines() if not line.startswith(("---", "+++", "@@"))]
-    removed = [line[1:] for line in lines if line.startswith("-")]
-    added = [line[1:] for line in lines if line.startswith("+")]
-    assert len(removed) == len(added)
-    for expected, actual in zip(removed, added, strict=True):
-        text = text.replace(f"{actual}\n", f"{expected}\n", 1)
-    return text
-
-
-def test_pre_change_system_readme_follows_the_one_time_step_to_clean(tmp_path: Path) -> None:
+def test_pre_change_system_readme_is_brought_to_clean_by_adopt_apply(tmp_path: Path) -> None:
     root = _generate_system(tmp_path)
     readme = root / ARCHITECTURE
-    readme.write_text(_pre_change_readme(readme.read_text(encoding="utf-8")), encoding="utf-8")
+    fresh = readme.read_text(encoding="utf-8")
+    readme.write_text(_pre_change_readme(fresh), encoding="utf-8")
 
     drift = next(e for e in inspect_docs(root).entries if e.artifact_id == "architecture-readme")
     assert drift.status == "content-drift"
     assert "+## Layout" in drift.diff and "+- Entrypoint: see `src/`" in drift.diff
     assert not inspect_drift(root).in_sync and not inspect_repo(root).complete
 
-    # Step 1: move the Layout section below the end marker.
-    text = readme.read_text(encoding="utf-8")
-    start = text.index("## Layout\n")
-    end = text.index("\n## ", start) + 1
-    layout = text[start:end]
-    text = text[:start] + text[end:] + "\n" + layout.rstrip("\n") + "\n"
-    readme.write_text(text, encoding="utf-8")
-
-    # Step 2: what remains of the diff is the standard's own change; take its expected side.
-    remaining = next(e for e in inspect_docs(root).entries if e.artifact_id == "architecture-readme")
-    assert remaining.status == "content-drift"
-    assert "Layout" not in remaining.diff
-    readme.write_text(_apply_expected_side(text, remaining.diff), encoding="utf-8")
+    # The supported step: `kickstart adopt --apply` re-renders the fence and keeps the list below it.
+    assert apply_rerender(plan_rerender(root)).writes == (ARCHITECTURE,)
+    assert readme.read_text(encoding="utf-8") == fresh
 
     assert _all_clean(root)
     # From then on the list is the project's: removing a directory needs only a list edit.
