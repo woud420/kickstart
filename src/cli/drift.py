@@ -8,7 +8,23 @@ import typer
 
 from src.cli.failures import exit_with_error
 from src.generator.drift import DriftReport, inspect_drift
+from src.generator.fact_check import FactStatus
 from src.utils.errors import DriftTargetError
+
+
+_FACT_COLORS: dict[FactStatus, str] = {"supported": "green", "unsupported": "red", "unchecked": "yellow"}
+
+
+def _print_facts(report: DriftReport) -> None:
+    if not report.facts:
+        print("Recorded facts: none")
+        return
+    print("Recorded facts:")
+    for fact in report.facts:
+        print(f"  [{_FACT_COLORS[fact.status]}]{fact.status}[/] {escape(fact.fact)}: {escape(fact.value)}")
+        if fact.status == "unsupported":
+            print(f"    expected any of: {escape(', '.join(item.describe() for item in fact.expected))}")
+        print(f"    {escape(fact.detail)}")
 
 
 def print_drift(report: DriftReport) -> None:
@@ -23,13 +39,14 @@ def print_drift(report: DriftReport) -> None:
         if entry.diff:
             typer.echo(entry.diff, nl=False)
     print(f"Generated-once seeds excluded: {report.seeds_excluded}")
+    _print_facts(report)
 
 
 def drift(
     path: Path = typer.Argument(Path("."), help="Repository to inspect"),
     json_output: bool = typer.Option(False, "--json", help="Emit a machine-readable report"),
 ) -> None:
-    """Check recorded scaffold ownership without writing. Exit 0 = clean, 1 = findings or unavailable coverage, 2 = usage error."""
+    """Check recorded scaffold ownership and recorded-fact evidence without writing. Exit 0 = clean, 1 = findings or unavailable coverage, 2 = usage error."""
     try:
         report = inspect_drift(path)
     except DriftTargetError as error:
