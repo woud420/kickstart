@@ -15,8 +15,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: actions/setup-go@v5
-        with:
-          go-version: "{{ go_version }}"
+{% include "_shared/github/setup-go.yml.tpl" %}
 
       - run: make check
