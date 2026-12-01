@@ -124,7 +124,7 @@ def inspect_docs(
     resolved = root.resolve()
 
     contract, project_name = _contract_from_repo(resolved, reader)
-    profiles = _candidate_profiles(contract)
+    profiles = candidate_profiles(contract)
     renders = tuple(managed_docs_projections(contract, project_name, profile) for profile in profiles)
 
     entries = tuple(
@@ -143,7 +143,8 @@ def _contract_from_repo(resolved: Path, reader: ContentReader) -> tuple[Scaffold
         raise DocsPlanTargetError(f"cannot plan against {MANIFEST_PATH}: {error}") from error
 
 
-def _candidate_profiles(contract: ScaffoldContract) -> tuple[ProjectionProfile, ...]:
+def candidate_profiles(contract: ScaffoldContract) -> tuple[ProjectionProfile, ...]:
+    """Return the docs profiles a manifest can select; more than one means it cannot choose."""
     if contract.is_worker:
         # Legacy manifests lack the datum needed to select one profile.
         if contract.language is None:

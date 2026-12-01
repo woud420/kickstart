@@ -57,6 +57,12 @@ def normalize_framework(*, language: str, framework: str | None) -> str:
     return framework
 
 
+def service_extension_support(*, language: str, runtime: str, framework: str | None) -> ServiceExtensionSupport:
+    """Return the extensions implemented for a language/runtime/framework combination."""
+    framework_id = normalize_framework(language=language, framework=framework)
+    return _SERVICE_EXTENSION_SUPPORT.get((language, runtime, framework_id), ServiceExtensionSupport())
+
+
 def validate_service_extensions(
     *,
     language: str,
@@ -73,7 +79,7 @@ def validate_service_extensions(
         auth=_normalize_optional(auth),
     )
     framework_id = normalize_framework(language=language, framework=framework)
-    support = _SERVICE_EXTENSION_SUPPORT.get((language, runtime, framework_id), ServiceExtensionSupport())
+    support = service_extension_support(language=language, runtime=runtime, framework=framework)
 
     _validate_category(
         category="database",
