@@ -225,12 +225,12 @@ export const documentationPages: readonly DocPage[] = [
     title: "Inspect an existing repo",
     group: "Guides",
     summary: "Check conformance, understand managed drift, and export metadata without confusing inspection with changes.",
-    sources: ["docs/contracts/adoption-tiers.md", "docs/contracts/scaffold-drift.md", "docs/contracts/scaffold-ownership.md", "docs/operations/pre-commit-hook.md", "docs/contracts/manifest-migration.md", "docs/contracts/manifest-amendment.md", "docs/contracts/external-io-export.md"],
+    sources: ["docs/contracts/adoption-tiers.md", "docs/contracts/scaffold-drift.md", "docs/contracts/scaffold-ownership.md", "docs/operations/pre-commit-hook.md", "docs/contracts/managed-region-rerender.md", "docs/contracts/manifest-migration.md", "docs/contracts/manifest-amendment.md", "docs/contracts/external-io-export.md"],
     sections: [
       { id: "adopt", title: "Check conformance", blocks: [
         code("kickstart adopt path/to/repo --check\nkickstart adopt path/to/repo --check --json"),
         p("adopt --check is read-only. Level 1 checks the vendor-neutral repo artifacts without requiring a manifest. A repository with scaffold.json claims Level 2 and must also satisfy its manifest and managed-documentation contract. Recorded drift is included in the report."),
-        p("Exit 0 means the claimed level is satisfied; 1 means gaps or drift; 2 means a usage error. Automatic adoption is not implemented."),
+        p("Exit 0 means the claimed level is satisfied; 1 means gaps or drift; 2 means a usage error."),
       ] },
       { id: "drift-and-plan", title: "Inspect managed drift", blocks: [
         code("kickstart drift path/to/repo --json\nkickstart plan path/to/repo\nkickstart plan path/to/repo --ownership"),
@@ -248,6 +248,11 @@ export const documentationPages: readonly DocPage[] = [
         p("The Backstage export writes or refreshes catalog-info.yaml from scaffold.json. Derived fields are fenced; owner, lifecycle, type, and other unfenced content remain yours. This command writes a file, unlike the inspection commands above."),
         code("kickstart export external-io path/to/repo --input declaration.json --format markdown"),
         p("The external I/O export prints a declaration after validating its shape and cited source locations. It does not discover integrations automatically and does not require a scaffold manifest."),
+      ] },
+      { id: "apply-standard", title: "Apply a newer standard", blocks: [
+        code("kickstart plan path/to/repo\nkickstart adopt path/to/repo\nkickstart adopt path/to/repo --apply", "See the change, preview, then write"),
+        p("After upgrading kickstart, plan shows how the managed docs differ from the new standard. adopt without --check previews the fenced sections it would re-render, with their diffs, and writes nothing; adding --apply writes them. It needs scaffold.json, respects recorded ownership, and never creates a file, adds a fence, or touches seeds, Makefiles or workflows. Its one write outside a fence moves an older architecture README's Layout list below the fence, unchanged."),
+        p("Exit 0 means nothing is left for the managed docs; 1 means a managed doc is missing, unfenced, malformed or unreadable and was left alone; 2 means a usage error, no valid manifest, or a failed write."),
       ] },
       { id: "migration", title: "Review a manifest migration", blocks: [
         code("kickstart migrate path/to/repo", "Preview only"),
@@ -270,6 +275,7 @@ export const documentationPages: readonly DocPage[] = [
         table(["Command", "Behavior"], [
           ["create TYPE NAME", "Generate a new project; omitted type/name starts interactive prompts"],
           ["adopt PATH --check", "Read-only conformance and recorded-drift report"],
+          ["adopt PATH", "Preview managed docs re-rendered to the current standard; --apply writes them"],
           ["drift PATH", "Read-only classed drift report"],
           ["plan PATH", "Read-only managed-document diff"],
           ["plan PATH --ownership", "Read-only ownership inspection"],
@@ -304,7 +310,7 @@ export const documentationPages: readonly DocPage[] = [
         p("Options are not freely interchangeable across every stack. The project guide lists implemented runtime and extension combinations; unsupported combinations fail explicitly."),
       ] },
       { id: "machine-output", title: "Machine-readable reports", blocks: [
-        p("adopt --check, drift, and plan support --json. Use the exit status and report together; a nonzero result may represent an expected conformance gap rather than a crashed command. Check the installed command's --help for its exact contract."),
+        p("adopt (with or without --check), drift, and plan support --json. Use the exit status and report together; a nonzero result may represent an expected conformance gap rather than a crashed command. Check the installed command's --help for its exact contract."),
       ] },
     ],
   },

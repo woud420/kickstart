@@ -74,6 +74,8 @@ with `in-sync`/`drifted`/`not-checked`/`unmanaged` (read-only; exit 0 nothing dr
 1 drifted / 2 usage error). Check it before committing edits to generated files.
 Contract: `docs/contracts/scaffold-ownership.md`.
 
+Standard upgrade: after upgrading kickstart, `kickstart plan REPO` shows what the new standard changes; `kickstart adopt REPO --json` previews the managed regions to re-render (dry run, writes nothing) and `kickstart adopt REPO --apply` writes them (exit 0 nothing left / 1 a managed doc is missing, unfenced, malformed or unreadable and was left alone / 2 usage error, no valid manifest or failed write). It writes only whole fenced regions kickstart owns, plus moving an old fenced architecture Layout list below its fence. Never fix `content-drift` by editing inside a fence. Contract: `docs/contracts/managed-region-rerender.md`.
+
 Fact correction: `kickstart amend REPO (--set FACT=VALUE | --unset FACT) --json` plans a change to one recorded fact (exit 0 ready or no-op / 1 blocked / 2 invalid); rerun with `--apply --expected-sha256 <source_sha256>` to write it. Never hand-edit the manifest or a fenced region. Contract: `docs/contracts/manifest-amendment.md`.
 
 ## Source Of Truth

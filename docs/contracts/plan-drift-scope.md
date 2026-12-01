@@ -31,8 +31,13 @@ and Start Here, all derived from the manifest. Its `## Layout` list sits below
 the `kickstart:end` marker: generation seeds it once, the project owns and
 maintains it, and no kickstart command reads it
 ([decision](../decisions/architecture-map-ownership.md)). A README generated
-before the list moved out of the fence reports `content-drift`; the decision
-record gives the one-time step that makes it clean.
+before the list moved out of the fence reports `content-drift`;
+`kickstart adopt --apply` makes it clean and keeps the list below the fence.
+
+`plan` shows what the current standard changes; `kickstart adopt REPO` previews
+the regions that `kickstart adopt REPO --apply` re-renders to match it
+([contract](managed-region-rerender.md)). That is the flow for moving a
+repository to a newer kickstart.
 
 Statuses: `in-sync` (clean); `would-create`, `content-drift` (unified diff
 attached), `unfenced` (pre-fence scaffold or hand-written file — a structural
@@ -50,8 +55,9 @@ explicit Worker language is a target error, rather than an ambiguous fallback.
   files) and drift classes for co-owned files: the schema-4
   [scaffold drift command](scaffold-drift.md). `plan` is its docs-projection library
   sibling (`src/generator/docs_plan.py`, alongside `adoption.py`), not a fork.
-- Inserting fences or the manifest into pre-fence repos: the adopt write path
-  (ENG-11). `plan` never writes, so it never re-renders a drifted fence either.
+- Re-rendering a drifted fence: `kickstart adopt --apply`. `plan` never writes.
+- Inserting fences or the manifest into pre-fence repos: the rest of the adopt
+  write path (ENG-11), still undecided.
 - Worker profile selection for legacy manifests: it is recovered from explicit
   language; legacy manifests without it remain ambiguous.
 

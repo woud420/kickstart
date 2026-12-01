@@ -54,6 +54,7 @@ kickstart create cli ops-tool --lang rust
 kickstart create system platform --cloud aws --runtime kubernetes
 kickstart create system platform --runtime local   # Docker Compose only
 kickstart adopt path/to/repo --check   # check an existing repo against the standard
+kickstart adopt path/to/repo --apply   # after upgrading kickstart, re-render its managed docs to the new standard
 ```
 
 A Python service starts with a health route and its test, and its `.env.example`

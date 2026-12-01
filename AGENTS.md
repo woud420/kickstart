@@ -17,6 +17,7 @@ Purpose: kickstart generates deterministic starter repos for humans and coding a
 - Classed scaffold drift and CI structural checks: `src/generator/drift.py`, `src/generator/workflow_check.py`
 - Recorded-fact evidence rules and their existence-only check: `src/generator/fact_rules.py`, `src/generator/fact_check.py`
 - Recorded-fact amendment and its guarded writes: `src/cli/amend.py`, `src/generator/manifest_amend.py`, `src/generator/guarded_write.py`
+- Managed-region re-render (`adopt` dry run and `--apply`, Layout carry-over): `src/cli/adopt_apply.py`, `src/generator/region_rerender.py`
 - Backstage export: `src/generator/backstage_export.py`
 - Template plans: `src/generator/template_plans.py`
 - Language setup plans: `src/generator/language_setup.py`

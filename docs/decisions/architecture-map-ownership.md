@@ -33,10 +33,13 @@ the project, never uneditable and unchecked. Options considered:
 - **Derive the list from the live tree.** Rejected. The fence would then
   depend on current files rather than recorded data, every directory change
   would surface as drift, and the only fix would be re-rendering the fence,
-  which needs a write command kickstart does not have.
+  which needed a write command kickstart did not have. (`kickstart adopt
+  --apply` now re-renders fences, but a kickstart run per directory change
+  would still be the wrong owner for a project's map.)
 - **Record the generated directory list in the manifest and re-render from
   it.** Rejected. It needs a schema change, and the recorded list goes stale
-  the same way the fenced one did, again with no write path to refresh it.
+  the same way the fenced one did, with no write path that changes the
+  recorded list.
 - **Let projects edit the list inside the fence.** Rejected. It contradicts
   the fence contract: kickstart may replace a fenced region whole, so edits
   inside it are lost.
@@ -80,26 +83,28 @@ entrypoint line is now true for every kind:
 - The layout list is no longer checked by anything. That is the point: it is
   the project's prose.
 
-## Existing repositories: one-time step
+## Existing repositories
 
 A README generated before this change still has the Layout list inside its
 fence. After upgrading kickstart, `kickstart plan` reports `content-drift` for
 `docs/architecture/README.md` with a diff, and `kickstart drift` and
 `adopt --check` report it `changed`, exactly as for any managed doc after the
-standard changes. To resolve it once:
+standard changes. Nobody edits inside the fence to resolve it:
 
-1. Move the `## Layout` heading and its list from inside the fence to below
-   `<!-- kickstart:end architecture-readme -->`. Remove entries for
-   directories that no longer exist. The list is the project's from now on.
-2. Run `kickstart plan`. If the file still reports `content-drift`, the
-   remaining diff is the standard's own change (for a system, the entrypoint
-   line). Make the fenced region read as the diff's `expected/` side: replace
-   each `+` line with the matching `-` line. This aligns the region with the
-   standard render; it is not a customization.
-3. Run `kickstart plan` and `kickstart adopt --check` again. Both are clean.
+1. `kickstart adopt REPO` shows what will change and writes nothing.
+2. `kickstart adopt REPO --apply` replaces the fence with the standard render
+   (for a system this includes the new entrypoint line) and moves the fenced
+   Layout section, unchanged, to directly below
+   `<!-- kickstart:end architecture-readme -->` under the project-owned note.
+   If a `## Layout` section already exists below the fence, none is added.
+   This carry-over is the one write outside a fence that kickstart makes; see
+   [Managed Region Re-render](managed-region-rerender.md).
+3. `kickstart plan`, `kickstart drift` and `kickstart adopt --check` are clean.
 
-After that, removing or adding a directory needs only an edit to the list
-below the fence.
+A README kickstart 0.4.6 wrote and the project never changed comes out
+byte-identical to what the current generator writes. From then on the list is
+the project's: remove entries for directories that no longer exist, and edit
+only the list below the fence when a directory is added or removed.
 
 ## Scope
 
