@@ -13,7 +13,7 @@ from typer.testing import CliRunner
 from src.api import create_frontend, create_lib, create_service, create_system
 from src.cli.main import app
 from src.generator import ownership_lookup
-from src.generator.ownership_lookup import lookup_ownership
+from src.generator.ownership_lookup import GitIndexReader, lookup_ownership
 from src.utils.errors import OwnershipLookupError
 
 FENCED_TEXT = "orientation surface"
@@ -52,10 +52,13 @@ def edit_fence(path: Path) -> None:
     path.write_text(text.replace(FENCED_TEXT, "hand-edited fence text", 1))
 
 
-def git(root: Path, *args: str) -> None:
+def git(root: Path, *args: str, stdin: str = "") -> str:
     env = {**os.environ, "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1"}
     identity = ("-c", "user.name=kickstart-test", "-c", "user.email=test@example.invalid")
-    subprocess.run(["git", *identity, *args], cwd=root, env=env, check=True, capture_output=True)
+    completed = subprocess.run(
+        ["git", *identity, *args], cwd=root, env=env, input=stdin, check=True, capture_output=True, text=True
+    )
+    return completed.stdout.strip()
 
 
 @pytest.mark.parametrize(
@@ -91,6 +94,12 @@ def test_path_outside_every_manifest_is_unmanaged_without_a_manifest(system: Pat
 def test_paths_resolve_relative_to_the_working_directory(system: Path) -> None:
     (answer,) = lookup_ownership(["../../AGENTS.md"], system / "services/api").paths
     assert answer.manifest == system / ".kickstart/scaffold.json" and answer.target == "AGENTS.md"
+
+
+def test_current_and_parent_directory_arguments_are_unmanaged_directories(system: Path) -> None:
+    here, parent = lookup_ownership([".", ".."], system / "services/api").paths
+    assert (here.target, here.status) == ("services/api", "unmanaged")
+    assert (parent.target, parent.status) == ("services", "unmanaged")
 
 
 def test_ten_paths_inspect_each_manifest_once_within_a_second_without_writes(
@@ -146,7 +155,9 @@ def test_manifest_without_an_ownership_index_classifies_nothing(system: Path) ->
     assert answer.manifest == manifest and "no ownership index" in answer.detail
 
 
-def test_invalid_enclosing_manifest_cannot_be_answered(system: Path) -> None:
+def test_no_paths_or_an_invalid_enclosing_manifest_cannot_be_answered(system: Path) -> None:
+    with pytest.raises(OwnershipLookupError, match="at least one path"):
+        lookup_ownership([], system)
     (system / "apps/web/.kickstart/scaffold.json").write_text("{not json")
     with pytest.raises(OwnershipLookupError, match="apps/web"):
         lookup_ownership(["AGENTS.md", "apps/web/src/main.tsx"], system)
@@ -221,6 +232,34 @@ def test_staged_manifests_come_from_the_index(system: Path) -> None:
     (answer,) = lookup_ownership(["services/api/AGENTS.md"], system, staged=True).paths
     assert answer.manifest == system / ".kickstart/scaffold.json"
     assert (answer.target, answer.status) == ("services/api/AGENTS.md", "unmanaged")
+
+
+def test_staged_symlink_at_a_managed_path_is_not_followed(system: Path) -> None:
+    git(system, "init", "-q")
+    agents = system / "services/api/AGENTS.md"
+    agents.unlink()
+    agents.symlink_to("README.md")
+    git(system, "add", "-A")
+    (answer,) = lookup_ownership(["services/api/AGENTS.md"], system, staged=True).paths
+    assert (answer.status, answer.ownership_status) == ("drifted", "unreadable")
+    assert "symbolic link" in answer.detail
+
+
+def test_staged_reader_refuses_entries_it_cannot_read_as_text(tmp_path: Path) -> None:
+    git(tmp_path, "init", "-q")
+    unstored = git(tmp_path, "hash-object", "--stdin", stdin="never written to the object store\n")
+    git(tmp_path, "update-index", "--add", "--cacheinfo", f"160000,{unstored},vendor/lib")
+    git(tmp_path, "update-index", "--add", "--cacheinfo", f"100644,{unstored},ghost.txt")
+    root = tmp_path.resolve()
+    with GitIndexReader.open(root) as reader:
+        assert not reader.is_file(root / "vendor/lib") and reader.is_file(root / "ghost.txt")
+        assert not reader.is_file(root.parent / "outside.txt")
+        with pytest.raises(FileNotFoundError):
+            reader.read_text(root / "absent.txt")
+        with pytest.raises(OSError, match="not a regular file"):
+            reader.read_text(root / "vendor/lib")
+        with pytest.raises(OSError, match="cannot read staged blob"):
+            reader.read_text(root / "ghost.txt")
 
 
 def test_staged_outside_a_git_work_tree_is_a_usage_error(system: Path, monkeypatch: pytest.MonkeyPatch) -> None:
