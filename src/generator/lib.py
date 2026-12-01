@@ -153,7 +153,6 @@ class LibraryGenerator(BaseGenerator):
         self._create_package_project(
             directories=library_directories(),
             template_plan=library_template_plan(self.lang),
-            architecture_title=f"{self.name} Library Docs",
             scaffold_contract=ScaffoldContract(
                 project_kind="library",
                 language=self.lang,
@@ -169,7 +168,6 @@ class LibraryGenerator(BaseGenerator):
         self,
         directories: Sequence[str],
         template_plan: TemplatePlan,
-        architecture_title: str,
         scaffold_contract: ScaffoldContract,
         success_message: str,
         language_setup_fn: Callable[[], bool],
@@ -181,7 +179,6 @@ class LibraryGenerator(BaseGenerator):
         self.execute_create_flow(
             directories=directories,
             template_plan=template_plan,
-            architecture_title=architecture_title,
             scaffold_contract=scaffold_contract,
             success_message=success_message,
             language_setup_fn=language_setup_fn,
@@ -230,7 +227,6 @@ class CLIGenerator(LibraryGenerator):
         self._create_package_project(
             directories=cli_directories(self.lang),
             template_plan=cli_template_plan(self.lang),
-            architecture_title=f"{self.name} CLI Docs",
             scaffold_contract=ScaffoldContract(
                 project_kind="cli",
                 language=self.lang,

@@ -1,6 +1,7 @@
 import pytest
 from unittest.mock import patch, call
 from src.generator.language_setup import CPP_MAIN_CONTENT, CPP_ROUTES_HEADER_CONTENT, CPP_USER_HEADER_CONTENT
+from src.generator.projections import architecture_title
 from src.generator.service import ServiceGenerator
 from src.stack.types import TemplateConfig
 from src.generator.scaffold_contract import ScaffoldArtifacts
@@ -69,7 +70,7 @@ def test_create_success_python_with_helm_and_gh(
     mock_write_template.assert_has_calls(expected_template_calls, any_order=True)
     
     mock_create_architecture_docs.assert_called_once()
-    assert mock_create_architecture_docs.call_args.args[0] == "test-service Architecture Notes"
+    assert architecture_title(mock_create_architecture_docs.call_args.args[1], "test-service") == "test-service Architecture Notes"
     # Language setup owns .env.example; only the manifest's ownership rewrite remains here.
     assert [c.args[0] for c in mock_write_content.call_args_list] == [".kickstart/scaffold.json"]
     assert mock_write_content.call_args.kwargs == {"replace": True}
@@ -596,7 +597,8 @@ def test_create_cloudflare_worker_uses_worker_flow(mock_execute_create_flow, tmp
         "docs/operations",
         "docs/decisions",
     ]
-    assert kwargs["architecture_title"] == "edge-api Cloudflare Worker Architecture Notes"
+    assert "architecture_title" not in kwargs
+    assert architecture_title(kwargs["scaffold_contract"], "edge-api") == "edge-api Cloudflare Worker Architecture Notes"
     assert kwargs["scaffold_contract"].project_kind == "service"
     assert kwargs["scaffold_contract"].execution_models == ("cloudflare-worker",)
     assert kwargs["scaffold_contract"].runtime_platforms == ("cloudflare-workers",)

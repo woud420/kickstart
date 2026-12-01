@@ -1,17 +1,31 @@
 """The managed docs projection registry: pure, enumerable, deterministic."""
 
-from src.generator.layouts import render_architecture_readme, service_directories
+import json
+from dataclasses import replace
+
+import pytest
+
+from src.generator.managed_artifacts import ALL_MANAGED_DOCS
 from src.generator.markers import fence, find_fenced_region
 from src.generator.projections import (
     PROFILE_DEFAULT,
     PROFILE_TYPESCRIPT_CLOUDFLARE_WORKER,
     agent_map_content,
+    architecture_readme_content,
     architecture_readme_projection,
+    architecture_title,
     contracts_content,
+    managed_docs_projections,
     operations_content,
     scaffold_docs_projections,
 )
-from src.generator.scaffold_contract import ScaffoldArtifacts, ScaffoldContract, ScaffoldLifecycle
+from src.generator.scaffold_contract import (
+    ScaffoldArtifacts,
+    ScaffoldContract,
+    ScaffoldLifecycle,
+    ScaffoldServiceExtensions,
+    manifest_project_name,
+)
 
 
 def _service_contract() -> ScaffoldContract:
@@ -110,17 +124,87 @@ def test_cli_contract_renders_framework_boundaries() -> None:
     assert "`src/main.py`" in content
 
 
-def test_architecture_projection_matches_layout_render() -> None:
-    contract = _service_contract()
-    directories = service_directories()
+def _system_contract() -> ScaffoldContract:
+    return ScaffoldContract(
+        project_kind="system",
+        execution_models=("container",),
+        runtime_platforms=("kubernetes",),
+        repo_layout="monorepo",
+    )
 
-    projection = architecture_readme_projection("api Architecture", directories, contract)
+
+def test_architecture_projection_is_a_fenced_render_of_contract_and_name() -> None:
+    contract = _service_contract()
+
+    projection = architecture_readme_projection(contract, "api")
 
     assert projection.id == "architecture-readme"
     assert projection.target == "docs/architecture/README.md"
-    assert projection.content == fence(
-        "architecture-readme", render_architecture_readme("api Architecture", directories, contract)
+    assert projection.body == architecture_readme_content(contract, "api")
+    assert projection.content == fence("architecture-readme", projection.body)
+    assert "## Layout" not in projection.body
+
+
+@pytest.mark.parametrize(
+    ("contract", "title"),
+    [
+        (_service_contract(), "demo Architecture Notes"),
+        (_worker_contract(), "demo Cloudflare Worker Architecture Notes"),
+        (
+            ScaffoldContract(project_kind="service", execution_models=("cloudflare-worker",), runtime_platforms=()),
+            "demo Cloudflare Worker Architecture Notes",
+        ),
+        (ScaffoldContract(project_kind="frontend", execution_models=(), runtime_platforms=()), "demo Frontend Docs"),
+        (ScaffoldContract(project_kind="library", execution_models=(), runtime_platforms=()), "demo Library Docs"),
+        (_cli_contract(), "demo CLI Docs"),
+        (_system_contract(), "demo System Docs"),
+    ],
+)
+def test_architecture_title_reproduces_each_kinds_title(contract: ScaffoldContract, title: str) -> None:
+    assert architecture_title(contract, "demo") == title
+    assert architecture_readme_content(contract, "demo").startswith(f"# {title}\n")
+
+
+def test_architecture_entrypoint_line_is_true_for_each_kind() -> None:
+    assert "- Entrypoint: `src/main.py`\n" in architecture_readme_content(_cli_contract(), "demo")
+    assert "- Entrypoint: see `src/`\n" in architecture_readme_content(_service_contract(), "demo")
+    system = architecture_readme_content(_system_contract(), "demo")
+    assert "`src/`" not in system
+    assert "- Entrypoint: none at the system root." in system
+    assert "`composition.component_slots` in `.kickstart/scaffold.json`" in system
+
+
+def test_architecture_capabilities_come_from_recorded_extensions() -> None:
+    contract = ScaffoldContract(
+        project_kind="service",
+        execution_models=("container",),
+        runtime_platforms=("local",),
+        service_extensions=ScaffoldServiceExtensions(database="postgres", auth="jwt"),
     )
+
+    body = architecture_readme_content(contract, "api")
+
+    assert "## Selected Capabilities\n\n- auth: `jwt`" in body
+    assert "- database: `postgres`" in body
+    assert "## Selected Capabilities" not in architecture_readme_content(_service_contract(), "api")
+
+
+def test_every_managed_doc_re_renders_from_the_manifest_alone() -> None:
+    contracts = (
+        replace(_service_contract(), language="python", framework="minimal"),
+        replace(_cli_contract(), language="python", framework="typer"),
+        replace(_worker_contract(), project_kind="service", language="typescript"),
+        _system_contract(),
+    )
+    for contract in contracts:
+        manifest = json.loads(contract.manifest_json("demo"))
+
+        rebuilt = ScaffoldContract.from_manifest(manifest)
+        projections = managed_docs_projections(rebuilt, manifest_project_name(manifest))
+
+        assert [projection.id for projection in projections] == [artifact.id for artifact in ALL_MANAGED_DOCS]
+        assert [projection.target for projection in projections] == [artifact.target for artifact in ALL_MANAGED_DOCS]
+        assert projections == managed_docs_projections(contract, "demo")
 
 
 def test_projection_contents_are_single_owned_regions() -> None:

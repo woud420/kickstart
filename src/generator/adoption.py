@@ -69,7 +69,7 @@ STANDARD_ARTIFACTS: tuple[str, ...] = (*LEVEL2_ARTIFACTS, *LEVEL1_ARTIFACTS)
 FENCE_MANAGED_PATH = "managed docs fences"
 
 # Fence readiness is structural; recorded content drift is reported separately.
-_FENCE_READY_STATUSES = frozenset({"in-sync", "presence-only", "content-drift"})
+_FENCE_READY_STATUSES = frozenset({"in-sync", "content-drift"})
 
 
 @dataclass(frozen=True)

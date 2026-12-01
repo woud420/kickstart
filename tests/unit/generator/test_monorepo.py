@@ -4,6 +4,7 @@ import pytest
 from unittest.mock import patch, call
 from src.generator.system import SystemGenerator
 from src.utils.errors import ProjectCreationError
+from src.generator.projections import architecture_title
 
 
 def _template_written(mock_write_template, target, template):
@@ -171,7 +172,7 @@ def test_create_success_with_kustomize_and_gh(mock_create_kustomize_structure, m
         assert _template_written(mock_write_template, target, template)
 
     mock_create_architecture_docs.assert_called_once()
-    assert mock_create_architecture_docs.call_args.args[0] == "test-monorepo System Docs"
+    assert architecture_title(mock_create_architecture_docs.call_args.args[1], "test-monorepo") == "test-monorepo System Docs"
     mock_log_success.assert_called_once_with(
         "System 'test-monorepo' scaffolded as a monorepo for Kubernetes with Kustomize artifacts in 'test-monorepo'."
     )

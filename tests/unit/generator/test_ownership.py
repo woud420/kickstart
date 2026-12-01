@@ -41,13 +41,14 @@ def test_existing_plan_command_exercises_recorded_ownership(tmp_path: Path) -> N
 
 
 @pytest.mark.parametrize("command", [["plan", "--ownership"], ["adopt", "--check"]])
-def test_fresh_schema_4_reports_unrecorded_architecture_inputs(tmp_path: Path, command: list[str]) -> None:
+def test_fresh_schema_4_compares_the_architecture_fence(tmp_path: Path, command: list[str]) -> None:
     root = generate(tmp_path)
-    result = CliRunner().invoke(app, [command[0], str(root), *command[1:]])
+    result = CliRunner().invoke(app, [command[0], str(root), *command[1:], "--json"])
     assert result.exit_code == 0, result.output
-    text = " ".join(result.output.split())
-    assert "the manifest does not record the README's title and directory list" in text
-    assert "schema-3.0" not in text
+    payload = json.loads(result.output)
+    entries = payload["entries"] if command[0] == "plan" else payload["drift"]["entries"]
+    entry = next(e for e in entries if e["target"] == "docs/architecture/README.md")
+    assert (entry["check"], entry["status"], entry["detail"]) == ("fenced-content", "in-sync", "")
 
 
 def snapshot(root: Path) -> dict[str, bytes]:

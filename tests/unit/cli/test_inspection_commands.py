@@ -14,7 +14,7 @@ from typer.testing import CliRunner
 
 from src.cli.main import app
 from src.generator.markers import fence
-from src.generator.projections import scaffold_docs_projections
+from src.generator.projections import architecture_readme_projection, scaffold_docs_projections
 from src.generator.scaffold_contract import MANIFEST_PATH, ScaffoldArtifacts, ScaffoldContract
 
 
@@ -43,9 +43,9 @@ def _managed_repo(root: Path) -> None:
         target = root / projection.target
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(projection.content, encoding="utf-8")
-    architecture = root / "docs" / "architecture" / "README.md"
-    architecture.parent.mkdir(parents=True, exist_ok=True)
-    architecture.write_text(fence("architecture-readme", "# planned Architecture\n"), encoding="utf-8")
+    architecture = architecture_readme_projection(contract, "planned")
+    (root / architecture.target).parent.mkdir(parents=True, exist_ok=True)
+    (root / architecture.target).write_text(architecture.content, encoding="utf-8")
 
 
 def _conformant_repo(root: Path) -> None:
@@ -79,8 +79,8 @@ def test_plan_reports_in_sync_repo(runner: CliRunner, tmp_path: Path) -> None:
 
     assert result.exit_code == 0
     assert "Docs plan for" in result.stdout
-    assert "in-sync" in result.stdout
-    assert "presence-only" in result.stdout
+    assert "in-sync docs/architecture/README.md" in " ".join(result.stdout.split())
+    assert "presence-only" not in result.stdout
 
 
 def test_plan_json_is_machine_readable(runner: CliRunner, tmp_path: Path) -> None:

@@ -5,6 +5,7 @@ import pytest
 
 from src.generator.frontend import FrontendGenerator
 from src.utils.errors import ProjectCreationError
+from src.generator.projections import architecture_title
 
 
 @pytest.fixture
@@ -72,7 +73,7 @@ def test_create_success(mock_create_repo, create_mocks, gh):
     ]
     create_mocks.write_template.assert_has_calls(expected_template_calls, any_order=True)
     create_mocks.create_architecture_docs.assert_called_once()
-    assert create_mocks.create_architecture_docs.call_args.args[0] == "test-frontend Frontend Docs"
+    assert architecture_title(create_mocks.create_architecture_docs.call_args.args[1], "test-frontend") == "test-frontend Frontend Docs"
     create_mocks.log_success.assert_called_once_with(
         "Frontend app 'test-frontend' created successfully in 'test-frontend'!"
     )

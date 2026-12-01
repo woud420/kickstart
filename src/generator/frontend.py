@@ -20,8 +20,7 @@ class FrontendGenerator(BaseGenerator):
     def create(self) -> None:
         directories = frontend_directories()
         template_plan = frontend_template_plan()
-        
-        architecture_title: str = f"{self.name} Frontend Docs"
+
         success_message: str = f"Frontend app '{self.name}' created successfully in '{self.project}'!"
         
         def github_create_fn() -> bool | None:
@@ -30,7 +29,6 @@ class FrontendGenerator(BaseGenerator):
         self.execute_create_flow(
             directories=directories,
             template_plan=template_plan,
-            architecture_title=architecture_title,
             scaffold_contract=ScaffoldContract(
                 project_kind="frontend",
                 language="typescript",

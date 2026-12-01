@@ -70,7 +70,6 @@ class SystemGenerator(BaseGenerator):
         template_vars = self._template_vars()
         template_plan = TemplatePlan.from_templates(selection.templates, template_vars)
         
-        architecture_title: str = f"{self.name} System Docs"
         success_message: str = (
             f"System '{self.name}' scaffolded as a monorepo for {self._runtime_label()} "
             f"with {self._artifact_label()} artifacts in '{self.project}'."
@@ -82,7 +81,6 @@ class SystemGenerator(BaseGenerator):
         self.execute_create_flow(
             directories=directories,
             template_plan=template_plan,
-            architecture_title=architecture_title,
             scaffold_contract=ScaffoldContract(
                 project_kind="system",
                 repo_layout="monorepo",

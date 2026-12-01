@@ -159,7 +159,6 @@ class ServiceGenerator(BaseGenerator):
         template_plan = TemplatePlan.from_templates(self._with_extension_vars(profile.templates))
 
         # Configuration for the common create flow
-        architecture_title: str = f"{self.name} Architecture Notes"
         success_message: str = f"{self.lang.title()} service '{self.name}' created successfully in '{self.project}'!"
         def github_create_fn() -> bool | None:
             return create_repo(self.name) if self.gh else None
@@ -168,7 +167,6 @@ class ServiceGenerator(BaseGenerator):
         self.execute_create_flow(
             directories=directories,
             template_plan=template_plan,
-            architecture_title=architecture_title,
             scaffold_contract=ScaffoldContract(
                 project_kind="service",
                 language=self.lang,
@@ -256,7 +254,6 @@ class ServiceGenerator(BaseGenerator):
         directories = worker_directories()
         template_plan = self._cloudflare_worker_template_plan()
 
-        architecture_title = f"{self.name} Cloudflare Worker Architecture Notes"
         success_message = (
             f"{self.lang.title()} Cloudflare Worker '{self.name}' created successfully in "
             f"'{self.project}'!\n"
@@ -270,7 +267,6 @@ class ServiceGenerator(BaseGenerator):
         self.execute_create_flow(
             directories=directories,
             template_plan=template_plan,
-            architecture_title=architecture_title,
             scaffold_contract=ScaffoldContract(
                 project_kind="service",
                 language=self.lang,

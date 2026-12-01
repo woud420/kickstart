@@ -1,42 +1,42 @@
 {
   "aws-kubernetes-system": {
-    "content_bytes": 28772,
+    "content_bytes": 29052,
     "files": 44
   },
   "cpp-service": {
-    "content_bytes": 10384,
+    "content_bytes": 10524,
     "files": 19
   },
   "frontend": {
-    "content_bytes": 12989,
+    "content_bytes": 13129,
     "files": 24
   },
   "go-service": {
-    "content_bytes": 10443,
+    "content_bytes": 10583,
     "files": 24
   },
   "local-system": {
-    "content_bytes": 17602,
+    "content_bytes": 17882,
     "files": 21
   },
   "python-cli": {
-    "content_bytes": 15407,
+    "content_bytes": 15547,
     "files": 28
   },
   "python-lib": {
-    "content_bytes": 10648,
+    "content_bytes": 10788,
     "files": 16
   },
   "python-service-full": {
-    "content_bytes": 31183,
+    "content_bytes": 31323,
     "files": 50
   },
   "rust-cli": {
-    "content_bytes": 13180,
+    "content_bytes": 13320,
     "files": 27
   },
   "typescript-worker": {
-    "content_bytes": 13753,
+    "content_bytes": 13893,
     "files": 22
   }
 }

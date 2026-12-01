@@ -2,10 +2,10 @@
 
 Scope wall (documented in ``docs/contracts/plan-drift-scope.md``): this module
 covers exactly the registry-rendered markdown projections inside their
-ownership fences. Broader envelope drift — Makefile targets, CI workflows,
-artifact files — belongs to the schema-4.0 drift check; inserting fences into
-pre-fence repos belongs to the adopt write path. Nothing here mutates the
-repository.
+ownership fences, the architecture README included. Broader envelope drift —
+Makefile targets, CI workflows, artifact files — belongs to the schema-4.0
+drift check; inserting fences into pre-fence repos belongs to the adopt write
+path. Nothing here mutates the repository.
 
 Statuses per managed artifact:
 
@@ -17,10 +17,10 @@ Statuses per managed artifact:
   hand-written file; reported as a structural fact, content never compared.
 - ``malformed-markers``: fail-closed marker parsing rejected the file.
 - ``unreadable``: the file could not be read as UTF-8 text.
-- ``presence-only``: the architecture README, whose content needs
-  generation-time inputs (title, directory list) the manifest does not
-  record; its ownership fence is still parsed and verified, only the byte
-  comparison is skipped.
+
+Every render input comes from the manifest: the contract plus the recorded
+project name. The architecture README's layout list sits outside its fence,
+is project-owned and is never read.
 
 A worker-kind manifest with recorded language selects exactly one docs profile.
 Legacy manifests without language match either the TypeScript Worker profile or
@@ -38,20 +38,22 @@ from typing import Literal
 from src.generator.artifact_checks import WORKING_TREE, ContentReader, owned_target
 from src.generator.markers import FencedRegion, find_fenced_region
 from src.generator.projections import (
-    ARCHITECTURE_README_ID,
-    ARCHITECTURE_README_TARGET,
     PROFILE_DEFAULT,
     PROFILE_TYPESCRIPT_CLOUDFLARE_WORKER,
     DocsProjection,
     ProjectionProfile,
-    scaffold_docs_projections,
+    managed_docs_projections,
 )
-from src.generator.scaffold_contract import MANIFEST_PATH, ScaffoldContract, load_parsed_manifest
+from src.generator.scaffold_contract import (
+    MANIFEST_PATH,
+    ScaffoldContract,
+    load_parsed_manifest,
+    manifest_project_name,
+)
 from src.utils.errors import KickstartError, ManifestShapeError, MarkerError
 
 PlanStatus = Literal[
     "in-sync",
-    "presence-only",
     "would-create",
     "content-drift",
     "unfenced",
@@ -79,7 +81,7 @@ class DocsPlanEntry:
 
     @property
     def ok(self) -> bool:
-        return self.status in ("in-sync", "presence-only")
+        return self.status == "in-sync"
 
 
 @dataclass(frozen=True)
@@ -121,24 +123,22 @@ def inspect_docs(
         raise DocsPlanTargetError(f"plan target '{root}' is not an existing directory")
     resolved = root.resolve()
 
-    contract = _contract_from_repo(resolved, reader)
+    contract, project_name = _contract_from_repo(resolved, reader)
     profiles = _candidate_profiles(contract)
-    renders = tuple(scaffold_docs_projections(contract, profile) for profile in profiles)
+    renders = tuple(managed_docs_projections(contract, project_name, profile) for profile in profiles)
 
-    entries = [
+    entries = tuple(
         _plan_entry(resolved, profiles, variants, reader)
         for variants in zip(*renders, strict=True)
         if artifact_ids is None or variants[0].id in artifact_ids
-    ]
-    if artifact_ids is None or ARCHITECTURE_README_ID in artifact_ids:
-        entries.append(_architecture_entry(resolved, reader))
-    return DocsPlanReport(root=resolved, entries=tuple(entries))
+    )
+    return DocsPlanReport(root=resolved, entries=entries)
 
 
-def _contract_from_repo(resolved: Path, reader: ContentReader) -> ScaffoldContract:
+def _contract_from_repo(resolved: Path, reader: ContentReader) -> tuple[ScaffoldContract, str]:
     try:
         parsed = load_parsed_manifest(resolved / MANIFEST_PATH, reader)
-        return ScaffoldContract.from_manifest(parsed)
+        return ScaffoldContract.from_manifest(parsed), manifest_project_name(parsed)
     except ManifestShapeError as error:
         raise DocsPlanTargetError(f"cannot plan against {MANIFEST_PATH}: {error}") from error
 
@@ -224,21 +224,4 @@ def _unified_diff(expected: str, actual: str, target: str) -> str:
             fromfile=f"expected/{target}",
             tofile=f"actual/{target}",
         )
-    )
-
-
-def _architecture_entry(resolved: Path, reader: ContentReader) -> DocsPlanEntry:
-    # presence-only skips the byte comparison, never the ownership parsing:
-    # an unfenced or malformed architecture README must not read as managed.
-    resolution = _owned_region_or_entry(resolved, ARCHITECTURE_README_ID, ARCHITECTURE_README_TARGET, reader)
-    if isinstance(resolution, DocsPlanEntry):
-        return resolution
-    return DocsPlanEntry(
-        ARCHITECTURE_README_ID,
-        ARCHITECTURE_README_TARGET,
-        "presence-only",
-        detail=(
-            "fence verified; the manifest does not record the README's title and directory list, "
-            "so bytes are not compared"
-        ),
     )

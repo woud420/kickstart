@@ -7,11 +7,14 @@ from pathlib import Path
 import pytest
 
 from src.generator.docs_plan import DocsPlanTargetError, inspect_docs
-from src.generator.markers import begin_marker, fence
+from src.generator.layouts import render_architecture_layout, service_directories
+from src.generator.markers import begin_marker
 from src.generator.projections import (
     PROFILE_DEFAULT,
     PROFILE_TYPESCRIPT_CLOUDFLARE_WORKER,
     ProjectionProfile,
+    architecture_readme_projection,
+    managed_docs_projections,
     scaffold_docs_projections,
 )
 from src.generator.scaffold_contract import ScaffoldArtifacts, ScaffoldContract
@@ -70,13 +73,14 @@ def _system_contract() -> ScaffoldContract:
 def _write_repo(root: Path, contract: ScaffoldContract, profile: ProjectionProfile = PROFILE_DEFAULT) -> None:
     (root / ".kickstart").mkdir(parents=True, exist_ok=True)
     (root / ".kickstart" / "scaffold.json").write_text(contract.manifest_json("planned"), encoding="utf-8")
-    for projection in scaffold_docs_projections(contract, profile):
+    for projection in managed_docs_projections(contract, "planned", profile):
         path = root / projection.target
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(projection.content, encoding="utf-8")
-    architecture = root / "docs" / "architecture" / "README.md"
-    architecture.parent.mkdir(parents=True, exist_ok=True)
-    architecture.write_text(fence("architecture-readme", "# planned Architecture\n"), encoding="utf-8")
+
+
+def _architecture(root: Path) -> Path:
+    return root / "docs" / "architecture" / "README.md"
 
 
 def test_fresh_scaffold_is_in_sync(tmp_path: Path) -> None:
@@ -87,7 +91,7 @@ def test_fresh_scaffold_is_in_sync(tmp_path: Path) -> None:
     assert report.in_sync
     statuses = {entry.artifact_id: entry.status for entry in report.entries}
     assert statuses["agent-map"] == "in-sync"
-    assert statuses["architecture-readme"] == "presence-only"
+    assert statuses["architecture-readme"] == "in-sync"
 
 
 def test_edit_inside_fence_is_content_drift_with_diff(tmp_path: Path) -> None:
@@ -138,17 +142,62 @@ def test_malformed_markers_fail_closed(tmp_path: Path) -> None:
     assert entry.status == "malformed-markers"
 
 
-def test_architecture_detail_says_inputs_are_unrecorded_without_naming_a_schema(tmp_path: Path) -> None:
-    _write_repo(tmp_path, replace(_service_contract(), schema_version="4.0", language="python", framework="minimal"))
+@pytest.mark.parametrize("schema_version", ["3.0", "3.1", "3.2", "4.0"])
+def test_architecture_fence_is_compared_from_every_supported_schema(tmp_path: Path, schema_version: str) -> None:
+    contract = replace(_service_contract(), schema_version=schema_version, language="python", framework="minimal")
+    _write_repo(tmp_path, contract)
+    architecture = _architecture(tmp_path)
+    architecture.write_text(
+        architecture.read_text(encoding="utf-8").replace("Architecture Notes", "Hand-edited Notes"), encoding="utf-8"
+    )
 
     entry = next(entry for entry in inspect_docs(tmp_path).entries if entry.artifact_id == "architecture-readme")
 
-    assert entry.status == "presence-only"
-    assert entry.detail == (
-        "fence verified; the manifest does not record the README's title and directory list, "
-        "so bytes are not compared"
-    )
-    assert "schema" not in entry.detail
+    assert entry.status == "content-drift"
+    assert "-# planned Architecture Notes" in entry.diff and "+# planned Hand-edited Notes" in entry.diff
+
+
+def test_project_owned_layout_below_the_fence_is_never_compared(tmp_path: Path) -> None:
+    _write_repo(tmp_path, _service_contract())
+    architecture = _architecture(tmp_path)
+    seeded = architecture.read_text(encoding="utf-8") + "\n" + render_architecture_layout(service_directories())
+    architecture.write_text(seeded.replace("- `src/routes/` — HTTP surface: one module per route group\n", ""))
+
+    report = inspect_docs(tmp_path)
+
+    assert report.in_sync
+
+
+def test_pre_change_layout_inside_the_fence_is_content_drift_until_moved_out(tmp_path: Path) -> None:
+    """The documented one-time step for READMEs generated before the layout list left the fence."""
+    contract = _service_contract()
+    _write_repo(tmp_path, contract)
+    body = architecture_readme_projection(contract, "planned").body
+    layout = "## Layout\n\n- `src/` — application source\n"
+    intro_end = body.index("## Start Here")
+    legacy = f"{begin_marker('architecture-readme')}\n{body[:intro_end]}{layout}\n{body[intro_end:]}"
+    legacy += "<!-- kickstart:end architecture-readme -->\n"
+    _architecture(tmp_path).write_text(legacy, encoding="utf-8")
+
+    drifted = next(entry for entry in inspect_docs(tmp_path).entries if entry.artifact_id == "architecture-readme")
+    assert drifted.status == "content-drift"
+    assert "+## Layout" in drifted.diff and "+- `src/` — application source" in drifted.diff
+
+    moved = legacy.replace(f"{layout}\n", "") + "\n" + layout
+    _architecture(tmp_path).write_text(moved, encoding="utf-8")
+
+    assert inspect_docs(tmp_path).in_sync
+
+
+def test_manifest_without_project_name_is_a_target_error(tmp_path: Path) -> None:
+    _write_repo(tmp_path, _service_contract())
+    manifest_path = tmp_path / ".kickstart" / "scaffold.json"
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    del manifest["project"]["name"]
+    manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+
+    with pytest.raises(DocsPlanTargetError, match="project.name"):
+        inspect_docs(tmp_path)
 
 
 def test_missing_architecture_readme_is_reported(tmp_path: Path) -> None:

@@ -26,7 +26,6 @@ def flow(monkeypatch):
     options = {
         "directories": ["src"],
         "template_plan": TemplatePlan(()),
-        "architecture_title": "Architecture",
         "scaffold_contract": ScaffoldContract(
             project_kind="service",
             language="python",
