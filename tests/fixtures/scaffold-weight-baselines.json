@@ -16,16 +16,16 @@
     "files": 24
   },
   "python-cli": {
-    "content_bytes": 15399,
+    "content_bytes": 15407,
     "files": 28
   },
   "python-lib": {
-    "content_bytes": 10735,
+    "content_bytes": 10648,
     "files": 16
   },
   "python-service-full": {
-    "content_bytes": 31421,
-    "files": 51
+    "content_bytes": 31183,
+    "files": 50
   },
   "rust-cli": {
     "content_bytes": 13180,

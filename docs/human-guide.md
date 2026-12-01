@@ -47,6 +47,12 @@ database-backed authentication flow. The example user routes remain in-memory.
 See the [Python Postgres/JWT contract](contracts/python-postgres-jwt.md) for
 migration ownership, connection setup, and the persistence boundary.
 
+Generated Python projects keep every dependency in `pyproject.toml`: runtime
+packages in the Poetry main group, and pytest, ruff, mypy, and other tooling in
+the dev group. The service Dockerfile installs only the main group, so test and
+lint tools never ship in the image. Each project supports the Python minors in
+its CI matrix, and the Docker image uses the newest of them.
+
 ## Adopting Existing Repos
 
 `kickstart adopt REPO --check` reports an existing repo against the standard

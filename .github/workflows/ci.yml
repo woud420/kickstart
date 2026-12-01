@@ -117,15 +117,18 @@ jobs:
         with:
           python-version: ${{ env.PYTHON_VERSION }}
           poetry-version: ${{ env.POETRY_VERSION }}
+      # pyproject.toml is the generated project's only dependency declaration;
+      # its in-project venv keeps kickstart's own packages out of the probe.
       - name: Install generated project dependencies in isolation
+        env:
+          POETRY_VIRTUALENVS_IN_PROJECT: "true"
         run: |
           poetry run kickstart create service postgres-contract --lang python --database postgres --auth jwt --root "$RUNNER_TEMP"
-          python -m venv "$RUNNER_TEMP/generated-env"
-          "$RUNNER_TEMP/generated-env/bin/python" -m pip install -r "$RUNNER_TEMP/postgres-contract/requirements.txt"
+          poetry -C "$RUNNER_TEMP/postgres-contract" install --no-root --no-interaction
       - name: Exercise generated code and migrations on Postgres
         env:
           KICKSTART_TEST_POSTGRES_DSN: postgresql://postgres:postgres@localhost:5432/kickstart_test
-          KICKSTART_GENERATED_PYTHON: ${{ runner.temp }}/generated-env/bin/python
+          KICKSTART_GENERATED_PYTHON: ${{ runner.temp }}/postgres-contract/.venv/bin/python
         run: poetry run pytest tests/integration/test_python_postgres.py -v
 
   integration-test:
@@ -159,7 +162,8 @@ jobs:
             --framework fastapi
 
           test -f /tmp/test-python-service/src/main.py
-          test -f /tmp/test-python-service/requirements.txt
+          test -f /tmp/test-python-service/pyproject.toml
+          test ! -e /tmp/test-python-service/requirements.txt
           test -f /tmp/test-python-service/Dockerfile
           test -f /tmp/test-python-service/README.md
 
@@ -198,7 +202,7 @@ jobs:
         uses: actions/cache@v6
         with:
           path: /tmp/kickstart-eval-cache
-          key: bootstrap-eval-${{ runner.os }}-${{ hashFiles('src/stack/toolchain_versions.py', 'src/templates/python/**') }}
+          key: bootstrap-eval-${{ runner.os }}-${{ hashFiles('src/stack/toolchain_versions.py', 'src/stack/python_dependencies.py', 'src/templates/python/**') }}
           restore-keys: |
             bootstrap-eval-${{ runner.os }}-
 

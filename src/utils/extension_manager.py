@@ -11,11 +11,15 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Protocol
-import logging
+from src.stack.python_dependencies import (
+    JWT_DEPENDENCIES,
+    POSTGRES_DEPENDENCIES,
+    REDIS_DEPENDENCIES,
+    SQLITE_DEPENDENCIES,
+    PythonDependency,
+)
 from src.stack.types import TemplateConfig
 from src.utils.types import TemplateValue
-
-logger = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
@@ -25,7 +29,8 @@ class ExtensionConfig:
     name: str
     extension_type: str
     templates: tuple[TemplateConfig, ...]
-    requirements_file: str
+    # Main-group packages the generated pyproject.toml declares for this extension.
+    dependencies: tuple[PythonDependency, ...] = ()
     directories: tuple[str, ...] = ()
 
 
@@ -60,14 +65,11 @@ class Extension:
     def __init__(self, config: ExtensionConfig) -> None:
         self.config = config
 
-    def apply(self, writer: ExtensionWriter) -> list[str]:
+    def apply(self, writer: ExtensionWriter) -> None:
         """Apply the extension using the provided writer.
 
         Args:
             writer: Object that provides file writing capabilities
-
-        Returns:
-            List of requirements to be added
         """
         # Extensions layer over the core scaffold, so they may replace core files
         # (for example the SQLite settings, .gitignore and .env.example).
@@ -76,35 +78,6 @@ class Extension:
 
         if self.config.directories:
             writer.create_directories(self.config.directories)
-
-        return self._load_requirements(writer)
-
-    def _load_requirements(self, writer: ExtensionWriter) -> list[str]:
-        """Load requirements from extension template file.
-
-        Args:
-            writer: Object that provides template directory access
-
-        Returns:
-            List of requirement strings from the extension template
-        """
-        requirements_file = writer.template_dir / self.config.requirements_file
-
-        try:
-            with open(requirements_file, "r") as f:
-                content = f.read()
-
-            # Parse requirements from template, filtering out comments and empty lines
-            requirements = []
-            for line in content.split("\n"):
-                line = line.strip()
-                if line and not line.startswith("#"):
-                    requirements.append(line)
-
-            return requirements
-        except FileNotFoundError:
-            logger.warning(f"Requirements file not found: {requirements_file}")
-            return []
 
 
 class DatabaseExtension(Extension):
@@ -142,7 +115,7 @@ class ExtensionManager:
                 TemplateConfig("tests/unit/clients/test_database.py", "python/extensions/database/test_postgres_client.py.tpl"),
                 TemplateConfig("migrations/001_initial.sql", "python/extensions/database/migrations.sql.tpl"),
             ),
-            requirements_file="python/extensions/database/requirements.txt.tpl",
+            dependencies=POSTGRES_DEPENDENCIES,
             directories=("migrations",),
         )
         self._register_extension(DatabaseExtension(postgres_config))
@@ -159,7 +132,7 @@ class ExtensionManager:
                 TemplateConfig("migrations/001_initial.sql", "python/extensions/sqlite/migration.sql.tpl"),
                 TemplateConfig("docs/operations/sqlite.md", "python/extensions/sqlite/operations.md.tpl"),
             ),
-            requirements_file="python/extensions/sqlite/requirements.txt.tpl",
+            dependencies=SQLITE_DEPENDENCIES,
             directories=("migrations",),
         )
         self._register_extension(DatabaseExtension(sqlite_config))
@@ -172,7 +145,7 @@ class ExtensionManager:
                 TemplateConfig("src/clients/cache.py", "python/extensions/cache/redis_client.py.tpl"),
                 TemplateConfig("tests/unit/clients/test_cache.py", "python/extensions/cache/test_redis_client.py.tpl"),
             ),
-            requirements_file="python/extensions/cache/requirements.txt.tpl",
+            dependencies=REDIS_DEPENDENCIES,
         )
         self._register_extension(CacheExtension(redis_config))
 
@@ -184,7 +157,7 @@ class ExtensionManager:
                 TemplateConfig("src/handler/auth.py", "python/extensions/auth/jwt_auth.py.tpl"),
                 TemplateConfig("tests/unit/handler/test_auth.py", "python/extensions/auth/test_jwt_auth.py.tpl"),
             ),
-            requirements_file="python/extensions/auth/requirements.txt.tpl",
+            dependencies=JWT_DEPENDENCIES,
         )
         self._register_extension(AuthExtension(jwt_config))
 
@@ -206,8 +179,8 @@ class ExtensionManager:
         database: str | None = None,
         cache: str | None = None,
         auth: str | None = None
-    ) -> tuple[list[str], list[str]]:
-        """Apply multiple extensions and return consolidated results.
+    ) -> list[str]:
+        """Apply the selected extensions.
 
         Args:
             writer: Object that provides file writing capabilities
@@ -216,22 +189,42 @@ class ExtensionManager:
             auth: Authentication extension name (e.g., "jwt")
 
         Returns:
-            Tuple of (extensions_added, all_requirements)
+            Labels of the extensions added
         """
         extensions_added: list[str] = []
-        all_requirements: list[str] = []
+        for extension, label in self._selected(database, cache, auth):
+            extension.apply(writer)
+            extensions_added.append(label)
+        return extensions_added
+
+    def dependencies(
+        self,
+        database: str | None = None,
+        cache: str | None = None,
+        auth: str | None = None,
+    ) -> tuple[PythonDependency, ...]:
+        """Return the main-group packages the selected extensions need."""
+        return tuple(
+            dependency
+            for extension, _ in self._selected(database, cache, auth)
+            for dependency in extension.config.dependencies
+        )
+
+    def _selected(
+        self, database: str | None, cache: str | None, auth: str | None
+    ) -> list[tuple[Extension, str]]:
+        """Return the selected extensions with their log labels, in application order."""
         # Order matters: database, then cache, then auth.
         selections = (
             ("database", database, "database"),
             ("cache", cache, "cache"),
             ("auth", auth, "authentication"),
         )
-        for extension_type, name, label in selections:
-            if name and self._has_extension(extension_type, name):
-                all_requirements.extend(self._extensions[extension_type][name].apply(writer))
-                extensions_added.append(f"{name.upper()} {label}")
-
-        return extensions_added, all_requirements
+        return [
+            (self._extensions[extension_type][name], f"{name.upper()} {label}")
+            for extension_type, name, label in selections
+            if name and self._has_extension(extension_type, name)
+        ]
 
     def _has_extension(self, extension_type: str, name: str) -> bool:
         """Check if an extension exists.

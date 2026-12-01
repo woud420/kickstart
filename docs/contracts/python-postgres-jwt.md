@@ -52,20 +52,24 @@ existing generated projects; its trigger creation is not rerunnable.
 
 ## Behavioral validation
 
-The CI job **Python Postgres contract** installs dependencies from a generated
-Postgres/JWT project and tests both configurations against Postgres 16. It applies
+The CI job **Python Postgres contract** installs a generated Postgres/JWT
+project's dependencies from its `pyproject.toml` into that project's own
+virtualenv and tests both configurations against Postgres 16. It applies
 each generated migration in a transaction that is rolled back, exercises the
 generated pool helpers, and checks inserts, constraints, JSONB, update triggers,
 views, profile foreign keys, and cascading deletion. It also exercises the
 generated HTTP and JWT helpers and verifies that example HTTP users do not
 silently become database rows.
 
-To run locally against a disposable database, install the generated project's
-requirements into a separate Python environment, then run:
+To run locally against a disposable database, generate a
+`--database postgres --auth jwt` service, install its main and dev groups into
+its own in-project virtualenv (the probe imports pytest), then point the test at
+that interpreter:
 
 ```bash
+POETRY_VIRTUALENVS_IN_PROJECT=true poetry -C /absolute/path/to/generated-project install --no-root
 KICKSTART_TEST_POSTGRES_DSN=postgresql://postgres:postgres@localhost:5432/kickstart_test \
-KICKSTART_GENERATED_PYTHON=/absolute/path/to/generated-env/bin/python \
+KICKSTART_GENERATED_PYTHON=/absolute/path/to/generated-project/.venv/bin/python \
 poetry run pytest tests/integration/test_python_postgres.py -v
 ```
 

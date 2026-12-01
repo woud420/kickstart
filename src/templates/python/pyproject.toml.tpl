@@ -11,11 +11,17 @@ packages = [{ include = "src" }]
 
 [tool.poetry.dependencies]
 python = "{{ python_requires }}"
+{% for dependency in main_dependencies | default([]) %}
+{{ dependency }}
+{% endfor %}
 
 [tool.poetry.group.dev.dependencies]
 pytest = ">=8.4,<9"
 ruff = ">=0.14,<1"
 mypy = ">=1.20,<2"
+{% for dependency in dev_dependencies | default([]) %}
+{{ dependency }}
+{% endfor %}
 
 [tool.mypy]
 python_version = "{{ python_min_version }}"

@@ -18,8 +18,8 @@ def service_templates(language: str, runtime: str) -> tuple[TemplateConfig, ...]
         *dependabot_config(*language_package_ecosystems(language), docker=True),
     )
     language_specific = {
-        # requirements.txt depends on the framework and extensions, so the
-        # service generator renders it once from python/core or python/extensions.
+        # The service generator adds the framework and extension dependencies
+        # (src/stack/python_dependencies.py) to these vars before rendering.
         "python": (TemplateConfig("pyproject.toml", "python/pyproject.toml.tpl", {"has_async": True}),),
         "rust": (
             TemplateConfig("Cargo.toml", "rust/Cargo.toml.tpl"),

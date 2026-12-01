@@ -191,11 +191,9 @@ def test_create_python_structure(mock_write_content, mock_write_template, mock_c
     for expected_call in expected_template_calls:
         mock_write_template.assert_any_call(*expected_call.args)
 
-    # requirements.txt is rendered in memory and written once
-    assert "requirements.txt" not in [c.args[0] for c in mock_write_template.call_args_list]
-    requirements_writes = [c for c in mock_write_content.call_args_list if c.args[0] == "requirements.txt"]
-    assert len(requirements_writes) == 1
-    assert "fastapi" in requirements_writes[0].args[1]
+    # Dependencies live only in pyproject.toml; no requirements.txt is written.
+    written = [c.args[0] for c in (*mock_write_template.call_args_list, *mock_write_content.call_args_list)]
+    assert "requirements.txt" not in written
     
     # Verify directories are created
     mock_create_directories.assert_called_with(["migrations"])

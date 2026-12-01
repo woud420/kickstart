@@ -78,5 +78,7 @@ See [Release Policy](release-policy.md) for the full contract.
 - New project directories: `src/generator/layouts.py`
 - New template mappings: `src/generator/template_plans.py` or `src/stack/templates.py`
 - New stack choices: `src/stack/defaults.py`
+- Toolchain pins for generated projects: `src/stack/toolchain_versions.py`
+- Generated Python service dependencies: `src/stack/python_dependencies.py`
 - New language setup files: `src/generator/language_setup.py`
 - New rendered files: `src/templates/`

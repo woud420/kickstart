@@ -14,9 +14,9 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/* \
     && pip install --no-cache-dir "poetry==${POETRY_VERSION}"
 
-COPY pyproject.toml poetry.lock* requirements.txt* ./
-RUN poetry install --only main --no-root --no-ansi \
-    && if [ -f requirements.txt ]; then poetry run pip install --no-cache-dir -r requirements.txt; fi
+# Only the main dependency group ships; test and lint tools stay in the dev group.
+COPY pyproject.toml poetry.lock* ./
+RUN poetry install --only main --no-root --no-ansi
 
 COPY . .
 RUN poetry install --only main --no-ansi

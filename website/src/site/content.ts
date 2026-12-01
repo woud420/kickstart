@@ -59,7 +59,6 @@ export const commandExamples: CommandExample[] = [
       "Dockerfile",
       "Makefile",
       "pyproject.toml",
-      "requirements.txt",
       ".env.example",
       "src/main.py",
       "src/routes/health.py",
