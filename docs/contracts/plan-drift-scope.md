@@ -21,7 +21,10 @@ The content-comparison scope follows the registry-rendered markdown projections
 Each is re-rendered from `.kickstart/scaffold.json` via
 `ScaffoldContract.from_manifest` and compared byte-for-byte only inside its named
 ownership fence. `docs/architecture/README.md` is a separate presence-only check:
-its title and directory-list render inputs are not recorded in the manifest.
+no supported manifest schema, 4.0 included, records its title and directory-list
+render inputs. Its fence is verified and its detail reads `fence verified; the
+manifest does not record the README's title and directory list, so bytes are not
+compared`. `plan --ownership` and the `adopt --check` drift report repeat it.
 
 Statuses: `in-sync`, `presence-only` (both clean); `would-create`,
 `content-drift` (unified diff attached), `unfenced` (pre-fence scaffold or
