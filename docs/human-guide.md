@@ -162,6 +162,33 @@ Workspace tooling:
 - `none`: default; no root language/package manager assumption
 - `bun-turbo`: emits root `package.json`, `turbo.json`, `bunfig.toml`, shared TypeScript config, and `packages/`
 
+Projects inside a system:
+
+Create a service, frontend, library or CLI in one of the system's component
+slots (`apps/`, `services/`, `libs/` or `tools/`) and kickstart wires it into
+the system:
+
+```bash
+kickstart create system platform --runtime local
+kickstart create service api --lang python --root platform/services
+kickstart create frontend web --root platform/apps
+```
+
+`kickstart create` reports that it is creating a member of `platform`. The
+member's manifest records `project.repo_layout: system-member`, and it gets no
+`.github/` directory, because GitHub reads workflows and Dependabot settings
+only at the repository root. The root's `make install`, `make test`,
+`make check` and `make build` run the same target in every member, found when
+the command runs (`build` only where the member's manifest declares one), and
+the root `test.yml` workflow runs each member's `make check` with its language
+toolchain. `make children` lists the members; `make check CHILDREN=` runs only
+the root's own checks, and `make check CHILDREN=services/api` runs one member.
+
+A project inside the system but outside those slots stays standalone, and so
+does a system created inside another system; kickstart prints why. `--gh` is
+refused for a member: the repository belongs to the system root. Add members
+you want Dependabot to scan to the root `.github/dependabot.yml`.
+
 Artifact model:
 
 - Dockerfiles build container images.

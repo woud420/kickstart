@@ -70,7 +70,9 @@ persistence, and route protection are application work. See the
 - `system`: language-neutral repo for apps, services, libs, tools and infrastructure.
   `--runtime local` keeps it to Docker Compose, without Kubernetes, Terraform or a
   deploy workflow, until you know where it will run. `--cloud none` only removes
-  provider targets.
+  provider targets. Create projects inside its `apps/`, `services/`, `libs/` or
+  `tools/` directory (for example `--root platform/services`) and the system
+  root's `make check` and CI run them.
 
 Every project also gets `AGENTS.md`, `CLAUDE.md`, `docs/` and
 `.kickstart/scaffold.json`.

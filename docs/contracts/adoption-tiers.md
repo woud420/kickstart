@@ -15,6 +15,15 @@ the canonical `check` verb, `.agents/skills/`, the
 `.github/workflows/`. `.kickstart/scaffold.json` is deliberately not part of
 this level — a repo without it can be fully conformant (exit 0).
 
+The one manifest-aware Level 1 rule: GitHub runs workflows only from the
+repository root, so a project whose manifest records
+`project.repo_layout: system-member` meets the workflow requirement through the
+nearest enclosing system root whose `composition.child_manifest_globs` list it,
+and only when that root has a workflow file. The `.github/workflows/` entry then
+reports the root's result; a nested workflow in the member does not count. Every
+other project, including `single-project` projects generated inside a system
+before members existed, still needs its own workflow.
+
 ## Level 2 — managed
 
 Level 1 plus kickstart state that makes the repo verifiable and reconcilable:

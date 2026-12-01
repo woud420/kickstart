@@ -83,6 +83,7 @@ Contract: `docs/contracts/scaffold-ownership.md`.
 - Managed docs projections: `src/generator/projections.py`
 - Backstage export: `src/generator/backstage_export.py`
 - Scaffold contract: `src/generator/scaffold_contract.py`
+- System membership: `src/generator/system_membership.py`
 - Template plans: `src/generator/template_plans.py`
 - Language setup plans: `src/generator/language_setup.py`
 - Stack registry: `src/stack/`
@@ -116,6 +117,8 @@ Generated Python services, libraries, and CLIs declare dependencies only in `pyp
 Use `system` for aggregate repos; the `mono` and `monorepo` aliases were removed (add `--workspace-tooling bun-turbo` for their old Bun + Turbo default). Use `cloudflare-workers` as the canonical Worker runtime spelling.
 
 System platform profiles are `kubernetes`, `cloudflare-workers`, `hybrid` and `local`. Use `--runtime local` for a system that runs with Docker Compose only: it generates no `infra/k8s/`, `infra/terraform/` or `deploy.yml`, and its manifest records `execution.platforms: ["local"]`, artifacts `local` and `ci` only, and no provider targets. It rejects `--helm` and `--cloud aws|gcp|cloudflare`. `--cloud none` is not the same: it only empties `provider.targets` and keeps the profile's Terraform, deploy workflow and platform files. kickstart does not migrate a local system to another profile.
+
+A service, frontend, library or CLI created in a system's component slot (`apps/*`, `services/*`, `libs/*`, `tools/*`, as recorded by the nearest enclosing system manifest's `composition.child_manifest_globs`) is a system member: `kickstart create` says so, the manifest records `project.repo_layout: system-member`, and no `.github/` directory is generated in it. The system root's `make install`, `make test`, `make check` and `make build` run the member's target (build only where its lifecycle declares one), and the root `test.yml` runs its `make check`. Members are discovered when the command runs; nothing in the root is rewritten. `make check CHILDREN=` runs only the root's own checks. A project outside the slots and a system inside another system stay standalone. `--gh` is refused for a member. `adopt --check` accepts a member's CI through its enclosing system root's workflows.
 
 Generated docs are baseline output. The `--knowledge` option only controls external metadata such as Obsidian or Backstage files.
 
