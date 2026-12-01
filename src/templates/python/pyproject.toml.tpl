@@ -10,7 +10,7 @@ authors = ["You"]
 packages = [{ include = "src" }]
 
 [tool.poetry.dependencies]
-python = ">=3.12,<3.15"
+python = "{{ python_requires }}"
 
 [tool.poetry.group.dev.dependencies]
 pytest = ">=8.4,<9"
@@ -18,7 +18,7 @@ ruff = ">=0.14,<1"
 mypy = ">=1.20,<2"
 
 [tool.mypy]
-python_version = "3.12"
+python_version = "{{ python_min_version }}"
 strict = true
 
 [[tool.mypy.overrides]]
@@ -27,7 +27,7 @@ ignore_missing_imports = true
 
 [tool.ruff]
 line-length = 100
-target-version = "py312"
+target-version = "py{{ python_min_version | replace('.', '') }}"
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "N", "UP", "B", "SIM"]
