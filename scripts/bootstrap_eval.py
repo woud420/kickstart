@@ -363,6 +363,28 @@ def run_make_check(project: Path, env: dict[str, str], timeout_seconds: int) -> 
     )
 
 
+def pin_poetry_python(
+    project: Path, env: dict[str, str], python: str, timeout_seconds: int
+) -> subprocess.CompletedProcess[str]:
+    """Create a Poetry project's in-project virtualenv with ``python``.
+
+    ``poetry env use`` fails when the project's Python bound excludes the
+    interpreter; ``make check`` alone would fall back to another Python on
+    PATH. ``POETRY`` selects the Poetry executable, as in generated Makefiles.
+    """
+    pin_env = {key: value for key, value in env.items() if key != "VIRTUAL_ENV"}
+    pin_env["POETRY_VIRTUALENVS_IN_PROJECT"] = "true"
+    return subprocess.run(
+        (env.get("POETRY", "poetry"), "env", "use", python),
+        cwd=project,
+        env=pin_env,
+        capture_output=True,
+        text=True,
+        check=False,
+        timeout=timeout_seconds,
+    )
+
+
 def run_case(
     case: BootstrapCase,
     output_root: Path,
@@ -370,8 +392,13 @@ def run_case(
     env: dict[str, str],
     max_lines: int,
     timeout_seconds: int,
+    python: str | None = None,
 ) -> CaseResult:
-    """Generate, audit, and verify one case."""
+    """Generate, audit, and verify one case.
+
+    With ``python``, Poetry projects must build their virtualenv on that
+    interpreter before ``make check`` runs.
+    """
     case_root = output_root / case.slug
     if case_root.exists():
         shutil.rmtree(case_root)
@@ -388,6 +415,12 @@ def run_case(
         return CaseResult(case, True, (), False, 0.0, f"expected exactly one generated directory, got: {names}")
     project = project_dirs[0]
     violations = (*audit_tree(project, max_lines), *audit_capability_tests(project))
+
+    if python is not None and (project / "pyproject.toml").is_file():
+        pinned = pin_poetry_python(project, env, python, timeout_seconds)
+        if pinned.returncode != 0:
+            detail = (pinned.stdout + pinned.stderr).strip()[-800:]
+            return CaseResult(case, True, violations, False, 0.0, f"poetry env use {python} failed: {detail}")
 
     started = time.monotonic()
     try:
@@ -451,6 +484,10 @@ def main() -> int:
     parser.add_argument("--max-file-lines", type=int, default=DEFAULT_MAX_FILE_LINES)
     parser.add_argument("--timeout-seconds", type=int, default=600)
     parser.add_argument("--cases", nargs="*", default=[], help="Case slugs to run (default: all)")
+    parser.add_argument(
+        "--python",
+        help="Interpreter every generated Poetry project must use; fails a case whose Python bound excludes it",
+    )
     args = parser.parse_args()
 
     repo_root = Path(__file__).resolve().parent.parent
@@ -459,7 +496,8 @@ def main() -> int:
 
     cases = select_cases(tuple(args.cases))
     results = tuple(
-        run_case(case, args.output_root, repo_root, env, args.max_file_lines, args.timeout_seconds) for case in cases
+        run_case(case, args.output_root, repo_root, env, args.max_file_lines, args.timeout_seconds, args.python)
+        for case in cases
     )
 
     report = render_report(results, args.max_file_lines)
