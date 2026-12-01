@@ -38,10 +38,15 @@ conformance level. Without ownership, adoption preserves its conformance result
 and explicitly reports unavailable drift coverage. Use `kickstart drift` when CI
 requires a recorded scope. This check does not infer ownership or write files.
 
+The same report checks each recorded `extensions.*`, `artifacts.*` and
+`execution.platforms` value for existence-only evidence. An unsupported fact
+makes `complete` false and exits 1 whether or not ownership is recorded, because
+facts do not depend on the ownership index.
+
 ## Exit codes and JSON
 
-Exit 0 when the claimed level is fully satisfied and no recorded drift exists;
-1 when recorded drift or any gap exists at
+Exit 0 when the claimed level is fully satisfied, no recorded drift exists and no
+recorded fact is unsupported; 1 when recorded drift, an unsupported fact or any gap exists at
 the claimed level (including a repo whose manifest claims managed but whose
 docs are pre-fence); 2 for usage errors. Anything occupying the manifest path
 — including a directory or broken symlink — counts as a managed claim.

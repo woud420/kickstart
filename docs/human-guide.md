@@ -62,9 +62,14 @@ is planned. See [Adoption Tiers](contracts/adoption-tiers.md).
 `kickstart drift REPO [--json]` checks recorded managed docs, Makefile target
 presence and standard CI job identities. It reports missing, changed or stale
 artifacts without changing files. Generated-once seeds and user prose outside
-fences are excluded. Exit 1 also signals unavailable ownership coverage; older
+fences are excluded from those comparisons. It also checks that the facts the
+manifest records still have evidence in the repository: a manifest that says
+`extensions.auth: jwt` needs a JWT dependency or `src/handler/auth.*`, and one
+that says `artifacts.iac: terraform` needs `infra/terraform/`. Evidence is
+existence only, never file contents; a value with no rule is reported as
+unchecked, not as a finding. Exit 1 also signals unavailable ownership coverage; older
 repos are not assigned ownership retroactively. `adopt --check` includes this
-report and fails on recorded drift. See [Scaffold Drift](contracts/scaffold-drift.md).
+report and fails on recorded drift or an unsupported fact. See [Scaffold Drift](contracts/scaffold-drift.md).
 
 `kickstart plan REPO` is the matching read-only drift check for managed docs:
 it re-renders them from the manifest and reports per-artifact status, with

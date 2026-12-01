@@ -64,7 +64,10 @@ remains presence-only until its missing render inputs are captured.
 
 The default `kickstart plan` remains the existing managed-doc standard check.
 `adopt --check` remains the conformance interface and includes the shared drift
-report when metadata is valid. This ownership mode supplies a bounded metadata
+report when metadata is valid. That report's recorded-fact check is the one
+consumer that looks at seeds: it asks only whether a path exists or a dependency
+is declared, never compares seed contents, and does not use this index
+([decision](../decisions/recorded-fact-evidence.md)). This ownership mode supplies a bounded metadata
 consumer for the prerequisite tracked by ENG-630; the standalone
 [drift command](scaffold-drift.md) adds normalized finding classes and CI job-identity
 checks. Existing [fence boundaries](../decisions/docs-ownership-fences.md)
