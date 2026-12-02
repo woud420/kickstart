@@ -13,6 +13,7 @@ from src.generator.manifest_amend import (
     FactRule,
     amendable_fact,
     apply_amendment,
+    describe_value,
     plan_amendment,
 )
 from src.generator.monorepo import SystemGenerator
@@ -148,6 +149,7 @@ def test_invalid_requests_are_refused_without_writing(
         ({"lang": "typescript"}, "extensions.database", ("postgres",)),
         ({"lang": "typescript", "runtime": "cloudflare-workers"}, "extensions.auth", ()),
         ({"lang": "typescript", "runtime": "cloudflare-workers"}, "execution.platforms", ()),
+        ({"lang": "typescript", "runtime": "cloudflare-workers"}, "artifacts.kubernetes", ()),
         ({}, "execution.platforms", ("local", "kubernetes")),
         ({}, "artifacts.kubernetes", ("helm",)),
     ],
@@ -158,6 +160,13 @@ def test_allowed_values_follow_what_the_generator_records(
     root = service(tmp_path, **options)
     contract = ScaffoldContract.from_manifest(manifest(root))
     assert amendable_fact(fact).rule(contract).allowed == allowed
+
+
+def test_values_are_described_for_the_human_report() -> None:
+    assert describe_value(None) == "(unset)"
+    assert describe_value("jwt") == "jwt"
+    assert describe_value(("kubernetes", "local")) == "kubernetes,local"
+    assert describe_value(()) == "(none)"
 
 
 def test_system_rules_cover_compose_only_platforms_and_kubernetes_artifacts(tmp_path: Path) -> None:
@@ -191,8 +200,14 @@ def test_legacy_and_invalid_manifests_are_refused(tmp_path: Path) -> None:
     save(root, {**payload, "unknown": True})
     with pytest.raises(ManifestAmendError, match="invalid manifest"):
         plan_amendment(root, "extensions.auth", None)
+    save(root, {**payload, "schema_version": "9.9"})
+    with pytest.raises(ManifestAmendError, match="supports only schema 4.0"):
+        plan_amendment(root, "extensions.auth", None)
     (root / MANIFEST).write_bytes(b"{broken")
     with pytest.raises(ManifestAmendError, match="not valid UTF-8 JSON"):
+        plan_amendment(root, "extensions.auth", None)
+    (root / MANIFEST).write_text("[]\n")
+    with pytest.raises(ManifestAmendError, match="not a JSON object"):
         plan_amendment(root, "extensions.auth", None)
 
 
@@ -213,6 +228,7 @@ def test_symlinked_manifest_is_refused(tmp_path: Path) -> None:
         ("remove", "missing"),
         ("break-marker", "malformed-markers"),
         ("symlink", "unreadable"),
+        ("not-utf-8", "unreadable"),
     ],
 )
 def test_a_dependent_doc_that_cannot_be_rerendered_blocks_every_write(tmp_path: Path, damage: str, status: str) -> None:
@@ -225,6 +241,8 @@ def test_a_dependent_doc_that_cannot_be_rerendered_blocks_every_write(tmp_path: 
         readme.unlink()
     elif damage == "break-marker":
         readme.write_text(text.replace("<!-- kickstart:end architecture-readme -->", "<!-- kickstart:end other -->"))
+    elif damage == "not-utf-8":
+        readme.write_bytes(b"\xff\xfe not text")
     else:
         copy = tmp_path / "README-copy.md"
         copy.write_text(text)

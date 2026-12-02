@@ -108,6 +108,18 @@ def test_blocked_plan_exits_1_even_with_apply(tmp_path: Path, monkeypatch: pytes
     assert tree(root) == before
 
 
+def test_apply_of_an_already_recorded_value_says_nothing_was_written(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    root = generated(tmp_path)
+    before = tree(root)
+    result = amend(str(root), "--set", "extensions.auth=jwt", "--apply")
+    assert result.exit_code == 0, result.output
+    assert "already records that value; nothing was written." in " ".join(result.output.split())
+    assert tree(root) == before
+
+
 def test_stale_reviewed_hash_exits_2_without_writing(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.chdir(tmp_path)
     root = generated(tmp_path)
