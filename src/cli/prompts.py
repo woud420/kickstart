@@ -105,4 +105,5 @@ def prompt_for_missing_args(
         knowledge=knowledge,
         runtime=runtime,
         workspace_tooling=workspace_tooling,
+        example=options.example,
     )

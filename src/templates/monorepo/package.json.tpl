@@ -14,7 +14,6 @@
     ]
   },
   "scripts": {
-    "dev": "make dev",
     "build": "make build",
     "test": "make test",
     "typecheck": "make typecheck",

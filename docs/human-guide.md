@@ -42,8 +42,22 @@ Support is intentionally narrow:
 
 Other language/runtime/framework combinations fail loudly until their templates are implemented.
 
+Sample code:
+
+- `--example` adds sample users code to a Python/FastAPI container service: an
+  in-memory `/users` route, service, entities and DTOs, plus a users migration
+  (the Postgres users schema with `--database postgres`; SQLite keeps its own
+  seed). Every other service profile and project type refuses it.
+- Without it, a Python service has its health route, its smoke test, and only
+  the files its extensions add. `.env.example` lists exactly the generated
+  `Settings` fields: `SERVICE_NAME`, `ENVIRONMENT`, `HOST` and `PORT`, plus
+  `SQLITE_PATH` with SQLite. The Postgres, Redis and JWT helpers take their URL
+  or secret as an argument, so they add no settings.
+- The manifest does not record `--example`; the sample files are seeds you own.
+
 For Python, selecting Postgres and JWT supplies independent helpers, not a
-database-backed authentication flow. The example user routes remain in-memory.
+database-backed authentication flow. With `--example`, the sample user routes
+remain in-memory.
 See the [Python Postgres/JWT contract](contracts/python-postgres-jwt.md) for
 migration ownership, connection setup, and the persistence boundary.
 
@@ -143,7 +157,7 @@ Platform profile (`--runtime`):
 - `cloudflare-workers`: Wrangler-oriented Worker runtime notes
 - `hybrid`: Kubernetes plus Cloudflare Workers
 - `local` (aliases `compose`, `docker-compose`, `local-only`): Docker Compose
-  only. The scaffold has the Compose stack and the system wiring, but no
+  only. The scaffold has the Compose file and the system wiring, but no
   `infra/k8s/`, no `infra/terraform/`, no `.github/workflows/deploy.yml` and
   no Terraform or Kubernetes Make targets. The manifest records
   `execution.platforms: ["local"]`, only the `local` and `ci` artifacts, and
@@ -184,6 +198,14 @@ the command runs (`build` only where the member's manifest declares one), and
 the root `test.yml` workflow runs each member's `make check` with its language
 toolchain. `make children` lists the members; `make check CHILDREN=` runs only
 the root's own checks, and `make check CHILDREN=services/api` runs one member.
+
+Every system root has `infra/docker/docker-compose.yml`, which declares no
+services: kickstart does not invent a database, cache or app container for the
+root. Add a service for each contained project you want to run locally, with its
+directory as the build context (`../../services/api` for `services/api`). Until
+one exists, `make compose-up` fails with Docker Compose's `no service selected`
+and `make compose-down` only warns that there is nothing to remove. The root has
+no `dev` target; run a member's `make dev` from its own directory.
 
 A project inside the system but outside those slots stays standalone, and so
 does a system created inside another system; kickstart prints why. A system

@@ -54,7 +54,7 @@ export const commandExamples: CommandExample[] = [
     label: "python service",
     title: "python service",
     command: "kickstart create service api --lang python --database postgres --cache redis --auth jwt",
-    summary: "Writes a Python API with Dockerfile, Postgres/Redis clients, JWT hook, migrations, docs, and tests.",
+    summary: "Writes a Python API with Dockerfile, Postgres/Redis clients, JWT hook, docs, and tests. --example adds sample users code.",
     output: [
       "Dockerfile",
       "Makefile",
@@ -62,12 +62,9 @@ export const commandExamples: CommandExample[] = [
       ".env.example",
       "src/main.py",
       "src/routes/health.py",
-      "src/routes/users.py",
       "src/clients/database.py",
       "src/clients/cache.py",
       "src/handler/auth.py",
-      "src/model/repository.py",
-      "migrations/001_initial.sql",
       "tests/test_smoke.py",
       ".kickstart/scaffold.json",
       "AGENTS.md",
@@ -81,11 +78,11 @@ export const commandExamples: CommandExample[] = [
     components: [
       {
         label: "API process",
-        detail: "src/main.py and generated routes.",
+        detail: "src/main.py and the health route.",
       },
       {
         label: "Postgres client",
-        detail: "src/clients/database.py plus migration SQL.",
+        detail: "src/clients/database.py and its test.",
       },
       {
         label: "Redis client",
@@ -161,7 +158,6 @@ export const commandExamples: CommandExample[] = [
       ".github/workflows/build.yml",
       ".github/workflows/test.yml",
       ".github/workflows/deploy.yml",
-      "data/postgres/schema.sql",
       ".kickstart/scaffold.json",
       "AGENTS.md",
       "CLAUDE.md",

@@ -228,11 +228,10 @@ jobs:
       - name: Smoke test Cloudflare Worker flagship profile
         run: scripts/ci/smoke-cloudflare-worker.sh
 
+      # Compile every rendered module: without --example, src/api and src/model
+      # hold only empty package markers.
       - name: Verify template syntax
-        run: |
-          python -m py_compile /tmp/test-python-service/src/main.py
-          python -m py_compile /tmp/test-python-service/src/api/__init__.py
-          python -m py_compile /tmp/test-python-service/src/model/__init__.py
+        run: python -m compileall -q /tmp/test-python-service/src
 
   website:
     name: Website

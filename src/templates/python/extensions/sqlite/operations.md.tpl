@@ -1,8 +1,8 @@
 # SQLite operations
 
 This service includes an asynchronous SQLite client and an initial SQL seed.
-Application code chooses when to use them; the sample API repository remains
-in memory and its health route does not query the database.
+Application code chooses when to use them; the health route does not query the
+database.
 
 ## Configuration and local development
 

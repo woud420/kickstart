@@ -143,6 +143,9 @@ def _active_templates() -> set[str]:
 
     for framework in (None, "minimal"):
         active.update(entry.template for entry in python_service_core_template_plan(framework).entries())
+    for database in (None, "postgres"):
+        example_plan = python_service_core_template_plan(None, example=True, database=database)
+        active.update(entry.template for entry in example_plan.entries())
 
     active.update(template.template for template in go_service_content_templates())
     for include_redis_cache in (False, True):
@@ -164,8 +167,6 @@ def _active_templates() -> set[str]:
 
     active.update(
         {
-            "python/core/env.example.tpl",
-            "python/core/migrations/001_initial.sql.tpl",
             "typescript/extensions/database/migrations.sql.tpl",
             "typescript/src/clients/database.ts.tpl",
             "rust/extensions/cache/redis.rs.tpl",

@@ -24,6 +24,7 @@ def test_create_service_basic(mock_service_generator):
         auth=None,
         framework=None,
         runtime="container",
+        example=False,
     )
     mock_generator_instance.create.assert_called_once()
 
@@ -47,6 +48,7 @@ def test_create_service_with_helm_and_root(mock_service_generator):
         auth=None,
         framework=None,
         runtime="container",
+        example=False,
     )
     mock_generator_instance.create.assert_called_once()
 
@@ -173,8 +175,17 @@ def test_create_service_with_runtime(mock_service_generator):
         auth=None,
         framework=None,
         runtime="cloudflare-workers",
+        example=False,
     )
     mock_generator_instance.create.assert_called_once()
+
+
+@patch("src.api.ServiceGenerator")
+def test_create_service_forwards_example(mock_service_generator):
+    create_service("api", "python", False, {}, example=True)
+
+    assert mock_service_generator.call_args.kwargs["example"] is True
+    mock_service_generator.return_value.create.assert_called_once()
 
 
 @patch("src.api.SystemGenerator")

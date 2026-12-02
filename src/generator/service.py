@@ -27,7 +27,11 @@ from src.generator.scaffold_contract import (
     ScaffoldLifecycle,
     ScaffoldServiceExtensions,
 )
-from src.generator.service_capabilities import ServiceExtensionSelection, validate_service_extensions
+from src.generator.service_capabilities import (
+    ServiceExtensionSelection,
+    validate_service_example,
+    validate_service_extensions,
+)
 from src.generator.specs import ServiceSpec
 from src.generator.system_membership import place_project
 from src.generator.template_plan import TemplatePlan
@@ -63,6 +67,7 @@ class ServiceGenerator(BaseGenerator):
     cache: str | None
     auth: str | None
     framework: str | None
+    example: bool
     lang_template_dir: Path
     extension_manager: ExtensionManager
     spec: ServiceSpec
@@ -80,6 +85,7 @@ class ServiceGenerator(BaseGenerator):
         auth: str | None = None,
         framework: str | None = None,
         runtime: str = "container",
+        example: bool = False,
     ) -> None:
         """Initialize the ServiceGenerator.
         
@@ -95,7 +101,8 @@ class ServiceGenerator(BaseGenerator):
             auth: Authentication extension (implemented: jwt for Python/FastAPI, Rust, and TypeScript container services)
             framework: HTTP framework (None for FastAPI default, minimal for standard library)
             runtime: Runtime target (container or cloudflare-workers)
-            
+            example: Add sample users code (Python FastAPI container services only)
+
         Raises:
             ValueError: If unsupported language is specified
         """
@@ -111,6 +118,7 @@ class ServiceGenerator(BaseGenerator):
             auth=auth,
             framework=framework,
             runtime=runtime,
+            example=example,
         )
         super().__init__(spec.name, spec.config, spec.root)
         self.spec = spec
@@ -122,6 +130,7 @@ class ServiceGenerator(BaseGenerator):
         self.cache = spec.cache
         self.auth = spec.auth
         self.framework = spec.framework
+        self.example = spec.example
         self.lang_template_dir = self.template_dir / self.lang
         self.extension_manager = ExtensionManager()
 
@@ -145,6 +154,9 @@ class ServiceGenerator(BaseGenerator):
             LanguageNotSupportedError: If unsupported language is specified
         """
         extension_selection = self._validate_extension_selection()
+        validate_service_example(
+            language=self.lang, runtime=self.runtime, framework=self.framework, example=self.example
+        )
         profile = stack_registry.service_selection(self.lang, self.runtime, helm=self.helm)
 
         if profile.runtime == "cloudflare-workers":
@@ -365,10 +377,11 @@ class ServiceGenerator(BaseGenerator):
         - FastAPI framework by default (modern, async, type-safe)
         - Minimal http.server framework when --framework minimal is used
         - Optional extensions (database, cache, auth) via progressive enhancement
+        - Sample users code only when --example is used
         - Clean architecture with proper separation of concerns
         - Type hints and proper error handling
         """
-        core_plan = python_service_core_template_plan(self.framework)
+        core_plan = python_service_core_template_plan(self.framework, example=self.example, database=self.database)
         core_targets = {template.target for template in core_plan.templates}
 
         # Empty package markers only where the core plan doesn't render the module.
@@ -386,20 +399,8 @@ class ServiceGenerator(BaseGenerator):
         if self.framework != "minimal":
             self._add_python_extensions()
 
-        for content_file in python_service_content_files(
-            env_content=self._read_template_text("python/core/env.example.tpl"),
-            migration_content=self._read_template_text("python/core/migrations/001_initial.sql.tpl"),
-            framework=self.framework,
-            include_sqlite_database=self.database == "sqlite",
-            include_postgres_database=self.database == "postgres",
-        ):
+        for content_file in python_service_content_files(framework=self.framework):
             self.write_content(content_file.target, content_file.content)
-
-        self.create_directories(["migrations"])
-
-    def _read_template_text(self, template_path: str) -> str:
-        """Read source text from a scaffold template."""
-        return (self.template_dir / template_path).read_text(encoding="utf-8")
 
     def _add_python_extensions(self) -> None:
         """Add extension functionality based on flags.

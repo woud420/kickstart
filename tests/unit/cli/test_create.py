@@ -202,3 +202,34 @@ def test_create_system_with_bun_turbo_workspace_tooling(mock_load_config, mock_c
         root="/tmp",
         workspace_tooling="bun-turbo",
     )
+
+
+@patch("src.cli.create.create_service")
+@patch("src.cli.create.load_config")
+def test_create_service_with_example(mock_load_config, mock_create_service, runner, mock_config):
+    """--example reaches the service creator; without it no example keyword is passed."""
+    mock_load_config.return_value = mock_config
+
+    result = runner.invoke(app, ["create", "service", "api", "--lang", "python", "--example", "--root", "/tmp"])
+
+    assert result.exit_code == 0
+    mock_create_service.assert_called_once_with("api", "python", False, mock_config, helm=False, root="/tmp", example=True)
+
+
+@pytest.mark.parametrize("project_type", ["frontend", "lib", "cli", "system"])
+@patch("src.cli.create.load_config")
+def test_example_is_refused_for_projects_other_than_services(mock_load_config, project_type, runner, mock_config):
+    mock_load_config.return_value = mock_config
+
+    with (
+        patch("src.cli.create.create_frontend") as frontend,
+        patch("src.cli.create.create_lib") as lib,
+        patch("src.cli.create.create_cli") as cli,
+        patch("src.cli.create.create_system") as system,
+    ):
+        result = runner.invoke(app, ["create", project_type, "demo", "--example", "--root", "/tmp"])
+
+    assert result.exit_code == 1
+    assert f"--example only applies to services, not '{project_type}' projects." in " ".join(result.stdout.split())
+    for creator in (frontend, lib, cli, system):
+        creator.assert_not_called()

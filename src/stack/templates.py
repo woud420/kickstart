@@ -45,7 +45,6 @@ def system_templates(
     """Return system template mappings for selected stack profiles."""
     templates = [
         TemplateConfig("infra/docker/docker-compose.yml", "docker-compose.yml"),
-        TemplateConfig("data/postgres/schema.sql", "postgres_schema.sql"),
         TemplateConfig("docs/decisions/0001-stack-profile.md", "adr_stack_profile.md"),
         *agent_workflow_template_configs(),
         TemplateConfig("docs/architecture/context.md", "architecture_context.md"),

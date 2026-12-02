@@ -190,7 +190,7 @@ describe("kickstart website worker", () => {
     const html = await response.text();
 
     expect(response.status).toBe(200);
-    expect(html).toContain('├── src/ <span class="tree-count">(7 files)</span>');
+    expect(html).toContain('├── src/ <span class="tree-count">(5 files)</span>');
     expect(html).toContain("src/clients/cache.py");
     expect(html).toContain("Redis client");
     expect(html).toContain("services are explicit");

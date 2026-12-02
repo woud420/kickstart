@@ -110,7 +110,9 @@ Recorded facts are fixed at generation, with one exception. When a project stops
 
 Implemented service extensions are intentionally narrow. Python/FastAPI container services support Postgres, Redis, and JWT. Rust container services support Redis and JWT. TypeScript container services support Postgres and JWT. Unsupported combinations fail instead of generating a partial or silent scaffold.
 
-Python/FastAPI container services also support SQLite with file-path settings, an asynchronous client, explicit SQL seed and real database tests. See the [SQLite extension contract](contracts/sqlite-extension.md). This first slice leaves Rust, TypeScript, minimal services and Workers unsupported for SQLite; the sample API repository remains in memory until application code integrates the client.
+Python/FastAPI container services also support SQLite with file-path settings, an asynchronous client, explicit SQL seed and real database tests. See the [SQLite extension contract](contracts/sqlite-extension.md). This first slice leaves Rust, TypeScript, minimal services and Workers unsupported for SQLite.
+
+A Python/FastAPI container service starts with a health route and its smoke test, and its `.env.example` lists exactly the generated `Settings` fields. Sample users code (an in-memory route, service, entities and a users migration) is generated only with `--example`; every other service profile refuses `--example`. The option is a generation input only: the manifest does not record it.
 
 CLI scaffolds use `project.architecture: modular-cli` and align Rust, Python, and TypeScript around the same agent-facing boundaries: command adapters, config, clients, DTO/model, operations, output, and errors. Language idioms still apply: Rust uses `project.cli_framework: clap` with `project.command_root: src/cli`, Python uses `typer` with `src/cli/commands`, and TypeScript uses `oclif` with `src/commands` and `bin/run.js`.
 

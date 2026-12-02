@@ -128,6 +128,14 @@ def create(
         "--workspace-tooling",
         help="System root workspace tooling (none or bun-turbo).",
     ),
+    example: bool = typer.Option(
+        False,
+        "--example",
+        help=(
+            "Add sample code: an in-memory users route, service and entities, plus a users migration "
+            "(Python/FastAPI container services only; without it a service starts with a health route only)"
+        ),
+    ),
 ) -> None:
     """Create a new service, lib, CLI, frontend, or system."""
     command_options = CreateCommandOptions(
@@ -145,6 +153,7 @@ def create(
         knowledge=knowledge,
         runtime=runtime,
         workspace_tooling=workspace_tooling,
+        example=example,
     )
     interactive = not project_type or not name
     telemetry_context = _telemetry_context(command_options, interactive=interactive)

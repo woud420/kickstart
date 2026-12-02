@@ -31,7 +31,6 @@ def _expected_monorepo_dirs():
         "libs",
         "services",
         "tools",
-        "data/postgres",
         "knowledge",
         ".kickstart",
         ".agents/skills",

@@ -19,15 +19,11 @@ CHILD_MANIFESTS = $(wildcard {{ child_manifest_globs | join(" ") }})
 NESTED_SYSTEMS = $(if $(CHILD_MANIFESTS),$(shell grep -l '"kind": "system"' $(CHILD_MANIFESTS)))
 CHILDREN ?= $(patsubst %/.kickstart/scaffold.json,%,$(filter-out $(NESTED_SYSTEMS),$(CHILD_MANIFESTS)))
 
-.PHONY: install dev test typecheck check build children compose-up compose-down{% if not local_only %} tf-init tf-plan tf-validate{% endif %} docs-check{% if uses_kubernetes %} k8s-render{% endif %}{% if uses_cloudflare_workers %} cf-worker-notes{% endif %}
+.PHONY: install test typecheck check build children compose-up compose-down{% if not local_only %} tf-init tf-plan tf-validate{% endif %} docs-check{% if uses_kubernetes %} k8s-render{% endif %}{% if uses_cloudflare_workers %} cf-worker-notes{% endif %}
 
 install:
 	@$(call log,Installing contained projects: $(or $(strip $(CHILDREN)),none))
 	@for child in $(CHILDREN); do $(MAKE) -C "$$child" install || exit $$?; done
-
-dev:
-	@$(call log,Showing system dev note)
-	@echo "Start leaf projects from their own directories. This root does not run mixed-language services."
 
 test: docs-check
 	@$(call log,Testing contained projects: $(or $(strip $(CHILDREN)),none))
