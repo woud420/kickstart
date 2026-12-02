@@ -130,14 +130,38 @@ directory and expose the launcher on `PATH`:
 
 # Override `$SHELL` detection (use when CI / non-login shells set it oddly):
 ./kickstart-macos-arm64-py3.14/kickstart install --shell bash   # or zsh, fish
-
-# Remove the launcher and binary payload, optionally restoring the rc file:
-./kickstart-macos-arm64-py3.14/kickstart uninstall --clean-path
 ```
 
 If your filesystem doesn't allow symlinks (rare), `kickstart install` falls
 back to writing a tiny `#!/bin/sh` wrapper at the target path. The wrapper
 behaves identically for users.
+
+## Uninstall
+
+Run the installed copy's own uninstall:
+
+```bash
+kickstart uninstall --clean-path
+# Custom locations: pass the same --target and --app-dir used to install.
+kickstart uninstall --target /usr/local/bin --app-dir /usr/local/share/kickstart --clean-path
+```
+
+This removes the launcher (`~/.local/bin/kickstart`), the managed payload
+directory (`~/.local/share/kickstart`), and, with `--clean-path`, the managed
+PATH block from your shell rc file. It prints `✔ Removed <launcher>` and exits
+0.
+
+The installed copy deletes the payload it runs from, so it does every other
+step first and removes the payload last; with `--clean-path`, the PATH block
+confirmation prints before the removal confirmation. If the removal fails
+partway, the command prints `Uninstall failed: <reason>` and exits 1. The
+launcher may already be gone by then, so finish with the same command from an
+extracted release archive (`./kickstart-<platform>-py3.14/kickstart uninstall
+...`). Running uninstall from an extracted archive or a source checkout removes
+the same files and prints the removal confirmation first.
+
+The Homebrew launcher refuses `kickstart uninstall`; use
+`brew uninstall woud420/tap/kickstart` for a Homebrew installation.
 
 ## Local Development Entrypoint
 

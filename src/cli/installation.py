@@ -1,15 +1,18 @@
 """Install and uninstall commands with terminal installation telemetry."""
 
+import os
+import sys
 from pathlib import Path
 from time import monotonic
-from typing import Optional
+from typing import NoReturn, Optional
 
 import typer
-from rich import print
+from rich import get_console, print
 from rich.markup import escape
 
 from src import __version__
 from src.cli.install_context import (
+    InstallContext,
     apply_path_update,
     clean_path_block,
     print_path_instructions,
@@ -27,6 +30,7 @@ from src.utils.installer import (
     current_binary_path,
     install_binary,
     uninstall_binary,
+    uninstall_removes_running_executable,
 )
 
 
@@ -175,11 +179,52 @@ def uninstall(
     """Remove an installed kickstart binary and optionally restore the shell rc file."""
     with report_failure("Uninstall"):
         ctx = resolve_context(target, app_dir=app_dir, shell=shell, rc_file=rc_file)
+        if uninstall_removes_running_executable(ctx.install_dir, app_root=ctx.app_root):
+            _uninstall_running_install(ctx, clean_path=clean_path)
         removed = uninstall_binary(ctx.install_dir, app_root=ctx.app_root)
-        if removed is None:
-            print(f"[yellow]Nothing to uninstall at {escape(str(ctx.install_dir / BINARY_NAME))}.[/]")
-        else:
-            print(f"[green]✔ Removed {escape(str(removed))}[/]")
+        print(_removal_markup(ctx.install_dir / BINARY_NAME, removed=removed is not None))
 
         if clean_path:
             clean_path_block(ctx)
+
+
+def _removal_markup(launcher: Path, *, removed: bool) -> str:
+    if removed:
+        return f"[green]✔ Removed {escape(str(launcher))}[/]"
+    return f"[yellow]Nothing to uninstall at {escape(str(launcher))}.[/]"
+
+
+def _uninstall_running_install(ctx: InstallContext, *, clean_path: bool) -> NoReturn:
+    """Uninstall the install this process runs from, deleting the running executable last.
+
+    A frozen kickstart reads modules from its own executable on demand, so once
+    the payload is gone any further import ends the process with the bundle's
+    runtime error. Every other step therefore runs first, the confirmation is
+    rendered beforehand, and after the removal the process only writes that
+    text and leaves through ``os._exit`` without unwinding.
+    """
+    if clean_path:
+        clean_path_block(ctx)
+    launcher = ctx.install_dir / BINARY_NAME
+    confirmation = _render(_removal_markup(launcher, removed=launcher.exists() or launcher.is_symlink()))
+    sys.stdout.flush()
+    sys.stderr.flush()
+
+    status, message = 0, confirmation
+    try:
+        uninstall_binary(ctx.install_dir, app_root=ctx.app_root)
+    except BaseException as exc:  # Nothing else may run once the payload starts disappearing.
+        status, message = 1, f"Uninstall failed: {str(exc) or type(exc).__name__}\n"
+    try:
+        sys.stdout.write(message)
+        sys.stdout.flush()
+    finally:
+        os._exit(status)
+
+
+def _render(markup: str) -> str:
+    """Return exactly what `rich.print(markup)` would write to the current console."""
+    console = get_console()
+    with console.capture() as capture:
+        console.print(markup)
+    return capture.get()

@@ -504,6 +504,60 @@ def test_uninstall_binary_removes_onedir_payload(tmp_path: Path) -> None:
     assert not app_root.exists()
 
 
+@pytest.mark.parametrize(
+    ("invoked_as", "expected"),
+    [
+        pytest.param("launcher", True, id="installed-launcher-symlink"),
+        pytest.param("payload", True, id="installed-payload-or-wrapper"),
+        pytest.param("archive", False, id="extracted-archive"),
+    ],
+)
+def test_uninstall_removes_running_executable_for_managed_install(
+    tmp_path: Path, monkeypatch, invoked_as: str, expected: bool
+) -> None:
+    """Only an invocation that executes the installed payload is removed by its own uninstall."""
+    archive_launcher = _make_fake_onedir_bundle(tmp_path / "archive")
+    target_dir = tmp_path / "bin"
+    app_root = tmp_path / "share" / "kickstart"
+    installer.install_binary(archive_launcher, target_dir, app_root=app_root)
+    argv0 = {
+        "launcher": target_dir / installer.BINARY_NAME,
+        "payload": app_root / installer.APP_DIR_NAME / installer.BINARY_NAME,
+        "archive": archive_launcher,
+    }[invoked_as]
+    monkeypatch.setattr(installer.sys, "argv", [str(argv0)])
+
+    assert installer.uninstall_removes_running_executable(target_dir, app_root=app_root) is expected
+
+
+def test_uninstall_removes_running_executable_trusts_frozen_executable(tmp_path: Path, monkeypatch) -> None:
+    """A frozen build is judged by the executable it runs, even when argv[0] points elsewhere."""
+    archive_launcher = _make_fake_onedir_bundle(tmp_path / "archive")
+    target_dir = tmp_path / "bin"
+    app_root = tmp_path / "share" / "kickstart"
+    installer.install_binary(archive_launcher, target_dir, app_root=app_root)
+    monkeypatch.setattr(installer.sys, "argv", [str(archive_launcher)])
+    monkeypatch.setattr(installer.sys, "frozen", True, raising=False)
+    monkeypatch.setattr(installer.sys, "executable", str(app_root / installer.APP_DIR_NAME / installer.BINARY_NAME))
+
+    assert installer.uninstall_removes_running_executable(target_dir, app_root=app_root) is True
+
+
+@pytest.mark.parametrize(("frozen", "expected"), [(True, True), (False, False)])
+def test_uninstall_removes_running_executable_for_single_file_launcher(
+    tmp_path: Path, monkeypatch, single_file_binary: Path, frozen: bool, expected: bool
+) -> None:
+    """A frozen single-file install is the launcher; a copied source entry-point script is not a payload."""
+    target_dir = tmp_path / "user-bin"
+    installed = installer.install_binary(single_file_binary, target_dir).destination
+    monkeypatch.setattr(installer.sys, "argv", [str(installed)])
+    if frozen:
+        monkeypatch.setattr(installer.sys, "frozen", True, raising=False)
+        monkeypatch.setattr(installer.sys, "executable", str(installed))
+
+    assert installer.uninstall_removes_running_executable(target_dir) is expected
+
+
 def test_install_launcher_falls_back_to_wrapper_script(tmp_path: Path, monkeypatch) -> None:
     """When symlink_to raises, _install_launcher writes an exec wrapper instead."""
     launcher = _make_fake_onedir_bundle(tmp_path / "src")

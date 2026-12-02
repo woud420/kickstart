@@ -1,13 +1,88 @@
 """Installation, read-only status and uninstallation behavior."""
 
+import os
+import sys
+from pathlib import Path
 from unittest.mock import patch
 
+from rich.console import Console
 
+from src.cli import installation
 from src.cli.main import app
 from src.model.dto.telemetry import (
     CliInstallErrorCategory,
     CliInstallOutcome,
 )
+from src.utils import installer
+
+_WIDE_ENV = {"SHELL": "/bin/zsh", "COLUMNS": "1000"}
+
+
+class _FrozenPayloadSimulation:
+    """Behave like a frozen kickstart whose payload was deleted, from `remove()` until the process exits.
+
+    A real frozen build reads modules from its executable on demand, so after
+    the payload is gone any new import or rich rendering (which imports lazily)
+    ends the process with the bundle's runtime error instead of the command's.
+    """
+
+    def __init__(self, monkeypatch) -> None:
+        self.gone = False
+        self.exit_status: int | None = None
+        original_print = Console.print
+
+        def guarded_print(console, *args, **kwargs):
+            if self.gone:
+                raise SystemExit("ERROR: payload deleted; rich rendered after the removal")
+            return original_print(console, *args, **kwargs)
+
+        monkeypatch.setattr(Console, "print", guarded_print)
+        monkeypatch.setattr(sys, "meta_path", [self, *sys.meta_path])
+        monkeypatch.setattr(os, "_exit", self._exit)
+
+    def find_spec(self, name, path=None, target=None):
+        if self.gone:
+            raise SystemExit(f"ERROR: payload deleted; imported {name} after the removal")
+        return None
+
+    def remove(self) -> None:
+        self.gone = True
+
+    def _exit(self, status: int):
+        self.gone = False
+        self.exit_status = status
+        raise SystemExit(status)
+
+
+def _managed_install(tmp_path: Path) -> tuple[Path, Path, Path, Path]:
+    """Install a fake onedir payload; return (archive launcher, launcher dir, app root, rc file)."""
+    archive = tmp_path / "archive" / "kickstart-test"
+    (archive / "_internal").mkdir(parents=True)
+    archive_launcher = archive / installer.BINARY_NAME
+    archive_launcher.write_text("#!/bin/sh\n")
+    archive_launcher.chmod(0o755)
+    target_dir = tmp_path / "bin"
+    app_root = tmp_path / "share" / "kickstart"
+    installer.install_binary(archive_launcher, target_dir, app_root=app_root)
+    rc_file = tmp_path / ".zshrc"
+    rc_file.write_text("# existing\n")
+    installer.update_path_in_rc(rc_file, installer.path_update_snippet("zsh", target_dir))
+    return archive_launcher, target_dir, app_root, rc_file
+
+
+def _uninstall_args(target_dir: Path, app_root: Path, rc_file: Path) -> list[str]:
+    return [
+        "uninstall",
+        "--target",
+        str(target_dir),
+        "--app-dir",
+        str(app_root),
+        "--rc-file",
+        str(rc_file),
+        "--shell",
+        "zsh",
+        "--clean-path",
+    ]
 
 
 def test_install_from_nested_payload_refuses_and_points_at_upgrade(runner, tmp_path):
@@ -197,6 +272,78 @@ def test_uninstall_command_removes_binary(runner, tmp_path):
     assert result.exit_code == 0, result.stdout
     assert not (target_dir / "kickstart").exists()
     assert "# >>> kickstart install >>>" not in rc_file.read_text()
+
+
+def test_uninstall_from_installed_copy_removes_payload_last_and_exits_cleanly(runner, tmp_path, monkeypatch):
+    """ENG-952: the installed copy cleans the rc file first, deletes itself last, and exits 0."""
+    _, target_dir, app_root, rc_file = _managed_install(tmp_path)
+    launcher = target_dir / installer.BINARY_NAME
+    monkeypatch.setattr(installer.sys, "argv", [str(launcher)])
+    simulation = _FrozenPayloadSimulation(monkeypatch)
+    rc_cleaned_before_removal: list[bool] = []
+
+    def remove_running_payload(*args, **kwargs):
+        rc_cleaned_before_removal.append(installer.MARKER_BEGIN not in rc_file.read_text())
+        removed = installer.uninstall_binary(*args, **kwargs)
+        simulation.remove()
+        return removed
+
+    monkeypatch.setattr(installation, "uninstall_binary", remove_running_payload)
+
+    result = runner.invoke(app, _uninstall_args(target_dir, app_root, rc_file), env=_WIDE_ENV)
+
+    assert result.exit_code == 0, result.output
+    assert simulation.exit_status == 0
+    assert result.stdout == f"✔ Removed managed PATH block from {rc_file}\n✔ Removed {launcher}\n"
+    assert rc_cleaned_before_removal == [True]
+    assert not launcher.exists() and not launcher.is_symlink()
+    assert not app_root.exists()
+    assert rc_file.read_text() == "# existing\n"
+
+
+def test_uninstall_from_installed_copy_reports_a_partial_removal_failure(runner, tmp_path, monkeypatch):
+    """A removal that fails after the payload is partly gone reports its own error and exits 1."""
+    _, target_dir, app_root, rc_file = _managed_install(tmp_path)
+    launcher = target_dir / installer.BINARY_NAME
+    monkeypatch.setattr(installer.sys, "argv", [str(launcher)])
+    simulation = _FrozenPayloadSimulation(monkeypatch)
+
+    def fail_partway(*args, **kwargs):
+        launcher.unlink()
+        (app_root / installer.APP_DIR_NAME / installer.BINARY_NAME).unlink()
+        simulation.remove()
+        raise PermissionError(13, "Permission denied", str(app_root / installer.APP_DIR_NAME / "_internal"))
+
+    monkeypatch.setattr(installation, "uninstall_binary", fail_partway)
+
+    result = runner.invoke(app, _uninstall_args(target_dir, app_root, rc_file), env=_WIDE_ENV)
+
+    assert result.exit_code == 1, result.output
+    assert simulation.exit_status == 1
+    assert result.stdout == (
+        f"✔ Removed managed PATH block from {rc_file}\n"
+        f"Uninstall failed: [Errno 13] Permission denied: '{app_root / installer.APP_DIR_NAME / '_internal'}'\n"
+    )
+
+
+def test_uninstall_from_extracted_archive_keeps_the_in_process_path(runner, tmp_path, monkeypatch):
+    """An invocation outside the app root removes, prints and cleans in today's order without os._exit."""
+    archive_launcher, target_dir, app_root, rc_file = _managed_install(tmp_path)
+    launcher = target_dir / installer.BINARY_NAME
+    monkeypatch.setattr(installer.sys, "argv", [str(archive_launcher)])
+
+    def unexpected_exit(status: int):
+        raise AssertionError(f"os._exit({status}) called outside a self-uninstall")
+
+    monkeypatch.setattr(os, "_exit", unexpected_exit)
+
+    result = runner.invoke(app, _uninstall_args(target_dir, app_root, rc_file), env=_WIDE_ENV)
+
+    assert result.exit_code == 0, result.output
+    assert result.stdout == f"✔ Removed {launcher}\n✔ Removed managed PATH block from {rc_file}\n"
+    assert not launcher.exists() and not launcher.is_symlink()
+    assert not app_root.exists()
+    assert archive_launcher.exists()
 
 
 def test_uninstall_command_when_nothing_installed(runner, tmp_path):
