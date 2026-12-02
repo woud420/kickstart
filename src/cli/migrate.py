@@ -23,7 +23,11 @@ def migrate(
     """Plan migration to schema 4.0; write only the manifest with --apply."""
     try:
         plan = plan_migration(path, language=language, framework=framework)
-        action = apply_migration(plan, expected_sha256=expected_sha256) if apply and plan.ready else "planned"
+        action: str
+        if apply and plan.ready:
+            action = apply_migration(plan, expected_sha256=expected_sha256)
+        else:
+            action = "already-current" if plan.already_current else "planned"
     except ManifestMigrationError as error:
         exit_with_error(error, code=2)
     if json_output:
@@ -32,7 +36,11 @@ def migrate(
         print(f"Manifest migration for {escape(str(plan.root))}: {escape(action)}")
         for diagnostic in plan.diagnostics:
             print(f"  {escape(diagnostic.path)}: {escape(diagnostic.message)}")
-        if plan.target_json is not None and not apply:
+        if action == "already-current":
+            print("Manifest is already at schema 4.0; nothing to apply.")
+        elif action == "unchanged":
+            print("Manifest is already at schema 4.0; nothing was written.")
+        elif plan.target_json is not None and not apply:
             typer.echo(plan.diff, nl=False)
             print("Ready; pass --apply to write this manifest plan.")
     raise typer.Exit(code=0 if plan.ready else 1)

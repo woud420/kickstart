@@ -18,8 +18,8 @@ Statuses per managed artifact:
 - ``malformed-markers``: fail-closed marker parsing rejected the file.
 - ``unreadable``: the file could not be read as UTF-8 text.
 - ``presence-only``: the architecture README, whose content needs
-  generation-time inputs (title, directory list) a schema-3.0 manifest never
-  recorded; its ownership fence is still parsed and verified, only the byte
+  generation-time inputs (title, directory list) the manifest does not
+  record; its ownership fence is still parsed and verified, only the byte
   comparison is skipped.
 
 A worker-kind manifest with recorded language selects exactly one docs profile.
@@ -233,7 +233,7 @@ def _architecture_entry(resolved: Path) -> DocsPlanEntry:
         ARCHITECTURE_README_TARGET,
         "presence-only",
         detail=(
-            "fence verified; content needs generation-time inputs (title, directory list) "
-            "a schema-3.0 manifest does not record, so bytes are not compared"
+            "fence verified; the manifest does not record the README's title and directory list, "
+            "so bytes are not compared"
         ),
     )

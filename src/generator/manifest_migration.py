@@ -30,6 +30,11 @@ class MigrationPlan:
         return self.target_json is not None and not any(d.blocking for d in self.diagnostics)
 
     @property
+    def already_current(self) -> bool:
+        """A valid 4.0 manifest is already migrated, so there is nothing to apply."""
+        return self.ready and self.source_version == "4.0"
+
+    @property
     def diff(self) -> str:
         source = self.source_bytes.decode("utf-8", errors="replace")
         return "".join(

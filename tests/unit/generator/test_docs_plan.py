@@ -138,6 +138,19 @@ def test_malformed_markers_fail_closed(tmp_path: Path) -> None:
     assert entry.status == "malformed-markers"
 
 
+def test_architecture_detail_says_inputs_are_unrecorded_without_naming_a_schema(tmp_path: Path) -> None:
+    _write_repo(tmp_path, replace(_service_contract(), schema_version="4.0", language="python", framework="minimal"))
+
+    entry = next(entry for entry in inspect_docs(tmp_path).entries if entry.artifact_id == "architecture-readme")
+
+    assert entry.status == "presence-only"
+    assert entry.detail == (
+        "fence verified; the manifest does not record the README's title and directory list, "
+        "so bytes are not compared"
+    )
+    assert "schema" not in entry.detail
+
+
 def test_missing_architecture_readme_is_reported(tmp_path: Path) -> None:
     _write_repo(tmp_path, _service_contract())
     (tmp_path / "docs" / "architecture" / "README.md").unlink()

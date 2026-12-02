@@ -55,7 +55,7 @@ def test_migrate_supported_legacy_variants_without_touching_other_files(
     planned = kickstart_run("migrate", *flags, cwd=repo_root, capture_output=True, text=True)
     assert planned.returncode == 0, planned.stdout + planned.stderr
     plan = json.loads(planned.stdout)
-    assert plan["ready"]
+    assert plan["ready"] and plan["action"] == "planned"
     assert {p.relative_to(root): p.read_bytes() for p in root.rglob("*") if p.is_file()} == before
     applied = kickstart_run(
         "migrate",

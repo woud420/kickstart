@@ -40,6 +40,16 @@ def test_existing_plan_command_exercises_recorded_ownership(tmp_path: Path) -> N
     assert report["seeds_excluded"] > 0
 
 
+@pytest.mark.parametrize("command", [["plan", "--ownership"], ["adopt", "--check"]])
+def test_fresh_schema_4_reports_unrecorded_architecture_inputs(tmp_path: Path, command: list[str]) -> None:
+    root = generate(tmp_path)
+    result = CliRunner().invoke(app, [command[0], str(root), *command[1:]])
+    assert result.exit_code == 0, result.output
+    text = " ".join(result.output.split())
+    assert "the manifest does not record the README's title and directory list" in text
+    assert "schema-3.0" not in text
+
+
 def snapshot(root: Path) -> dict[str, bytes]:
     return {str(p.relative_to(root)): p.read_bytes() for p in root.rglob("*") if p.is_file()}
 

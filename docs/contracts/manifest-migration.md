@@ -21,9 +21,10 @@ kickstart migrate ./old-repo --apply --language python --framework minimal --exp
 ## Resolution policy
 
 Migrations support generated schemas 3.0, 3.1 and 3.2. A valid 4.0 manifest is
-already migrated and is left byte-for-byte unchanged. Fresh generation now emits
-4.0; [the format contract](scaffold-schema-4.md) and
-[structural schema](scaffold-4.0.schema.json) define the target.
+already migrated and is left byte-for-byte unchanged: its plan reports
+`already-current` with an empty diff, and `--apply` reports `unchanged` without
+writing. Fresh generation now emits 4.0; [the format contract](scaffold-schema-4.md)
+and [structural schema](scaffold-4.0.schema.json) define the target.
 
 Explicit recorded identity is preserved. Fixed frontend choices, native CLI
 frameworks and the language recorded in library/CLI package metadata can resolve
@@ -64,6 +65,14 @@ It does not invent historical ownership or original-file hashes. A migrated
 TypeScript Worker's old fenced contracts README may report the `worker` label as
 drift under `kickstart plan`; migration does not rewrite that document.
 
-Exit codes: 0 for a ready plan or successful/unchanged apply; 1 for unresolved or
-invalid metadata; 2 for an unusable target or failed apply. JSON reports include
-readiness, diagnostics, source hash, diff and action.
+Exit codes: 0 for a ready plan (including `already-current`) or successful/unchanged
+apply; 1 for unresolved or invalid metadata; 2 for an unusable target or failed
+apply. JSON reports include readiness, diagnostics, source hash, diff and action.
+The human report prints the same action. The action is one of:
+
+| Action | Meaning |
+| --- | --- |
+| `planned` | Nothing was written: a 3.x plan to review (the human report shows its diff and `Ready; pass --apply to write this manifest plan.`), or a plan that is not ready, with or without `--apply`. |
+| `already-current` | Plan mode on a valid 4.0 manifest. Nothing to apply; the human report says `Manifest is already at schema 4.0; nothing to apply.` |
+| `applied` | `--apply` replaced the manifest with the 4.0 target. |
+| `unchanged` | `--apply` found the manifest already equal to the 4.0 target, such as a valid 4.0 manifest, and wrote nothing; the human report says `Manifest is already at schema 4.0; nothing was written.` |
