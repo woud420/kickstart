@@ -88,7 +88,10 @@ coverage (every manifest capability needs a generated test), or check —
 fix the template and rerun the affected checks. Repeat an unchanged clean run
 only when investigating nondeterminism or when a specific eval requires it.
 CI gates a fast subset per PR; the Scheduled Evals workflow runs the
-full matrix weekly against live toolchains.
+full matrix weekly against live toolchains. Its `python-toolchain-canary` job
+reruns the Python cases on the newest Python and Poetry with `--python`; a red
+canary means a pin in `src/stack/toolchain_versions.py` fell behind (see the
+Python Toolchain Canary section of `docs/operations/evals.md`).
 
 ## Token Savings
 

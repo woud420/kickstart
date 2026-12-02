@@ -316,6 +316,43 @@ without a case is not exercised by that gate. Add new cases to the executable
 registry and choose their tier explicitly; keep the fast PR selection separate
 from the full weekly matrix.
 
+## Python Toolchain Canary
+
+Generated Python projects pin their toolchain in
+[`src/stack/toolchain_versions.py`](../../src/stack/toolchain_versions.py):
+`PYTHON_MATRIX` yields the `pyproject.toml` Python bound, the CI matrix, the
+mypy and ruff targets, and the Docker tag (its newest entry), and
+`POETRY_VERSION` is the Poetry pin in the Dockerfile and CI. Service framework
+and extension packages live in
+[`src/stack/python_dependencies.py`](../../src/stack/python_dependencies.py).
+
+The `python-toolchain-canary` job in the weekly `Scheduled Evals` workflow
+installs the newest released Python (`3.x`) and an unpinned, newest Poetry,
+then runs every `python-*` bootstrap case with them. kickstart itself still
+runs on its pinned Python. `--python` makes each generated project create its
+virtualenv on the given interpreter with `poetry env use` before `make check`,
+and fails the case when the generated Python bound excludes that interpreter,
+instead of letting Poetry fall back to an older Python on `PATH`.
+
+**A red `Scheduled Evals` run is the signal that a pin fell behind.** A new
+Python minor fails every Python case until `PYTHON_MATRIX` includes it; a
+Poetry release that breaks lock or install fails `make check`. The job also
+emits a warning annotation when the newest Python or Poetry differs from the
+pins while everything still passes. Update the pins and their dependencies,
+then confirm the PR tier and the canary are green.
+
+Replay the canary locally outside `poetry run`, so kickstart's own virtualenv
+stays off `PATH`, with the newest Python and Poetry you have:
+
+```bash
+POETRY=$(command -v poetry) PYTHONPATH=$(pwd) "$(poetry env info --path)/bin/python" scripts/bootstrap_eval.py \
+  --python "$(command -v python3.15)" \
+  --cases python-cli-kickstart-like python-lib python-service python-service-sqlite python-service-minimal \
+  --output-root /tmp/kickstart-python-canary \
+  --cache-root /tmp/kickstart-eval-cache \
+  --report /tmp/kickstart-python-canary.md
+```
+
 ## Scaffold Weight Baselines
 
 `tests/fixtures/scaffold-weight-baselines.json` pins each scaffold's file

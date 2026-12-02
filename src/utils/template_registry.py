@@ -71,7 +71,6 @@ COMMON_SERVICE_TEMPLATES = (
 )
 
 SERVICE_TEMPLATE_METADATA = {
-    "requirements.txt": TemplateMetadata("requirements", "Python dependencies", {"service_name"}),
     "pyproject.toml": TemplateMetadata("pyproject", "Python project configuration", {"service_name", "description"}),
     "Cargo.toml": TemplateMetadata("cargo", "Rust project configuration", {"service_name", "description"}),
     "go.mod": TemplateMetadata("gomod", "Go module definition", {"service_name"}),

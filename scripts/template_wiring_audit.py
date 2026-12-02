@@ -161,7 +161,6 @@ def _active_templates() -> set[str]:
     for extension_group in extension_manager._extensions.values():
         for extension in extension_group.values():
             active.update(template.template for template in extension.config.templates)
-            active.add(extension.config.requirements_file)
 
     active.update(
         {

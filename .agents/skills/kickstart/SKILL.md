@@ -37,6 +37,7 @@ Use `create frontend NAME --root ...` for frontends and `create lib NAME --lang 
 - Add CLI commands through the generated framework: clap for Rust, Typer for Python, oclif for TypeScript.
 - Put CLI product behavior under `src/operations`; clients under `src/clients`; DTOs under `src/model`; output formatting under `src/output`; exit/error behavior under `src/error`.
 - For Rust CLIs, keep `src/main.rs` as the only Rust file directly under `src/`.
+- Generated Python projects declare dependencies only in `pyproject.toml`: runtime packages in the Poetry main group, test and lint tools in the dev group (`poetry add --group dev`). Service images install the main group only.
 
 ## Report Back
 

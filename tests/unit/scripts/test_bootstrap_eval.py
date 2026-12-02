@@ -1,7 +1,9 @@
 from pathlib import Path
+import subprocess
 
 import pytest
 
+import scripts.bootstrap_eval as bootstrap_eval
 from scripts.bootstrap_eval import (
     ANY_NAME,
     DEFAULT_CASES,
@@ -14,7 +16,9 @@ from scripts.bootstrap_eval import (
     audit_file,
     audit_tree,
     is_test_path,
+    pin_poetry_python,
     render_report,
+    run_case,
     select_cases,
     source_files,
 )
@@ -234,3 +238,46 @@ def test_tsx_sources_reuse_typescript_rules_without_skipping_comments(tmp_path: 
 def test_tsx_prose_is_not_checked_as_code(tmp_path: Path) -> None:
     write(tmp_path / "src/App.tsx", "const value = 1; // consider as any inappropriate here\n")
     assert audit_tree(tmp_path, max_lines=200) == ()
+
+
+def fake_poetry(tmp_path: Path, exit_code: int) -> Path:
+    """A stand-in Poetry that records its arguments and virtualenv settings."""
+    script = write(
+        tmp_path / "bin" / "poetry",
+        "#!/bin/sh\n"
+        'echo "$* in_project=$POETRY_VIRTUALENVS_IN_PROJECT venv=${VIRTUAL_ENV:-unset}" > "$(dirname "$0")/calls"\n'
+        f"exit {exit_code}\n",
+    )
+    script.chmod(0o755)
+    return script
+
+
+def test_pin_poetry_python_builds_the_in_project_env_on_the_given_python(tmp_path: Path) -> None:
+    poetry = fake_poetry(tmp_path, exit_code=0)
+    env = {"PATH": "/usr/bin:/bin", "POETRY": str(poetry), "VIRTUAL_ENV": "/kickstart/.venv"}
+
+    result = pin_poetry_python(tmp_path, env, "/opt/python3.15", timeout_seconds=10)
+
+    assert result.returncode == 0
+    assert (poetry.parent / "calls").read_text() == "env use /opt/python3.15 in_project=true venv=unset\n"
+
+
+def test_run_case_fails_before_make_check_when_the_python_bound_excludes_it(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def generate(case: BootstrapCase, root: Path, repo_root: Path) -> subprocess.CompletedProcess[str]:
+        write(root / "svc" / "pyproject.toml", "[tool.poetry]\n")
+        return subprocess.CompletedProcess(args=(), returncode=0, stdout="", stderr="")
+
+    def make_check(project: Path, env: dict[str, str], timeout_seconds: int) -> subprocess.CompletedProcess[str]:
+        raise AssertionError("make check must not run on an unpinned interpreter")
+
+    monkeypatch.setattr(bootstrap_eval, "generate_case", generate)
+    monkeypatch.setattr(bootstrap_eval, "run_make_check", make_check)
+    env = {"PATH": "/usr/bin:/bin", "POETRY": str(fake_poetry(tmp_path, exit_code=1))}
+    case = BootstrapCase(slug="python-lib", args=("create", "lib", "svc", "--lang", "python"))
+
+    result = run_case(case, tmp_path / "out", tmp_path, env, max_lines=200, timeout_seconds=10, python="/opt/python3.16")
+
+    assert not result.passed
+    assert result.failure_detail.startswith("poetry env use /opt/python3.16 failed")

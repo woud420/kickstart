@@ -100,6 +100,8 @@ Do not pass unsupported extension options and assume they were generated.
 
 CLI scaffolds are modular by default for Python, Rust, and TypeScript. They expose the same conceptual boundaries in each language: command adapters, `config`, `clients`, `model`, `operations`, `output`, and `error`. Add command parsing through the generated framework: clap for Rust, Typer for Python, and oclif for TypeScript. Product behavior belongs in `src/operations`, not directly inside command adapters.
 
+Generated Python services, libraries, and CLIs declare dependencies only in `pyproject.toml`; there is no `requirements.txt`. Runtime packages belong in the Poetry main group and test or lint tools in the dev group, because service images install the main group only. Their Python range, CI matrix, Docker base image, and Poetry pin come from `src/stack/toolchain_versions.py`; service framework and extension packages come from `src/stack/python_dependencies.py`.
+
 ## Defaults
 
 - service language: `python`

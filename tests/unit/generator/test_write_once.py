@@ -1,6 +1,7 @@
 """Each generated file is rendered once; a second write must be an explicit replace."""
 
 from pathlib import Path
+import tomllib
 
 import pytest
 
@@ -44,10 +45,11 @@ def test_typescript_jwt_readme_renders_from_profile_with_auth_vars() -> None:
     }
 
 
-def test_python_requirements_written_once_with_extension_lines(tmp_path: Path) -> None:
+def test_python_dependencies_render_once_into_pyproject(tmp_path: Path) -> None:
     ServiceGenerator("svc", "python", False, {}, root=str(tmp_path), database="postgres", cache="redis").create()
 
-    requirements = (tmp_path / "svc" / "requirements.txt").read_text()
-    assert requirements.count("# Extension requirements") == 1
-    assert "fastapi" in requirements
-    assert "asyncpg" in requirements and "redis" in requirements
+    project = tmp_path / "svc"
+    main = tomllib.loads((project / "pyproject.toml").read_text())["tool"]["poetry"]["dependencies"]
+    assert {"fastapi", "asyncpg", "redis"} <= main.keys()
+    assert main["redis"] == {"version": ">=7,<8", "extras": ["hiredis"]}
+    assert not (project / "requirements.txt").exists()

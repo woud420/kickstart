@@ -17,6 +17,7 @@ from src.utils.logger import success
 from src.utils.github import create_repo
 from src.utils.extension_manager import ExtensionManager
 from src.stack.profile import stack_registry
+from src.stack.python_dependencies import PythonDependencyPlan, python_service_dependency_plan
 from src.stack.types import TemplateConfig
 from src.generator.layouts import python_package_directories, service_directories, worker_directories
 from src.generator.projections import PROFILE_TYPESCRIPT_CLOUDFLARE_WORKER, ProjectionProfile
@@ -220,7 +221,18 @@ class ServiceGenerator(BaseGenerator):
             if self.auth == "jwt":
                 readme_vars: TemplateVars = {"database": "postgres"} if self.database == "postgres" else {}
                 overrides["README.md"] = {**readme_vars, "auth": "jwt"}
+        elif self.lang == "python":
+            overrides["pyproject.toml"] = self._python_dependency_plan().template_vars()
         return overrides
+
+    def _python_dependency_plan(self) -> PythonDependencyPlan:
+        """Resolve the framework and extension packages pyproject.toml declares."""
+        extension_dependencies = (
+            ()
+            if self.framework == "minimal"
+            else self.extension_manager.dependencies(database=self.database, cache=self.cache, auth=self.auth)
+        )
+        return python_service_dependency_plan(self.framework, extension_dependencies)
 
     def _validate_extension_selection(self) -> ServiceExtensionSelection:
         """Validate database, cache, and auth extensions for this service."""
@@ -358,7 +370,6 @@ class ServiceGenerator(BaseGenerator):
         - Type hints and proper error handling
         """
         core_plan = python_service_core_template_plan(self.framework)
-        requirements = next(template for template in core_plan.templates if template.target == "requirements.txt")
         core_targets = {template.target for template in core_plan.templates}
 
         # Empty package markers only where the core plan doesn't render the module.
@@ -369,19 +380,12 @@ class ServiceGenerator(BaseGenerator):
                 if init_file.target not in core_targets
             ]
         )
-        self.write_templates_from_plan(
-            TemplatePlan(
-                tuple(template for template in core_plan.templates if template is not requirements),
-                core_plan.base_vars,
-            )
-        )
+        self.write_templates_from_plan(core_plan)
 
-        # Add extensions based on flags (only for FastAPI framework)
-        extension_requirements = self._add_python_extensions() if self.framework != "minimal" else []
-        requirements_text = self.render_template_text(requirements.template, **requirements.vars)
-        if extension_requirements:
-            requirements_text += "\n\n# Extension requirements\n" + "\n".join(extension_requirements) + "\n"
-        self.write_content("requirements.txt", requirements_text)
+        # Add extensions based on flags (only for FastAPI framework); their
+        # packages were already rendered into pyproject.toml.
+        if self.framework != "minimal":
+            self._add_python_extensions()
 
         for content_file in python_service_content_files(
             env_content=self._read_template_text("python/core/env.example.tpl"),
@@ -398,17 +402,14 @@ class ServiceGenerator(BaseGenerator):
         """Read source text from a scaffold template."""
         return (self.template_dir / template_path).read_text(encoding="utf-8")
 
-    def _add_python_extensions(self) -> list[str]:
+    def _add_python_extensions(self) -> None:
         """Add extension functionality based on flags.
 
         This method uses ExtensionManager to add database, cache, and authentication
         extensions based on the flags provided during initialization.
-
-        Returns:
-            Extension requirement lines for requirements.txt
         """
         # Apply extensions using the extension manager
-        extensions_added, all_extension_requirements = self.extension_manager.apply_extensions(
+        extensions_added = self.extension_manager.apply_extensions(
             writer=self,
             database=self.database,
             cache=self.cache,
@@ -427,7 +428,6 @@ class ServiceGenerator(BaseGenerator):
         # Log what was added
         if extensions_added:
             success(f"Extensions added: {', '.join(extensions_added)}")
-        return all_extension_requirements
 
     def _create_rust_structure(self) -> None:
         """Create Rust-specific project structure.

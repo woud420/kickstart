@@ -72,7 +72,6 @@ def python_service_core_template_plan(framework: str | None) -> TemplatePlan:
         return TemplatePlan.from_templates(
             [
                 TemplateConfig("src/main.py", "python/extensions/minimal/core/main.py.tpl"),
-                TemplateConfig("requirements.txt", "python/extensions/minimal/core/requirements.txt.tpl"),
             ]
         )
 
@@ -90,7 +89,6 @@ def python_service_core_template_plan(framework: str | None) -> TemplatePlan:
             TemplateConfig("src/routes/health.py", "python/core/routes/health.py.tpl"),
             TemplateConfig("src/config/__init__.py", "python/core/config/__init__.py.tpl"),
             TemplateConfig("src/config/settings.py", "python/core/config/settings.py.tpl"),
-            TemplateConfig("requirements.txt", "python/core/requirements.txt.tpl"),
         ]
     )
 
