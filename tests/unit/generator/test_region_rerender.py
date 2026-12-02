@@ -24,7 +24,7 @@ from src.generator.projections import architecture_readme_content, managed_docs_
 from src.generator.region_rerender import RerenderEntry, apply_rerender, carry_layout_over, plan_rerender
 from src.generator.scaffold_contract import ScaffoldArtifacts, ScaffoldContract
 from src.generator.service import ServiceGenerator
-from src.utils.errors import RegionRerenderError
+from src.utils.errors import MarkerError, RegionRerenderError
 
 MANIFEST = ".kickstart/scaffold.json"
 ARCHITECTURE = "docs/architecture/README.md"
@@ -321,10 +321,17 @@ def test_a_missing_or_invalid_manifest_or_target_is_refused(tmp_path: Path) -> N
         plan_rerender(root)
 
 
-def test_a_worker_manifest_without_language_is_refused(tmp_path: Path) -> None:
+@pytest.mark.parametrize(
+    ("language", "message"),
+    [(None, "migrate --language"), ("go", "unsupported Worker project.language")],
+)
+def test_a_worker_manifest_that_selects_no_docs_profile_is_refused(
+    tmp_path: Path, language: str | None, message: str
+) -> None:
     contract = ScaffoldContract(
         schema_version="3.1",
         project_kind="worker",
+        language=language,
         execution_models=("cloudflare-worker",),
         runtime_platforms=("cloudflare-workers",),
         artifacts=ScaffoldArtifacts(worker="wrangler"),
@@ -332,7 +339,7 @@ def test_a_worker_manifest_without_language_is_refused(tmp_path: Path) -> None:
     )
     (tmp_path / ".kickstart").mkdir()
     (tmp_path / MANIFEST).write_text(contract.manifest_json("edge"))
-    with pytest.raises(RegionRerenderError, match="migrate --language"):
+    with pytest.raises(RegionRerenderError, match=message):
         plan_rerender(tmp_path)
 
 
@@ -359,3 +366,8 @@ BEGIN = "<!-- kickstart:begin architecture-readme -->\n"
 )
 def test_carry_over_moves_only_a_fenced_layout_section(text: str, expected: str) -> None:
     assert carry_layout_over(text, "BODY\n")[0] == expected
+
+
+def test_carry_over_refuses_text_without_the_architecture_fence() -> None:
+    with pytest.raises(MarkerError, match="no kickstart fence"):
+        carry_layout_over("# Hand-written notes\n", "BODY\n")
