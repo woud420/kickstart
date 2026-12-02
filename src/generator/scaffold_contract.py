@@ -7,6 +7,7 @@ from typing import cast
 
 from src import __version__
 from src.utils.errors import ManifestShapeError
+from src.generator.artifact_checks import WORKING_TREE, ContentReader
 from src.generator.manifest_types import (
     JsonValue,
     MANIFEST_PATH as MANIFEST_PATH,
@@ -39,7 +40,7 @@ SEMANTICS_REFERENCE = f"https://github.com/woud420/kickstart/blob/v{__version__}
 _PROJECT_KINDS: frozenset[str] = frozenset({"service", "worker", "frontend", "library", "cli", "system"})
 _REPO_LAYOUTS: frozenset[str] = frozenset({"single-project", "monorepo"})
 
-def load_parsed_manifest(manifest_file: "Path") -> ParsedManifest:
+def load_parsed_manifest(manifest_file: "Path", reader: ContentReader = WORKING_TREE) -> ParsedManifest:
     """Read and parse an on-disk scaffold manifest, fail-closed.
 
     The single loader both `adopt --check` and `plan` sit on, so the two
@@ -47,7 +48,7 @@ def load_parsed_manifest(manifest_file: "Path") -> ParsedManifest:
     Raises ``ManifestShapeError`` with a human-readable reason.
     """
     try:
-        parsed = json.loads(manifest_file.read_text(encoding="utf-8"))
+        parsed = json.loads(reader.read_text(manifest_file))
     except (OSError, UnicodeDecodeError) as error:
         raise ManifestShapeError(f"unreadable manifest: {error}") from error
     except json.JSONDecodeError as error:

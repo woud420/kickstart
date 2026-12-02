@@ -6,6 +6,7 @@ Current contract references:
 
 - [Scaffold Contract](../scaffold-contract.md): baseline generated files, metadata keys, and option vocabulary.
 - [Plan Command Drift Scope](plan-drift-scope.md): what `kickstart plan` covers, defers, and emits.
+- [Scaffold Ownership](scaffold-ownership.md): persisted per-file ownership, `plan --ownership`, and the per-path `kickstart ownership` lookup.
 - [Adoption Tiers](adoption-tiers.md): Level 1 conformant vs Level 2 managed, exit codes, and JSON shape.
 - [Backstage Export](backstage-export.md): derived/declared/passthrough field classes and re-export semantics.
 - [External I/O Export](external-io-export.md): declared partial maps, source citations, and read-only JSON/Markdown export.

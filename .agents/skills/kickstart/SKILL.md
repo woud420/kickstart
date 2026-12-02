@@ -31,6 +31,7 @@ Use `create frontend NAME --root ...` for frontends and `create lib NAME --lang 
 - Do not commit generated projects unless the user explicitly asks.
 - If an option is rejected, check the supported syntax and use an equivalent option within the requested scope. Ask only when the alternative changes the requested stack, behavior, destination, or permission boundary.
 - Cloudflare Workers are a Worker runtime, not Docker containers.
+- Before committing edits to generated docs, run `kickstart ownership --staged PATH...`: `drifted` means an edit landed inside a `kickstart:begin`/`end` fence; move it outside.
 - Add CLI commands through the generated framework: clap for Rust, Typer for Python, oclif for TypeScript.
 - Put CLI product behavior under `src/operations`; clients under `src/clients`; DTOs under `src/model`; output formatting under `src/output`; exit/error behavior under `src/error`.
 - For Rust CLIs, keep `src/main.rs` as the only Rust file directly under `src/`.

@@ -109,3 +109,7 @@ class OwnershipPlanTargetError(KickstartError):
 
 class DriftTargetError(KickstartError):
     """Raised when a repository cannot supply a bounded scaffold drift report."""
+
+
+class OwnershipLookupError(KickstartError):
+    """Raised when a per-path ownership lookup cannot be answered."""

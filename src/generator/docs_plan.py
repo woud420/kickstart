@@ -35,7 +35,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
 
-from src.generator.artifact_checks import owned_target
+from src.generator.artifact_checks import WORKING_TREE, ContentReader, owned_target
 from src.generator.markers import FencedRegion, find_fenced_region
 from src.generator.projections import (
     ARCHITECTURE_README_ID,
@@ -113,29 +113,31 @@ class DocsPlanReport:
         return json.dumps(payload, indent=2) + "\n"
 
 
-def inspect_docs(root: Path, *, artifact_ids: frozenset[str] | None = None) -> DocsPlanReport:
+def inspect_docs(
+    root: Path, *, artifact_ids: frozenset[str] | None = None, reader: ContentReader = WORKING_TREE
+) -> DocsPlanReport:
     """Plan the managed docs of an existing repository, read-only."""
     if not root.is_dir():
         raise DocsPlanTargetError(f"plan target '{root}' is not an existing directory")
     resolved = root.resolve()
 
-    contract = _contract_from_repo(resolved)
+    contract = _contract_from_repo(resolved, reader)
     profiles = _candidate_profiles(contract)
     renders = tuple(scaffold_docs_projections(contract, profile) for profile in profiles)
 
     entries = [
-        _plan_entry(resolved, profiles, variants)
+        _plan_entry(resolved, profiles, variants, reader)
         for variants in zip(*renders, strict=True)
         if artifact_ids is None or variants[0].id in artifact_ids
     ]
     if artifact_ids is None or ARCHITECTURE_README_ID in artifact_ids:
-        entries.append(_architecture_entry(resolved))
+        entries.append(_architecture_entry(resolved, reader))
     return DocsPlanReport(root=resolved, entries=tuple(entries))
 
 
-def _contract_from_repo(resolved: Path) -> ScaffoldContract:
+def _contract_from_repo(resolved: Path, reader: ContentReader) -> ScaffoldContract:
     try:
-        parsed = load_parsed_manifest(resolved / MANIFEST_PATH)
+        parsed = load_parsed_manifest(resolved / MANIFEST_PATH, reader)
         return ScaffoldContract.from_manifest(parsed)
     except ManifestShapeError as error:
         raise DocsPlanTargetError(f"cannot plan against {MANIFEST_PATH}: {error}") from error
@@ -154,18 +156,20 @@ def _candidate_profiles(contract: ScaffoldContract) -> tuple[ProjectionProfile, 
     return (PROFILE_DEFAULT,)
 
 
-def _owned_region_or_entry(resolved: Path, artifact_id: str, target: str) -> FencedRegion | DocsPlanEntry:
+def _owned_region_or_entry(
+    resolved: Path, artifact_id: str, target: str, reader: ContentReader
+) -> FencedRegion | DocsPlanEntry:
     """Resolve a managed file to its owned region, or the entry explaining why not."""
     path = owned_target(resolved, target)
     if path is None:
         return DocsPlanEntry(
             artifact_id, target, "unreadable", detail="owned target resolves outside the project or cannot be resolved"
         )
-    if not path.is_file():
+    if not reader.is_file(path):
         return DocsPlanEntry(artifact_id, target, "would-create", detail=_MISSING_DETAIL)
 
     try:
-        text = path.read_text(encoding="utf-8")
+        text = reader.read_text(path)
     except (OSError, UnicodeDecodeError) as error:
         return DocsPlanEntry(artifact_id, target, "unreadable", detail=str(error))
 
@@ -187,9 +191,10 @@ def _plan_entry(
     resolved: Path,
     profiles: tuple[ProjectionProfile, ...],
     variants: tuple[DocsProjection, ...],
+    reader: ContentReader,
 ) -> DocsPlanEntry:
     projection = variants[0]
-    resolution = _owned_region_or_entry(resolved, projection.id, projection.target)
+    resolution = _owned_region_or_entry(resolved, projection.id, projection.target, reader)
     if isinstance(resolution, DocsPlanEntry):
         return resolution
     region = resolution
@@ -222,10 +227,10 @@ def _unified_diff(expected: str, actual: str, target: str) -> str:
     )
 
 
-def _architecture_entry(resolved: Path) -> DocsPlanEntry:
+def _architecture_entry(resolved: Path, reader: ContentReader) -> DocsPlanEntry:
     # presence-only skips the byte comparison, never the ownership parsing:
     # an unfenced or malformed architecture README must not read as managed.
-    resolution = _owned_region_or_entry(resolved, ARCHITECTURE_README_ID, ARCHITECTURE_README_TARGET)
+    resolution = _owned_region_or_entry(resolved, ARCHITECTURE_README_ID, ARCHITECTURE_README_TARGET, reader)
     if isinstance(resolution, DocsPlanEntry):
         return resolution
     return DocsPlanEntry(

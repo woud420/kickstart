@@ -89,6 +89,14 @@ to 4.0, which fresh generation emits; `--apply` writes it. See
 `kickstart plan REPO --ownership` shows the recorded ownership envelope; see
 [Scaffold Ownership](contracts/scaffold-ownership.md).
 
+`kickstart ownership PATH... [--json] [--staged]` answers per file instead of
+per repo: each path resolves to its nearest `.kickstart/scaffold.json`, across a
+system's child projects, and reports whether kickstart manages it and whether its
+managed region still matches the render. `--staged` reads the git index, which
+is what a commit hook needs. Exit codes: 0 nothing drifted, 1 a managed path
+drifted, 2 usage error. The [pre-commit hook recipe](operations/pre-commit-hook.md)
+lets in-sync managed files through and blocks edits inside a fence.
+
 ## Library And CLI Options
 
 Python and Rust are the supported library targets. Python, Rust, and TypeScript are the supported CLI targets.

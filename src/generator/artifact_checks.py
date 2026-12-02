@@ -2,6 +2,29 @@
 
 from pathlib import Path
 import re
+from typing import Protocol
+
+
+class ContentReader(Protocol):
+    """Where read-only inspection reads project files from: the working tree or a staged snapshot.
+
+    `read_text` raises `OSError` or `UnicodeDecodeError` like `Path.read_text`.
+    """
+
+    def is_file(self, path: Path) -> bool: ...
+
+    def read_text(self, path: Path) -> str: ...
+
+
+class WorkingTreeReader:
+    def is_file(self, path: Path) -> bool:
+        return path.is_file()
+
+    def read_text(self, path: Path) -> str:
+        return path.read_text(encoding="utf-8")
+
+
+WORKING_TREE = WorkingTreeReader()
 
 
 def owned_target(root: Path, relative: str) -> Path | None:

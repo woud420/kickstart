@@ -220,7 +220,7 @@ export const documentationPages: readonly DocPage[] = [
     title: "Inspect an existing repo",
     group: "Guides",
     summary: "Check conformance, understand managed drift, and export metadata without confusing inspection with changes.",
-    sources: ["docs/contracts/adoption-tiers.md", "docs/contracts/scaffold-drift.md", "docs/contracts/manifest-migration.md", "docs/contracts/external-io-export.md"],
+    sources: ["docs/contracts/adoption-tiers.md", "docs/contracts/scaffold-drift.md", "docs/contracts/scaffold-ownership.md", "docs/operations/pre-commit-hook.md", "docs/contracts/manifest-migration.md", "docs/contracts/external-io-export.md"],
     sections: [
       { id: "adopt", title: "Check conformance", blocks: [
         code("kickstart adopt path/to/repo --check\nkickstart adopt path/to/repo --check --json"),
@@ -232,6 +232,11 @@ export const documentationPages: readonly DocPage[] = [
         p("drift checks recorded managed docs and structural facts such as Makefile targets and CI job identities. plan shows managed-document differences. --ownership inspects the recorded envelope. These commands do not rewrite the repo; generated-once seeds and prose outside managed fences remain user-owned."),
         p("drift and adopt --check also confirm that the facts scaffold.json records still have evidence in the repo. A manifest that records extensions.auth: jwt needs a JWT dependency or auth handler, and one that records artifacts.iac: terraform needs infra/terraform/. Only existence is checked, never file contents. A fact with no evidence fails the check; a value with no rule is reported as unchecked."),
         p("Older manifests can lack ownership coverage. That is an explicit limitation, not proof that the repo has no drift. Read the command's report before interpreting its exit status."),
+      ] },
+      { id: "ownership-lookup", title: "Check files before a commit", blocks: [
+        code("kickstart ownership AGENTS.md services/api/AGENTS.md\nkickstart ownership --staged --json AGENTS.md docs/architecture/README.md"),
+        p("ownership answers per file instead of per repo. Each path resolves to its nearest scaffold.json, across a system's child projects, and reports whether kickstart manages it and whether its managed region still matches the render. --staged reads the git index, so a commit hook judges what will be committed."),
+        p("Exit 0 means nothing drifted (seeds and unmanaged files are clean), 1 means a managed region drifted, and 2 means a usage error. The pre-commit hook recipe in docs/operations lets in-sync managed files through and blocks edits inside a fence."),
       ] },
       { id: "exports", title: "Export for other tools", blocks: [
         code("kickstart export backstage path/to/repo"),
@@ -259,6 +264,7 @@ export const documentationPages: readonly DocPage[] = [
           ["drift PATH", "Read-only classed drift report"],
           ["plan PATH", "Read-only managed-document diff"],
           ["plan PATH --ownership", "Read-only ownership inspection"],
+          ["ownership PATH... [--staged]", "Read-only per-file ownership lookup across nested manifests"],
           ["migrate PATH", "Preview a manifest migration; --apply writes it"],
           ["export backstage PATH", "Write or refresh catalog-info.yaml"],
           ["export external-io PATH --input FILE", "Validate a declaration and print JSON; --format markdown prints Markdown"],
