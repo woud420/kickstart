@@ -45,9 +45,6 @@ def system_templates(
     """Return system template mappings for selected stack profiles."""
     templates = [
         TemplateConfig("infra/docker/docker-compose.yml", "docker-compose.yml"),
-        TemplateConfig("infra/terraform/versions.tf", "terraform_versions.tf"),
-        TemplateConfig("infra/terraform/providers.tf", "terraform_providers.tf"),
-        TemplateConfig("infra/terraform/modules/service_runtime/main.tf", "terraform_module_service_runtime.tf"),
         TemplateConfig("data/postgres/schema.sql", "postgres_schema.sql"),
         TemplateConfig("docs/decisions/0001-stack-profile.md", "adr_stack_profile.md"),
         *agent_workflow_template_configs(),
@@ -67,31 +64,19 @@ def system_templates(
             ]
         )
 
-    for env in environments:
-        templates.extend(
-            [
-                TemplateConfig(f"infra/terraform/env/{env}/main.tf", "terraform_env_main.tf", {"environment": env}),
-                TemplateConfig(
-                    f"infra/terraform/env/{env}/variables.tf",
-                    "variables.tf",
-                    {"environment": env},
-                ),
-                TemplateConfig(
-                    f"infra/terraform/env/{env}/terraform.tfvars.example",
-                    "terraform.tfvars.example",
-                    {"environment": env},
-                ),
-            ]
-        )
+    # A local-only system runs with Docker Compose alone: no Terraform and no deploy workflow.
+    if not runtime_profile.local_only:
+        templates.extend(_terraform_templates(environments))
 
     templates.extend(
         [
             TemplateConfig(".github/workflows/build.yml", "build.yml"),
             TemplateConfig(".github/workflows/test.yml", "test.yml"),
-            TemplateConfig(".github/workflows/deploy.yml", "deploy.yml"),
-            TemplateConfig(".github/dependabot.yml", "dependabot.yml"),
         ]
     )
+    if not runtime_profile.local_only:
+        templates.append(TemplateConfig(".github/workflows/deploy.yml", "deploy.yml"))
+    templates.append(TemplateConfig(".github/dependabot.yml", "dependabot.yml"))
 
     if knowledge_profile.include_backstage:
         templates.extend(
@@ -118,6 +103,32 @@ def system_templates(
         )
 
     return tuple(templates)
+
+
+def _terraform_templates(environments: tuple[str, ...]) -> list[TemplateConfig]:
+    """Return the Terraform root module and per-environment entrypoints of a system."""
+    templates = [
+        TemplateConfig("infra/terraform/versions.tf", "terraform_versions.tf"),
+        TemplateConfig("infra/terraform/providers.tf", "terraform_providers.tf"),
+        TemplateConfig("infra/terraform/modules/service_runtime/main.tf", "terraform_module_service_runtime.tf"),
+    ]
+    for env in environments:
+        templates.extend(
+            [
+                TemplateConfig(f"infra/terraform/env/{env}/main.tf", "terraform_env_main.tf", {"environment": env}),
+                TemplateConfig(
+                    f"infra/terraform/env/{env}/variables.tf",
+                    "variables.tf",
+                    {"environment": env},
+                ),
+                TemplateConfig(
+                    f"infra/terraform/env/{env}/terraform.tfvars.example",
+                    "terraform.tfvars.example",
+                    {"environment": env},
+                ),
+            ]
+        )
+    return templates
 
 
 def kustomize_template_configs() -> tuple[TemplateConfig, ...]:

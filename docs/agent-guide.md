@@ -113,6 +113,8 @@ CLI scaffolds are modular by default for Python, Rust, and TypeScript. They expo
 
 Use `system` for aggregate repos; the `mono` and `monorepo` aliases were removed (add `--workspace-tooling bun-turbo` for their old Bun + Turbo default). Use `cloudflare-workers` as the canonical Worker runtime spelling.
 
+System platform profiles are `kubernetes`, `cloudflare-workers`, `hybrid` and `local`. Use `--runtime local` for a system that runs with Docker Compose only: it generates no `infra/k8s/`, `infra/terraform/` or `deploy.yml`, and its manifest records `execution.platforms: ["local"]`, artifacts `local` and `ci` only, and no provider targets. It rejects `--helm` and `--cloud aws|gcp|cloudflare`. `--cloud none` is not the same: it only empties `provider.targets` and keeps the profile's Terraform, deploy workflow and platform files. kickstart does not migrate a local system to another profile.
+
 Generated docs are baseline output. The `--knowledge` option only controls external metadata such as Obsidian or Backstage files.
 
 ## Safe Change Rule

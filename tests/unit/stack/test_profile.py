@@ -100,3 +100,48 @@ def test_hybrid_system_selection_reports_both_artifact_tools():
     assert selection.artifact_label == "Kustomize and Wrangler"
     assert "make k8s-render ENV=dev" in selection.smoke_commands
     assert "make cf-worker-notes" in selection.smoke_commands
+
+
+@pytest.mark.parametrize("alias", ["local", "compose", "docker-compose", "local-only"])
+def test_local_system_runtime_aliases_normalize_to_local(alias: str):
+    assert stack_registry.normalize_system_runtime(alias) == "local"
+
+
+@pytest.mark.parametrize("cloud", ["multi", "none", "local"])
+def test_local_system_selection_has_no_deployment_templates_or_provider_targets(cloud: str):
+    selection = stack_registry.system_selection(cloud=cloud, runtime="local")
+
+    assert selection.local_only is True
+    assert selection.uses_kubernetes is False
+    assert selection.uses_cloudflare_workers is False
+    assert selection.cloud == "none"
+    assert selection.clouds == ()
+    assert (selection.artifact_tool, selection.artifact_label) == ("compose", "Compose")
+    assert selection.smoke_commands == ("make install", "make test", "make check")
+
+    targets = {template.target for template in selection.templates}
+    assert "infra/docker/docker-compose.yml" in targets
+    assert {".github/workflows/build.yml", ".github/workflows/test.yml"} <= targets
+    assert ".github/workflows/deploy.yml" not in targets
+    assert not any(target.startswith("infra/terraform/") for target in targets)
+
+
+@pytest.mark.parametrize("cloud", ["aws", "gcp", "cloudflare"])
+def test_local_system_selection_rejects_provider_targets(cloud: str):
+    with pytest.raises(ValueError, match=f"has no provider targets; remove --cloud {cloud}"):
+        stack_registry.system_selection(cloud=cloud, runtime="local")
+
+
+def test_local_system_selection_rejects_helm():
+    with pytest.raises(ValueError, match="does not generate Kubernetes artifacts; remove --helm"):
+        stack_registry.system_selection(cloud="none", runtime="local", helm=True)
+
+
+@pytest.mark.parametrize("runtime", ["kubernetes", "cloudflare-workers", "hybrid"])
+def test_deployment_system_runtimes_keep_terraform_and_deploy_workflow(runtime: str):
+    selection = stack_registry.system_selection(cloud="none", runtime=runtime)
+
+    targets = {template.target for template in selection.templates}
+    assert selection.local_only is False
+    assert ".github/workflows/deploy.yml" in targets
+    assert "infra/terraform/env/dev/main.tf" in targets

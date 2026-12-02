@@ -52,6 +52,7 @@ kickstart create service api --lang python --database postgres --auth jwt
 kickstart create service edge --lang typescript --runtime cloudflare-workers
 kickstart create cli ops-tool --lang rust
 kickstart create system platform --cloud aws --runtime kubernetes
+kickstart create system platform --runtime local   # Docker Compose only
 kickstart adopt path/to/repo --check   # check an existing repo against the standard
 ```
 
@@ -67,6 +68,9 @@ persistence, and route protection are application work. See the
 - `lib`: Python or Rust library.
 - `cli`: Python, Rust or TypeScript CLI.
 - `system`: language-neutral repo for apps, services, libs, tools and infrastructure.
+  `--runtime local` keeps it to Docker Compose, without Kubernetes, Terraform or a
+  deploy workflow, until you know where it will run. `--cloud none` only removes
+  provider targets.
 
 Every project also gets `AGENTS.md`, `CLAUDE.md`, `docs/` and
 `.kickstart/scaffold.json`.

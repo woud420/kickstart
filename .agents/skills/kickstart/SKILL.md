@@ -19,6 +19,7 @@ Common patterns:
 kickstart create cli ops-tool --lang rust --root /tmp/kickstart-output
 kickstart create service my-api --lang python --root /tmp/kickstart-output
 kickstart create system platform --cloud aws --runtime kubernetes --knowledge none --root /tmp/kickstart-output
+kickstart create system platform --runtime local --root /tmp/kickstart-output
 ```
 
 Use `create frontend NAME --root ...` for frontends and `create lib NAME --lang python|rust --root ...` for libraries.
@@ -26,6 +27,7 @@ Use `create frontend NAME --root ...` for frontends and `create lib NAME --lang 
 ## Rules
 
 - Use `system` for aggregate repos; the `mono` and `monorepo` aliases were removed.
+- For a system that runs only with Docker Compose, use `--runtime local`: no Kubernetes, Terraform or deploy workflow. `--cloud none` only removes provider targets and still generates them.
 - Use `--gh` only when the user explicitly asks to create a GitHub repository.
 - Keep generated output separate from unrelated worktrees unless given a destination.
 - Do not commit generated projects unless the user explicitly asks.

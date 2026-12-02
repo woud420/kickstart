@@ -148,7 +148,7 @@ class SystemGenerator(BaseGenerator):
     def _execution_models(self, selection: SystemSelection) -> tuple[str, ...]:
         """Return execution models represented by this system scaffold."""
         models: list[str] = []
-        if selection.uses_kubernetes:
+        if selection.uses_kubernetes or selection.local_only:
             models.append("container")
         if selection.uses_cloudflare_workers:
             models.append("cloudflare-worker")
@@ -157,6 +157,8 @@ class SystemGenerator(BaseGenerator):
     def _runtime_platforms(self, selection: SystemSelection) -> tuple[str, ...]:
         """Return runtime platforms represented by this system scaffold."""
         platforms: list[str] = []
+        if selection.local_only:
+            platforms.append("local")
         if selection.uses_kubernetes:
             platforms.append("kubernetes")
         if selection.uses_cloudflare_workers:
@@ -170,7 +172,7 @@ class SystemGenerator(BaseGenerator):
             kubernetes_artifact = selection.artifact_tool.removesuffix("+wrangler")
         return ScaffoldArtifacts(
             local="compose",
-            iac="terraform",
+            iac=None if selection.local_only else "terraform",
             ci="github-actions",
             kubernetes=kubernetes_artifact,
             worker="wrangler" if selection.uses_cloudflare_workers else None,
@@ -196,6 +198,7 @@ class SystemGenerator(BaseGenerator):
             "include_cloudflare": "cloudflare" in selection.clouds,
             "uses_kubernetes": selection.uses_kubernetes,
             "uses_cloudflare_workers": selection.uses_cloudflare_workers,
+            "local_only": selection.local_only,
             "knowledge": selection.knowledge,
             "include_backstage": selection.include_backstage,
             "include_obsidian": selection.include_obsidian,

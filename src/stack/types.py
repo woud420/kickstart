@@ -53,6 +53,8 @@ class RuntimeProfile:
     smoke_commands: tuple[str, ...] = ()
     uses_kubernetes: bool = False
     uses_cloudflare_workers: bool = False
+    # Runs only with Docker Compose: no provider targets, Terraform or deploy workflow.
+    local_only: bool = False
 
 
 @dataclass(frozen=True)
@@ -128,6 +130,7 @@ class SystemSelection:
     include_backstage: bool
     uses_kubernetes: bool
     uses_cloudflare_workers: bool
+    local_only: bool
     templates: tuple[TemplateConfig, ...]
     smoke_commands: tuple[str, ...]
 

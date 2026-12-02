@@ -66,12 +66,19 @@ def python_package_directories() -> list[str]:
 
 def system_directories(selection: SystemSelection) -> list[str]:
     """Return the base directory layout for a system stack selection."""
+    terraform_directories = (
+        []
+        if selection.local_only
+        else [
+            "infra/terraform/modules/example_module",
+            "infra/terraform/modules/service_runtime",
+            *(f"infra/terraform/env/{env}" for env in stack_registry.environments),
+        ]
+    )
     directories = [
         "apps",
         "infra/docker",
-        "infra/terraform/modules/example_module",
-        "infra/terraform/modules/service_runtime",
-        *(f"infra/terraform/env/{env}" for env in stack_registry.environments),
+        *terraform_directories,
         ".github/workflows",
         "libs",
         "services",

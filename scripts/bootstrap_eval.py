@@ -182,6 +182,7 @@ DEFAULT_CASES: tuple[BootstrapCase, ...] = (
     BootstrapCase(slug="cpp-service", args=("create", "service", "msink", "--lang", "cpp")),
     BootstrapCase(slug="go-service", args=("create", "service", "go-api", "--lang", "go")),
     BootstrapCase(slug="frontend", args=("create", "frontend", "web-app")),
+    BootstrapCase(slug="local-system", args=("create", "system", "platform", "--runtime", "local")),
 )
 
 

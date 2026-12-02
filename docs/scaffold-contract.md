@@ -26,7 +26,7 @@ Every project type gets:
 - `docs/operations/`: project-specific development, validation, packaging, deployment, and runbook notes.
 - `docs/decisions/`: durable architecture and implementation decisions.
 - `.kickstart/scaffold.json`: kickstart's machine-readable scaffold state (tooling input; not part of the orientation surface).
-- `.github/workflows/ci.yml`: per-language GitHub Actions workflow that runs `make check` (lint + typecheck + tests) on push and pull requests. The workflow is emitted for every service, CLI, library, and frontend; system scaffolds emit `build.yml`, `test.yml`, and `deploy.yml` at the same path instead.
+- `.github/workflows/ci.yml`: per-language GitHub Actions workflow that runs `make check` (lint + typecheck + tests) on push and pull requests. The workflow is emitted for every service, CLI, library, and frontend; system scaffolds emit `build.yml` and `test.yml` at the same path instead, plus `deploy.yml` for every system runtime except `local`.
 - `.github/dependabot.yml` configures weekly updates for GitHub Actions and the dependency ecosystems used by the scaffold. You own this file after generation. For a system, add any contained projects you want Dependabot to scan to the root configuration.
 
 This list describes generation guarantees. Adoption checks a smaller, tiered
@@ -95,7 +95,7 @@ evidence with versioned `generated_by` and removes the constant docs map.
 - `project.operation_root`: optional use-case implementation root.
 - `project.src_root_files`: optional list of files expected directly under `src/`.
 - `execution.models`: which runtime-artifact shape the scaffold generated, for example `container`, `cloudflare-worker`, `static-site`, `cli`, or `library`. `execution` records which runtime-artifact files the scaffold generated, never how code behaves.
-- `execution.platforms`: where runtime artifacts are meant to run, for example `local`, `kubernetes`, `cloudflare-workers`, `static-host`, or `none`.
+- `execution.platforms`: where runtime artifacts are meant to run, for example `local`, `kubernetes`, `cloudflare-workers`, `static-host`, or `none`. A system generated with `--runtime local` records `local` and no other platform.
 - `artifacts`: emitted files and tool configs, for example `image: dockerfile`, `kubernetes: kustomize`, `kubernetes: helm`, `worker: wrangler`, `iac: terraform`, or `ci: github-actions`.
 - `provider.targets`: infrastructure providers targeted by generated IaC or platform config, for example `aws`, `gcp`, or `cloudflare`.
 - `extensions`: generated service choices with real code support, for example `{ database: postgres, cache: redis, auth: jwt }`. Legacy 3.x stores these under `capabilities.service_extensions`.
@@ -108,7 +108,7 @@ Python/FastAPI container services also support SQLite with file-path settings, a
 
 CLI scaffolds use `project.architecture: modular-cli` and align Rust, Python, and TypeScript around the same agent-facing boundaries: command adapters, config, clients, DTO/model, operations, output, and errors. Language idioms still apply: Rust uses `project.cli_framework: clap` with `project.command_root: src/cli`, Python uses `typer` with `src/cli/commands`, and TypeScript uses `oclif` with `src/commands` and `bin/run.js`.
 
-Systems contain other project kinds and are generated through the `system` command with `project.repo_layout: monorepo`. A system is language-neutral by default. Use `--workspace-tooling bun-turbo` when the root should also be a Bun/Turbo TypeScript workspace. The older `mono` and `monorepo` project types remain backwards-compatible aliases that preserve the historical Bun/Turbo default, but new usage should prefer `system`.
+Systems contain other project kinds and are generated through the `system` command with `project.repo_layout: monorepo`. A system is language-neutral by default. Use `--workspace-tooling bun-turbo` when the root should also be a Bun/Turbo TypeScript workspace. A system generated with `--runtime local` runs with Docker Compose only: it has no `infra/k8s/`, `infra/terraform/` or `deploy.yml`, and its manifest records `execution.platforms: ["local"]`, only the `local` and `ci` artifacts, and no provider targets. `--cloud none` is different: it removes provider targets but keeps the runtime's Terraform, deploy workflow and platform files. The older `mono` and `monorepo` project types remain backwards-compatible aliases that preserve the historical Bun/Turbo default, but new usage should prefer `system`.
 
 Docker is an image/build artifact. Kubernetes is a runtime platform for containers. Helm and Kustomize are Kubernetes artifact styles. Cloudflare Workers are a Cloudflare runtime platform, not a Docker or Kubernetes container. Cloudflare Containers should be modeled separately as Worker-controlled container images when that scaffold is added.
 

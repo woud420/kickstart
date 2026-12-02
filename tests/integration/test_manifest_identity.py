@@ -31,6 +31,7 @@ CASES = (
     (("frontend",), "typescript", "react"),
     (("system", "--knowledge", "none"), None, None),
     (("system", "--knowledge", "none", "--workspace-tooling", "bun-turbo"), None, None),
+    (("system", "--runtime", "local", "--knowledge", "none"), None, None),
 )
 
 

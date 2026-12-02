@@ -129,6 +129,9 @@ class StackProfileRegistry:
             self.workspace_tooling, normalized_workspace_tooling, workspace_tooling, "system workspace tooling"
         )
         runtime_profile = _required_profile(self.system_runtimes, normalized_runtime, runtime, "system runtime profile")
+        if runtime_profile.local_only:
+            normalized_cloud = self._local_only_cloud(runtime_profile, normalized_cloud, helm=helm)
+            cloud_profile = self.clouds[normalized_cloud]
 
         artifact_tool, artifact_label = self._system_artifacts(runtime_profile, helm=helm)
         return SystemSelection(
@@ -146,6 +149,7 @@ class StackProfileRegistry:
             include_backstage=knowledge_profile.include_backstage,
             uses_kubernetes=runtime_profile.uses_kubernetes,
             uses_cloudflare_workers=runtime_profile.uses_cloudflare_workers,
+            local_only=runtime_profile.local_only,
             templates=templates.system_templates(
                 self.environments,
                 knowledge_profile,
@@ -163,7 +167,21 @@ class StackProfileRegistry:
         """Return Helm chart template mappings."""
         return templates.helm_template_configs()
 
+    def _local_only_cloud(self, runtime_profile: RuntimeProfile, normalized_cloud: str, *, helm: bool) -> str:
+        """Resolve the provider target of a local-only runtime, refusing options it would drop."""
+        # `multi` is the CLI default, so an explicit `--cloud multi` cannot be told apart from no flag.
+        if normalized_cloud not in {"none", "multi"}:
+            raise ValueError(
+                f"System runtime '{runtime_profile.id}' has no provider targets; "
+                f"remove --cloud {normalized_cloud} or use --cloud none."
+            )
+        if helm:
+            raise ValueError(f"System runtime '{runtime_profile.id}' does not generate Kubernetes artifacts; remove --helm.")
+        return "none"
+
     def _system_artifacts(self, runtime_profile: RuntimeProfile, *, helm: bool) -> tuple[str, str]:
+        if runtime_profile.local_only:
+            return "compose", "Compose"
         if runtime_profile.uses_kubernetes and runtime_profile.uses_cloudflare_workers:
             return ("helm+wrangler", "Helm and Wrangler") if helm else ("kustomize+wrangler", "Kustomize and Wrangler")
         if runtime_profile.uses_kubernetes:

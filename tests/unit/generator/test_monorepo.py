@@ -218,6 +218,38 @@ def test_create_success_with_cloudflare_workers_runtime(mock_create_kustomize_st
     )
 
 
+@patch.object(SystemGenerator, "_create_helm_structure")
+@patch.object(SystemGenerator, "_create_kustomize_structure")
+def test_create_success_with_local_runtime(mock_create_kustomize_structure, mock_create_helm_structure, create_mocks):
+    generator = SystemGenerator("dev-stack", False, {}, runtime="compose")
+
+    generator.create()
+
+    dirs = create_mocks.init_basic_structure.call_args.args[0]
+    assert "infra/docker" in dirs
+    assert not any(directory.startswith("infra/terraform") for directory in dirs)
+    targets = {template_call.args[0] for template_call in create_mocks.write_template.call_args_list}
+    assert {"infra/docker/docker-compose.yml", ".github/workflows/test.yml", "Makefile", "README.md"} <= targets
+    assert ".github/workflows/deploy.yml" not in targets
+    assert not any(target.startswith(("infra/terraform/", "infra/k8s/", "infra/helm/")) for target in targets)
+    mock_create_kustomize_structure.assert_not_called()
+    mock_create_helm_structure.assert_not_called()
+    create_mocks.log_success.assert_called_once_with(
+        "System 'dev-stack' scaffolded as a monorepo for Local (Docker Compose) with Compose artifacts in 'dev-stack'."
+    )
+
+
+def test_local_runtime_contract_records_only_compose_and_ci():
+    generator = SystemGenerator("dev-stack", False, {}, runtime="local")
+    selection = generator.selection
+
+    assert generator._execution_models(selection) == ("container",)
+    assert generator._runtime_platforms(selection) == ("local",)
+    assert generator._artifact_contract(selection).manifest() == {"local": "compose", "ci": "github-actions"}
+    assert generator._clouds() == []
+    assert generator._template_vars()["local_only"] is True
+
+
 @patch.object(SystemGenerator, 'create_project')
 def test_create_fails_when_create_project_fails(mock_create_project, monorepo_generator):
     mock_create_project.return_value = False
