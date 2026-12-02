@@ -47,12 +47,14 @@ fi
 test ! -e "${telemetry_config}/kickstart/telemetry.json"
 rm -rf "${telemetry_config}"
 
-# Smoke-test the install subcommand end-to-end against an isolated target dir.
+# Smoke-test install and uninstall end-to-end against an isolated target dir,
+# including the installed copy uninstalling itself.
 here="$(cd "$(dirname "$0")" && pwd)"
 "${here}/smoke-install.sh" \
   "${payload}/kickstart" \
   "${SMOKE_ROOT}/install-smoke" \
-  "${SMOKE_ROOT}/install-smoke-app"
+  "${SMOKE_ROOT}/install-smoke-app" \
+  "${SMOKE_ROOT}/install-smoke.zshrc"
 
 tar -czf "${payload}.tar.gz" -C "${DIST_DIR}" "${asset}"
 shasum -a 256 "${payload}.tar.gz" > "${payload}.tar.gz.sha256"
