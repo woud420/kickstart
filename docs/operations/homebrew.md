@@ -33,8 +33,13 @@ the executable inside `libexec` is an internal payload and has no supported
 standalone lifecycle.
 
 An earlier `~/.local/bin/kickstart` may appear first on PATH. Before switching,
-use that standalone installation's `kickstart uninstall --clean-path`, then
-install through Homebrew and check `command -v kickstart` and `kickstart version`.
+run that standalone installation's own uninstall,
+`~/.local/bin/kickstart uninstall --clean-path` (add the `--target` and
+`--app-dir` you installed with if they were custom). The installed copy removes
+its launcher, its payload, and the managed PATH block, prints the removal
+confirmation, and exits 0; see [Uninstall](install-binaries.md#uninstall).
+Then install through Homebrew
+and check `command -v kickstart` and `kickstart version`.
 Do not point the standalone shell installer at Homebrew's prefix or Cellar.
 Homebrew uninstall preserves the user's telemetry preference and generated repos.
 Release builds enable pseudonymous telemetry by default; `kickstart telemetry

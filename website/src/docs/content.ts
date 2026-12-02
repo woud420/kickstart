@@ -111,8 +111,8 @@ export const documentationPages: readonly DocPage[] = [
         p("An upgrade may print a separate managed-layout repair command. Follow the printed instructions rather than trying to move a running binary payload yourself. Use kickstart uninstall --help to review removal options."),
       ] },
       { id: "switch-to-homebrew", title: "Switch to Homebrew", blocks: [
-        p("An earlier ~/.local/bin/kickstart can shadow the Homebrew launcher on PATH. Remove the standalone installation first, then install with Homebrew and check which launcher your shell runs."),
-        code("kickstart uninstall --clean-path\nbrew install woud420/tap/kickstart\ncommand -v kickstart\nkickstart version"),
+        p("An earlier ~/.local/bin/kickstart can shadow the Homebrew launcher on PATH. Remove the standalone installation first with its own uninstall, then install with Homebrew and check which launcher your shell runs."),
+        code("~/.local/bin/kickstart uninstall --clean-path\nbrew install woud420/tap/kickstart\ncommand -v kickstart\nkickstart version"),
         p("Homebrew uninstall keeps your telemetry preference and generated repositories."),
       ] },
       { id: "telemetry", title: "Choose your telemetry preference", blocks: [
