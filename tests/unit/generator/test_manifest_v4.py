@@ -252,3 +252,19 @@ def test_v4_rejects_execution_models_from_another_project_kind(kind, language, f
     manifest["execution"]["models"] = models
     with pytest.raises(ManifestShapeError, match="models"):
         ScaffoldContract.from_manifest(manifest)
+
+
+def test_system_member_layout_round_trips_for_leaf_projects_only() -> None:
+    member = replace(service(), repo_layout="system-member")
+    manifest = json.loads(member.manifest_json("api"))
+    assert manifest["project"]["repo_layout"] == "system-member"
+    assert ScaffoldContract.from_manifest(manifest).repo_layout == "system-member"
+
+    system = ScaffoldContract(
+        project_kind="system",
+        execution_models=("container",),
+        runtime_platforms=("local",),
+        repo_layout="system-member",
+    )
+    with pytest.raises(ManifestShapeError, match="should not be valid under"):
+        system.manifest_json("platform")

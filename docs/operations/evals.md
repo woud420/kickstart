@@ -73,7 +73,9 @@ This eval may need network access when dependencies are not already cached.
 The dependency cache is a performance tool, not part of generated behavior.
 Inventory is based on Makefiles beside `.kickstart/scaffold.json`, so installed
 dependencies' unrelated Makefiles do not become extra scaffold targets. An empty
-inventory is a usage error.
+inventory is a usage error. A system root runs as `make <target> CHILDREN=`: its
+contained projects are separate inventory entries, so the root runs only its own
+checks instead of repeating each child's target alongside that child's own task.
 
 The example opts into `--clean-completed` for a large scratch matrix; the default
 is false. After a leaf target exits, this removes real local `.venv`,

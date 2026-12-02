@@ -85,6 +85,44 @@
         "properties": {
           "project": {
             "properties": {
+              "repo_layout": {
+                "const": "system-member"
+              }
+            },
+            "required": [
+              "repo_layout"
+            ]
+          }
+        },
+        "required": [
+          "project"
+        ]
+      },
+      "then": {
+        "not": {
+          "properties": {
+            "project": {
+              "properties": {
+                "kind": {
+                  "const": "system"
+                }
+              },
+              "required": [
+                "kind"
+              ]
+            }
+          },
+          "required": [
+            "project"
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "project": {
+            "properties": {
               "kind": {
                 "const": "service"
               }
@@ -1217,7 +1255,8 @@
         "repo_layout": {
           "enum": [
             "single-project",
-            "monorepo"
+            "monorepo",
+            "system-member"
           ]
         },
         "src_root_files": {

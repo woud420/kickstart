@@ -19,12 +19,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: actions/setup-python@v5
-        with:
-          python-version: ${{ "{{" }} matrix.python-version {{ "}}" }}
-
-      - name: Install Poetry
-        run: pipx install "poetry=={{ poetry_version }}"
+{% set setup_python_version = "${{ matrix.python-version }}" %}
+{% include "_shared/github/setup-python.yml.tpl" %}
 
       - name: Cache poetry virtualenv
         uses: actions/cache@v4

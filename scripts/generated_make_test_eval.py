@@ -168,7 +168,7 @@ def _run_one(
 ) -> MakeTestResult:
     kind, platform, artifacts = _manifest_summary(path)
     started = time.monotonic()
-    completed = _run_command(["make", target], cwd=path, timeout_seconds=timeout_seconds, env=env)
+    completed = _run_command(_make_command(kind, target), cwd=path, timeout_seconds=timeout_seconds, env=env)
     output = f"{completed.stdout}\n{completed.stderr}".strip()
     returncode = completed.returncode
 
@@ -186,6 +186,17 @@ def _run_one(
         cleaned_artifacts=cleanup.removed,
         cleanup_errors=cleanup.errors,
     )
+
+
+def _make_command(kind: str, target: str) -> list[str]:
+    """Run a system root's own target only: each contained project is its own inventory entry.
+
+    Without ``CHILDREN=`` the root would re-run every child's target, twice in total and
+    possibly concurrently with that child's own task.
+    """
+    if kind == "system":
+        return ["make", target, "CHILDREN="]
+    return ["make", target]
 
 
 def _cleanup_component_dependencies(path: Path, kind: str) -> CleanupResult:

@@ -15,8 +15,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: oven-sh/setup-bun@v2
-        with:
-          bun-version: "{{ bun_version }}"
+{% include "_shared/github/setup-typescript.yml.tpl" %}
 
       - run: make check

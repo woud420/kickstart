@@ -26,7 +26,7 @@ Every project type gets:
 - `docs/operations/`: project-specific development, validation, packaging, deployment, and runbook notes.
 - `docs/decisions/`: durable architecture and implementation decisions.
 - `.kickstart/scaffold.json`: kickstart's machine-readable scaffold state (tooling input; not part of the orientation surface).
-- `.github/workflows/ci.yml`: per-language GitHub Actions workflow that runs `make check` (lint + typecheck + tests) on push and pull requests. The workflow is emitted for every service, CLI, library, and frontend; system scaffolds emit `build.yml` and `test.yml` at the same path instead, plus `deploy.yml` for every system runtime except `local`.
+- `.github/workflows/ci.yml`: per-language GitHub Actions workflow that runs `make check` (lint + typecheck + tests) on push and pull requests. The workflow is emitted for every standalone service, CLI, library, and frontend; system scaffolds emit `build.yml` and `test.yml` at the same path instead, plus `deploy.yml` for every system runtime except `local`. A system member (see below) gets no `.github/` directory: its system root's `test.yml` runs its `make check`.
 - `.github/dependabot.yml` configures weekly updates for GitHub Actions and the dependency ecosystems used by the scaffold. You own this file after generation. For a system, add any contained projects you want Dependabot to scan to the root configuration.
 
 This list describes generation guarantees. Adoption checks a smaller, tiered
@@ -35,8 +35,11 @@ output:
 
 - Level 1 requires `AGENTS.md`, `README.md`, a Makefile with a literal `check`
   target, `.agents/skills/`, the four documented category directories, and a
-  workflow file under `.github/workflows/`. Directory checks do not validate
-  category README content or workflow execution.
+  workflow file under `.github/workflows/`. A project whose manifest records
+  `repo_layout: system-member` meets the workflow requirement through the
+  enclosing system root that lists it, and only when that root has a workflow
+  file. Directory checks do not validate category README content or workflow
+  execution.
 - A manifest claims Level 2, which additionally validates its shape and requires
   the managed docs' ownership fences. This includes `CLAUDE.md` and the skills
   and category README fences, even though they are not all Level 1 prerequisites.
@@ -87,7 +90,7 @@ evidence with versioned `generated_by` and removes the constant docs map.
 - `project.kind`: what kickstart generated, for example `service`, `frontend`, `library`, `cli`, or `system`. Workers use the service kind plus the Cloudflare Worker execution model; `worker` remains a legacy 3.x kind.
 - `project.language`: normalized generator language for services, Workers, libraries, CLIs and the TypeScript frontend. Systems omit it, including systems with Bun/Turbo workspace tooling; the root does not have an application language. Legacy manifests without this field remain readable with unknown language.
 - `project.framework`: selected output-affecting framework: `fastapi` or `minimal` for Python services, `react` for the fixed frontend, and the native CLI framework for CLIs. It is omitted where no framework selection is recorded.
-- `project.repo_layout`: how generated projects are arranged, for example `single-project` or `monorepo`.
+- `project.repo_layout`: how generated projects are arranged: `single-project` for a standalone project, `monorepo` for a system root, or `system-member` for a project created in a system's component slot. The system root is not recorded; it is the nearest enclosing directory whose system manifest lists the member through `composition.child_manifest_globs`. kickstart 0.4.6 and older reject `system-member`.
 - `project.architecture`: optional named source layout profile, for example `modular-cli`.
 - `project.cli_framework`: compatible CLI orientation field selected by the language profile, for example `clap`, `typer`, or `oclif`. Newly generated CLIs also record the identical value in `project.framework`; the reader rejects conflicting values. Older manifests with only `cli_framework` remain readable without inventing the new field.
 - `project.command_root`: optional framework-native command adapter root.
@@ -100,6 +103,7 @@ evidence with versioned `generated_by` and removes the constant docs map.
 - `provider.targets`: infrastructure providers targeted by generated IaC or platform config, for example `aws`, `gcp`, or `cloudflare`.
 - `extensions`: generated service choices with real code support, for example `{ database: postgres, cache: redis, auth: jwt }`. Legacy 3.x stores these under `capabilities.service_extensions`.
 - `composition.workspace_tooling`: system-only root workspace tooling, for example `none` or `bun-turbo`.
+- `composition.child_manifest_globs` and `composition.validation`: where a system root finds its contained projects, and what its root lifecycle commands do with them. New systems record that root `make install`, `test`, `check` and `build` run each contained project's target; a manifest that recorded the earlier "System roots validate scaffold files only" sentence keeps it.
 - `knowledge_adapter`: external knowledge integration metadata, for example `none`, `obsidian`, `backstage`, or `both`.
 
 Implemented service extensions are intentionally narrow. Python/FastAPI container services support Postgres, Redis, and JWT. Rust container services support Redis and JWT. TypeScript container services support Postgres and JWT. Unsupported combinations fail instead of generating a partial or silent scaffold.
@@ -109,6 +113,13 @@ Python/FastAPI container services also support SQLite with file-path settings, a
 CLI scaffolds use `project.architecture: modular-cli` and align Rust, Python, and TypeScript around the same agent-facing boundaries: command adapters, config, clients, DTO/model, operations, output, and errors. Language idioms still apply: Rust uses `project.cli_framework: clap` with `project.command_root: src/cli`, Python uses `typer` with `src/cli/commands`, and TypeScript uses `oclif` with `src/commands` and `bin/run.js`.
 
 Systems contain other project kinds and are generated through the `system` command with `project.repo_layout: monorepo`. A system is language-neutral by default. Use `--workspace-tooling bun-turbo` when the root should also be a Bun/Turbo TypeScript workspace. A system generated with `--runtime local` runs with Docker Compose only: it has no `infra/k8s/`, `infra/terraform/` or `deploy.yml`, and its manifest records `execution.platforms: ["local"]`, only the `local` and `ci` artifacts, and no provider targets. `--cloud none` is different: it removes provider targets but keeps the runtime's Terraform, deploy workflow and platform files. The older `mono` and `monorepo` project types remain backwards-compatible aliases that preserve the historical Bun/Turbo default, but new usage should prefer `system`.
+
+A service, frontend, library or CLI created in a system's component slot (`apps/*`, `services/*`, `libs/*` or `tools/*` by default) is a system member. `kickstart create` reports it, its manifest records `project.repo_layout: system-member`, and it gets no `.github/` directory, because GitHub reads workflows and Dependabot configuration only at the repository root. The system root discovers members each time a command runs, so creating one rewrites nothing in the root:
+
+- The root Makefile derives `CHILDREN` from the four slot globs, skipping nested systems. `make install`, `make test`, `make check` and `make build` run that target in each member, after the root's own docs check for `test` and `check`; `build` runs only where the member's manifest lifecycle declares it, and a member without `check` fails the root `check`. `make children` lists the members. `CHILDREN=` runs only the root's own targets; `CHILDREN=services/api` runs one member.
+- The root `test.yml` keeps its `generated-contracts` job and adds `discover-children`, which lists members and their recorded `project.language`, and `child-check`, a matrix that sets up that language's toolchain with the same steps and pins as a standalone `ci.yml` and runs `make -C <member> check`. A system without members skips `child-check`. `build.yml` runs the root targets with `CHILDREN=`.
+
+A project inside a system but outside its slots stays standalone, and so does a system created inside another system; kickstart prints why. A system whose manifest still records the earlier "System roots validate scaffold files only" sentence was generated before roots ran their members, so projects created in its slots also stay standalone and keep their own CI. `--gh` is refused for a member.
 
 Docker is an image/build artifact. Kubernetes is a runtime platform for containers. Helm and Kustomize are Kubernetes artifact styles. Cloudflare Workers are a Cloudflare runtime platform, not a Docker or Kubernetes container. Cloudflare Containers should be modeled separately as Worker-controlled container images when that scaffold is added.
 

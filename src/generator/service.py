@@ -29,6 +29,7 @@ from src.generator.scaffold_contract import (
 )
 from src.generator.service_capabilities import ServiceExtensionSelection, validate_service_extensions
 from src.generator.specs import ServiceSpec
+from src.generator.system_membership import place_project
 from src.generator.template_plan import TemplatePlan
 from src.utils.types import GeneratorConfig, TemplatePathConfig, TemplateValue, TemplateVars
 from src.utils.error_handling import safe_operation_context
@@ -155,6 +156,7 @@ class ServiceGenerator(BaseGenerator):
             raise LanguageNotSupportedError(f"No templates found for language: {self.lang}")
 
         directories = service_directories()
+        placement = place_project(self.project, "service", gh=self.gh)
 
         template_plan = TemplatePlan.from_templates(self._with_extension_vars(profile.templates))
 
@@ -166,8 +168,8 @@ class ServiceGenerator(BaseGenerator):
         # Execute common create flow with service-specific setup
         self.execute_create_flow(
             directories=directories,
-            template_plan=template_plan,
-            scaffold_contract=ScaffoldContract(
+            template_plan=placement.template_plan(template_plan),
+            scaffold_contract=placement.contract(ScaffoldContract(
                 project_kind="service",
                 language=self.lang,
                 framework=("minimal" if self.framework == "minimal" else "fastapi") if self.lang == "python" else None,
@@ -182,7 +184,7 @@ class ServiceGenerator(BaseGenerator):
                     cache=extension_selection.cache,
                     auth=extension_selection.auth,
                 ),
-            ),
+            )),
             success_message=success_message,
             language_setup_fn=self._setup_service_specific,
             additional_setup_fn=self._setup_helm_if_requested,
@@ -252,6 +254,7 @@ class ServiceGenerator(BaseGenerator):
             raise LanguageNotSupportedError(f"No Cloudflare Worker templates found for language: {self.lang}")
 
         directories = worker_directories()
+        placement = place_project(self.project, "service", gh=self.gh)
         template_plan = self._cloudflare_worker_template_plan()
 
         success_message = (
@@ -266,8 +269,8 @@ class ServiceGenerator(BaseGenerator):
 
         self.execute_create_flow(
             directories=directories,
-            template_plan=template_plan,
-            scaffold_contract=ScaffoldContract(
+            template_plan=placement.template_plan(template_plan),
+            scaffold_contract=placement.contract(ScaffoldContract(
                 project_kind="service",
                 language=self.lang,
                 execution_models=("cloudflare-worker",),
@@ -275,7 +278,7 @@ class ServiceGenerator(BaseGenerator):
                 artifacts=ScaffoldArtifacts(worker="wrangler"),
                 provider_targets=("cloudflare",),
                 lifecycle=self._cloudflare_worker_lifecycle(),
-            ),
+            )),
             success_message=success_message,
             github_create_fn=github_create_fn if self.gh else None,
         )

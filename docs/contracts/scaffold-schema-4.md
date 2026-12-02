@@ -25,6 +25,13 @@ The compatible CLI `cli_framework` field may remain, but must match `framework`.
 `capabilities.service_extensions` nesting. Backstage tags and generated extension
 coverage checks understand both formats. No runtime semantics are added.
 
+`project.repo_layout` is `single-project`, `monorepo` or `system-member`. The
+`system-member` value was added to the 4.0 enum without a schema version bump,
+because it is additive: every manifest that was valid stays valid. Readers that
+predate it (kickstart 0.4.6 and older) reject a manifest that records it. A
+system never records `system-member`. The member's system root is derived from
+its location, not recorded.
+
 A Cloudflare Worker is `project.kind: service` with the single execution model
 `cloudflare-worker`, platform `cloudflare-workers`, the `wrangler` artifact and a
 Cloudflare provider target. Worker lifecycle defaults and documentation profiles

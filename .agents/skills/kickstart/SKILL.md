@@ -28,7 +28,8 @@ Use `create frontend NAME --root ...` for frontends and `create lib NAME --lang 
 
 - Use `system` for aggregate repos; the `mono` and `monorepo` aliases were removed.
 - For a system that runs only with Docker Compose, use `--runtime local`: no Kubernetes, Terraform or deploy workflow. `--cloud none` only removes provider targets and still generates them.
-- Use `--gh` only when the user explicitly asks to create a GitHub repository.
+- To add a project to a system, create it in a component slot, for example `--root platform/services` (slots: `apps`, `services`, `libs`, `tools`). kickstart reports it as a system member, generates no `.github/` in it, and the system root's `make check` and `test.yml` run it. `make check CHILDREN=` at the root runs only the root's own checks. A system inside another system stays standalone.
+- Use `--gh` only when the user explicitly asks to create a GitHub repository; it is refused for a system member.
 - Keep generated output separate from unrelated worktrees unless given a destination.
 - Do not commit generated projects unless the user explicitly asks.
 - If an option is rejected, check the supported syntax and use an equivalent option within the requested scope. Ask only when the alternative changes the requested stack, behavior, destination, or permission boundary.

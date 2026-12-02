@@ -31,6 +31,7 @@ from src.generator.artifact_checks import has_check_target
 from src.generator.drift import DriftReport, inspect_drift
 from src.generator.docs_plan import DocsPlanTargetError, inspect_docs
 from src.generator.scaffold_contract import MANIFEST_PATH, ScaffoldContract, load_parsed_manifest
+from src.generator.system_membership import recorded_member_system, records_system_member
 from src.utils.errors import DriftTargetError, KickstartError, ManifestShapeError
 
 
@@ -189,6 +190,23 @@ def _artifact_status(root: Path, artifact: str, level: AdoptionLevel = LEVEL_CON
     return ArtifactStatus(path=artifact, present=True, issue=issue, level=level)
 
 
+def _level1_status(root: Path, artifact: str) -> ArtifactStatus:
+    """A recorded system member's CI lives in its system root; other artifacts are local."""
+    if artifact != WORKFLOWS_PATH or not records_system_member(root):
+        return _artifact_status(root, artifact)
+    system = recorded_member_system(root)
+    if system is None:
+        return ArtifactStatus(
+            path=artifact,
+            present=False,
+            issue="repo_layout is system-member, but no enclosing system lists this directory in its child_manifest_globs",
+        )
+    root_ci = _artifact_status(system.root, WORKFLOWS_PATH)
+    if root_ci.ok:
+        return ArtifactStatus(path=artifact, present=True)
+    return ArtifactStatus(path=artifact, present=False, issue=f"system root '{system.name}': {root_ci.issue}")
+
+
 def _fence_readiness_status(resolved: Path) -> ArtifactStatus:
     """Check recorded managed docs; legacy ownership retains the full scope."""
     try:
@@ -233,7 +251,7 @@ def inspect_repo(root: Path) -> AdoptionReport:
         raise AdoptionTargetError(root)
 
     resolved = root.resolve()
-    level1 = tuple(_artifact_status(resolved, artifact) for artifact in LEVEL1_ARTIFACTS)
+    level1 = tuple(_level1_status(resolved, artifact) for artifact in LEVEL1_ARTIFACTS)
 
     manifest_path = resolved / MANIFEST_PATH
     # Anything occupying the manifest path is a managed claim — including a
