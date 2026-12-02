@@ -68,8 +68,9 @@ def _cases() -> list[Case]:
             cases.append(_package("cli", language))
     cases.extend(
         _system(f"{runtime}-{cloud}", runtime=runtime, cloud=cloud)
-        for runtime in stack_registry.system_runtimes
-        for cloud in stack_registry.clouds
+        for runtime, profile in stack_registry.system_runtimes.items()
+        # A local-only runtime has no provider targets and refuses a named cloud.
+        for cloud in (("none",) if profile.local_only else stack_registry.clouds)
     )
     cases.extend(_system(f"knowledge-{knowledge}", knowledge=knowledge) for knowledge in stack_registry.knowledge)
     cases.extend(_system(f"tooling-{tooling}", workspace_tooling=tooling) for tooling in stack_registry.workspace_tooling)
@@ -112,9 +113,7 @@ def test_fresh_architecture_readme_names_only_existing_paths(case: Case, tmp_pat
     assert _all_clean(root)
 
 
-def test_removed_directories_leave_the_repo_clean_once_the_owned_list_is_updated(tmp_path: Path) -> None:
-    root = _generate_system(tmp_path)
-    removed = ("infra/terraform", "libs", "tools")
+def _remove_and_update_owned_list(root: Path, removed: tuple[str, ...]) -> None:
     for directory in removed:
         shutil.rmtree(root / directory)
 
@@ -129,9 +128,27 @@ def test_removed_directories_leave_the_repo_clean_once_the_owned_list_is_updated
     kept = [line for line in readme.read_text(encoding="utf-8").splitlines(keepends=True)
             if not any(f"`{directory}" in line for directory in removed)]
     readme.write_text("".join(kept), encoding="utf-8")
-
     assert _missing_paths(root) == []
+
+
+def test_removed_directories_leave_the_repo_clean_once_the_owned_list_is_updated(tmp_path: Path) -> None:
+    root = _generate_system(tmp_path)
+
+    _remove_and_update_owned_list(root, ("libs", "tools"))
+
     assert _all_clean(root)
+
+
+def test_removing_a_directory_a_recorded_fact_names_leaves_only_that_fact_unsupported(tmp_path: Path) -> None:
+    root = _generate_system(tmp_path)
+
+    _remove_and_update_owned_list(root, ("infra/terraform",))
+
+    # The map is clean; what remains is the manifest still recording Terraform.
+    assert inspect_docs(root).in_sync and inspect_ownership(root).in_sync
+    drift = inspect_drift(root)
+    assert all(entry.ok for entry in drift.entries)
+    assert [(fact.fact, fact.value) for fact in drift.facts if not fact.ok] == [("artifacts.iac", "terraform")]
 
 
 def _pre_change_readme(fresh: str) -> str:
