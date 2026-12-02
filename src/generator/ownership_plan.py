@@ -37,9 +37,7 @@ def plan_generated_ownership(paths: Collection[str]) -> tuple[OwnershipRecord, .
     records: list[OwnershipRecord] = []
     for path in sorted(set(paths)):
         if path in managed:
-            artifact = managed[path]
-            check: OwnershipCheck = "fenced-content" if artifact.comparison == "content" else "fenced-presence"
-            records.append(OwnershipRecord(path, "managed-region", artifact.id, check))
+            records.append(OwnershipRecord(path, "managed-region", managed[path].id, "fenced-content"))
         elif path == "Makefile":
             records.append(OwnershipRecord(path, "structural", check="make-check"))
         elif path == MANIFEST_PATH:
@@ -54,15 +52,13 @@ def plan_generated_ownership(paths: Collection[str]) -> tuple[OwnershipRecord, .
 def ownership_from_manifest(value: OwnershipManifest | None) -> tuple[OwnershipRecord, ...] | None:
     if value is None:
         return None
-    managed = {artifact.id: artifact for artifact in ALL_MANAGED_DOCS}
+    managed_ids = {artifact.id for artifact in ALL_MANAGED_DOCS}
     records: list[OwnershipRecord] = []
     for path, tag in sorted(value.items()):
         if tag == "seed":
             records.append(OwnershipRecord(path, "seed"))
-        elif tag in managed:
-            artifact = managed[tag]
-            check: OwnershipCheck = "fenced-content" if artifact.comparison == "content" else "fenced-presence"
-            records.append(OwnershipRecord(path, "managed-region", tag, check))
+        elif tag in managed_ids:
+            records.append(OwnershipRecord(path, "managed-region", tag, "fenced-content"))
         else:
             records.append(OwnershipRecord(path, "structural", check=cast(OwnershipCheck, tag)))
     return tuple(records)

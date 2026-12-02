@@ -37,6 +37,17 @@ comments in the host format** — invisible to readers, meaningful to tooling.
   about the file — it cannot delimit multiple regions or mid-file blocks, and
   GitHub renders it visibly as a table.
 
+## What Belongs Inside A Fence
+
+A fence holds only content kickstart can re-derive from the manifest, so every
+fenced region can be compared byte-for-byte with the current standard's
+render. A generation-time snapshot that the project must keep current does not
+belong inside a fence: nobody may correct it there and no check can tell it is
+stale. The architecture README's directory list is such a snapshot. Generation
+seeds it once below the `kickstart:end` marker, where it is project-owned from
+the first commit, and the fence above it keeps the title, intro, capabilities
+and Start Here. See [Architecture Map Ownership](architecture-map-ownership.md).
+
 ## Fail-Closed Parsing
 
 `src/generator/markers.py` refuses to guess: duplicated, unpaired,

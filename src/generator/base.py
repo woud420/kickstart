@@ -7,6 +7,7 @@ from pathlib import Path
 
 from src.generator.create_flow import CreateStep, run_create_steps
 from src.generator.file_plan import ContentFile
+from src.generator.layouts import render_architecture_layout
 from src.generator.projections import (
     PROFILE_DEFAULT,
     ProjectionProfile,
@@ -303,26 +304,20 @@ class BaseGenerator:
         """
         return self.create_directories(dirs)
 
-    def create_architecture_docs(
-        self,
-        title: str,
-        directories: Sequence[str] = (),
-        contract: ScaffoldContract | None = None,
-    ) -> bool:
-        """Create the architecture README with a human-oriented module map.
+    def create_architecture_docs(self, directories: Sequence[str], contract: ScaffoldContract) -> bool:
+        """Create the architecture README: the managed fence, then the project-owned layout list.
 
         Args:
-            title: Title for the architecture documentation
-            directories: Generated directory layout to describe
-            contract: Scaffold contract supplying capabilities and entrypoint
+            directories: Generated directory layout, seeded once below the fence
+            contract: Scaffold contract supplying the title, capabilities and entrypoint
 
         Returns:
             True if architecture docs were created successfully, False otherwise
         """
         if not self.create_directories(["docs/architecture"]):
             return False
-        projection = architecture_readme_projection(title, directories, contract)
-        return self.write_content(projection.target, projection.content)
+        projection = architecture_readme_projection(contract, self.name)
+        return self.write_content(projection.target, f"{projection.content}\n{render_architecture_layout(directories)}")
 
     def create_scaffold_contract_docs(self, contract: ScaffoldContract) -> bool:
         """Create agent-facing docs and the machine-readable scaffold manifest."""
@@ -410,7 +405,6 @@ class BaseGenerator:
     def execute_create_flow(self, 
                           directories: Sequence[str],
                           template_plan: TemplatePlan,
-                          architecture_title: str,
                           scaffold_contract: ScaffoldContract,
                           success_message: str,
                           language_setup_fn: Callable[[], bool] | None = None,
@@ -421,7 +415,6 @@ class BaseGenerator:
         Args:
             directories: Directories to create
             template_plan: Typed template render plan
-            architecture_title: Title for architecture documentation
             scaffold_contract: Agent and machine-readable scaffold metadata
             success_message: Success message to log
             language_setup_fn: Optional function for language-specific setup
@@ -441,7 +434,7 @@ class BaseGenerator:
             CreateStep(lambda: self.init_basic_structure(directories), "Failed to create directory structure"),
             CreateStep(lambda: self.write_templates_from_plan(template_plan), "Failed to write template files"),
             CreateStep(
-                lambda: self.create_architecture_docs(architecture_title, directories, scaffold_contract),
+                lambda: self.create_architecture_docs(directories, scaffold_contract),
                 "Failed to create architecture documentation",
             ),
             CreateStep(

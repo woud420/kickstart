@@ -5,6 +5,7 @@ import pytest
 from unittest.mock import patch, call
 from src.generator.lib import LibraryGenerator, CLIGenerator
 from src.utils.errors import ProjectCreationError, LanguageNotSupportedError
+from src.generator.projections import architecture_title
 
 
 @pytest.fixture
@@ -87,7 +88,7 @@ def test_library_create_python_success_with_gh(mock_create_repo):
         mock_write_template.assert_has_calls(all_expected_calls, any_order=True)
 
         mock_create_architecture_docs.assert_called_once()
-        assert mock_create_architecture_docs.call_args.args[0] == "test-lib Library Docs"
+        assert architecture_title(mock_create_architecture_docs.call_args.args[1], "test-lib") == "test-lib Library Docs"
         mock_log_success.assert_called_once_with("Python library 'test-lib' created successfully in 'test-lib'!")
         mock_create_repo.assert_called_once_with("test-lib")
 
@@ -117,7 +118,7 @@ def test_library_create_rust_success(mock_create_repo):
         mock_write_template.assert_has_calls(all_expected_calls, any_order=True)
 
         mock_create_architecture_docs.assert_called_once()
-        assert mock_create_architecture_docs.call_args.args[0] == "test-lib Library Docs"
+        assert architecture_title(mock_create_architecture_docs.call_args.args[1], "test-lib") == "test-lib Library Docs"
         mock_log_success.assert_called_once_with("Rust library 'test-lib' created successfully in 'test-lib'!")
         mock_create_repo.assert_not_called()
 
@@ -184,7 +185,7 @@ def test_cli_create_python_success_with_gh(mock_create_repo):
         assert [c.args[0] for c in mock_write_content.call_args_list] == ["src/__init__.py", ".kickstart/scaffold.json"]
 
         mock_create_architecture_docs.assert_called_once()
-        assert mock_create_architecture_docs.call_args.args[0] == "test-cli CLI Docs"
+        assert architecture_title(mock_create_architecture_docs.call_args.args[1], "test-cli") == "test-cli CLI Docs"
         mock_log_success.assert_called_once_with("Python CLI 'test-cli' created successfully in 'test-cli'!")
         mock_create_repo.assert_called_once_with("test-cli")
 
@@ -217,7 +218,7 @@ def test_cli_create_rust_success(mock_create_repo):
         assert [c.args[0] for c in mock_write_content.call_args_list] == [".kickstart/scaffold.json"]
 
         mock_create_architecture_docs.assert_called_once()
-        assert mock_create_architecture_docs.call_args.args[0] == "test-cli CLI Docs"
+        assert architecture_title(mock_create_architecture_docs.call_args.args[1], "test-cli") == "test-cli CLI Docs"
         mock_log_success.assert_called_once_with("Rust CLI 'test-cli' created successfully in 'test-cli'!")
         mock_create_repo.assert_not_called()
 
@@ -251,7 +252,7 @@ def test_cli_create_typescript_success(mock_create_repo):
         mock_write_template.assert_has_calls(expected_template_calls, any_order=True)
         assert [c.args[0] for c in mock_write_content.call_args_list] == [".kickstart/scaffold.json"]
         mock_create_architecture_docs.assert_called_once()
-        assert mock_create_architecture_docs.call_args.args[0] == "test-cli CLI Docs"
+        assert architecture_title(mock_create_architecture_docs.call_args.args[1], "test-cli") == "test-cli CLI Docs"
         mock_log_success.assert_called_once_with("Typescript CLI 'test-cli' created successfully in 'test-cli'!")
         mock_create_repo.assert_not_called()
 

@@ -30,14 +30,18 @@ def test_create_architecture_docs(base_generator, tmp_path):
             runtime_platforms=("local",),
             entrypoint="src/main.py",
         )
-        base_generator.create_architecture_docs("My Docs", ["src/routes", "src/clients"], contract)
+        base_generator.create_architecture_docs(["src/routes", "src/clients"], contract)
         arch = tmp_path / "docs/architecture/README.md"
         assert arch.exists()
         content = arch.read_text()
-        assert content.startswith("<!-- kickstart:begin architecture-readme -->\n# My Docs\n")
-        assert content.endswith("<!-- kickstart:end architecture-readme -->\n")
-        assert "`src/routes/` — HTTP surface" in content
-        assert "Entrypoint: `src/main.py`" in content
+        fenced, end, owned = content.partition("<!-- kickstart:end architecture-readme -->\n")
+        assert fenced.startswith("<!-- kickstart:begin architecture-readme -->\n# test-project Architecture Notes\n")
+        assert "Entrypoint: `src/main.py`" in fenced
+        # The layout list is seeded once, outside the fence, and says it is the project's.
+        assert end and "## Layout" not in fenced
+        assert owned.startswith("\n## Layout\n\nThis list is the project's to maintain")
+        assert "kickstart wrote it once and neither checks nor rewrites it." in owned
+        assert "`src/routes/` — HTTP surface" in owned
 
 def test_claude_skills_link_degrades_to_pointer_file(base_generator, tmp_path, monkeypatch):
     def _no_symlinks(*args, **kwargs):

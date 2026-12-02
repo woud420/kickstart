@@ -58,6 +58,18 @@ def load_parsed_manifest(manifest_file: "Path", reader: ContentReader = WORKING_
     return parsed
 
 
+def manifest_project_name(manifest: ParsedManifest) -> str:
+    """Return the recorded ``project.name``, the one docs render input the contract does not carry.
+
+    Every kickstart-written manifest records it and every supported schema
+    declares it required, so a missing or empty name is a shape error.
+    """
+    name = _require_mapping(manifest.get("project"), "project").get("name")
+    if not isinstance(name, str) or not name:
+        raise ManifestShapeError("manifest field 'project.name' is not a non-empty string")
+    return name
+
+
 def _require_mapping(value: "JsonValue | None", description: str) -> ParsedManifest:
     """Return the value as a JSON object or fail with its manifest path."""
     if not isinstance(value, dict):
@@ -341,9 +353,9 @@ class ScaffoldContract:
 
         Inverse of ``manifest()`` for supported schema 3.x and 4.0, written defensively because
         the input is an on-disk file: required keys and shapes raise
-        ``ManifestShapeError`` instead of guessing. Generation-time inputs the
-        manifest never recorded (docs projection profile, architecture title
-        and directories) cannot be recovered here; consumers own that gap.
+        ``ManifestShapeError`` instead of guessing. The project name is read
+        separately (``manifest_project_name``). A legacy Worker manifest without
+        language cannot select one docs projection profile; consumers own that gap.
         """
         schema_version = manifest.get("schema_version")
         if not isinstance(schema_version, str) or schema_version not in {"3.0", "3.1", "3.2", "4.0"}:

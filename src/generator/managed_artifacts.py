@@ -1,14 +1,12 @@
 """Approved managed markdown targets shared by generation and read-only checks."""
 
 from dataclasses import dataclass
-from typing import Literal
 
 
 @dataclass(frozen=True)
 class ManagedArtifact:
     id: str
     target: str
-    comparison: Literal["content", "presence"] = "content"
 
 
 MANAGED_DOCS = (
@@ -19,7 +17,7 @@ MANAGED_DOCS = (
     ManagedArtifact("operations-readme", "docs/operations/README.md"),
     ManagedArtifact("decisions-readme", "docs/decisions/README.md"),
 )
-ARCHITECTURE_ARTIFACT = ManagedArtifact("architecture-readme", "docs/architecture/README.md", "presence")
+ARCHITECTURE_ARTIFACT = ManagedArtifact("architecture-readme", "docs/architecture/README.md")
 ALL_MANAGED_DOCS = (*MANAGED_DOCS, ARCHITECTURE_ARTIFACT)
 WORKFLOW_PATTERN = r"^\.github/workflows/[A-Za-z0-9_.-]+\.(?:yml|yaml)$"
 OWNERSHIP_PATH_PATTERN = r"^(?!\.{1,2}(?:/|$))(?!.*\/\.{1,2}(?:/|$))[A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+)*$"

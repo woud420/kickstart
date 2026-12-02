@@ -17,19 +17,27 @@ The content-comparison scope follows the registry-rendered markdown projections
 - `docs/contracts/README.md`
 - `docs/operations/README.md`
 - `docs/decisions/README.md`
+- `docs/architecture/README.md`
 
-Each is re-rendered from `.kickstart/scaffold.json` via
-`ScaffoldContract.from_manifest` and compared byte-for-byte only inside its named
-ownership fence. `docs/architecture/README.md` is a separate presence-only check:
-no supported manifest schema, 4.0 included, records its title and directory-list
-render inputs. Its fence is verified and its detail reads `fence verified; the
-manifest does not record the README's title and directory list, so bytes are not
-compared`. `plan --ownership` and the `adopt --check` drift report repeat it.
+Each is re-rendered from `.kickstart/scaffold.json` alone, via
+`ScaffoldContract.from_manifest` plus the recorded `project.name`
+(`managed_docs_projections`), and compared byte-for-byte only inside its named
+ownership fence. A manifest without a non-empty `project.name` is a usage error.
+`plan --ownership`, `kickstart drift` and the `adopt --check` drift report reuse
+the same comparison.
 
-Statuses: `in-sync`, `presence-only` (both clean); `would-create`,
-`content-drift` (unified diff attached), `unfenced` (pre-fence scaffold or
-hand-written file — a structural fact, content never compared),
-`malformed-markers`, `unreadable` (all findings).
+The architecture README's fence holds its title, intro, Selected Capabilities
+and Start Here, all derived from the manifest. Its `## Layout` list sits below
+the `kickstart:end` marker: generation seeds it once, the project owns and
+maintains it, and no kickstart command reads it
+([decision](../decisions/architecture-map-ownership.md)). A README generated
+before the list moved out of the fence reports `content-drift`; the decision
+record gives the one-time step that makes it clean.
+
+Statuses: `in-sync` (clean); `would-create`, `content-drift` (unified diff
+attached), `unfenced` (pre-fence scaffold or hand-written file — a structural
+fact, content never compared), `malformed-markers`, `unreadable` (all
+findings).
 
 Schema 3.2 Worker manifests record `project.language`: TypeScript selects only
 the TypeScript Worker docs profile, and Rust selects only the default profile.
@@ -43,10 +51,9 @@ explicit Worker language is a target error, rather than an ambiguous fallback.
   [scaffold drift command](scaffold-drift.md). `plan` is its docs-projection library
   sibling (`src/generator/docs_plan.py`, alongside `adoption.py`), not a fork.
 - Inserting fences or the manifest into pre-fence repos: the adopt write path
-  (ENG-11). `plan` never writes.
-- Recovering architecture render inputs from the manifest: the manifest still
-  lacks the title and directory list. Worker profile selection is recovered
-  from explicit language; legacy manifests without it remain ambiguous.
+  (ENG-11). `plan` never writes, so it never re-renders a drifted fence either.
+- Worker profile selection for legacy manifests: it is recovered from explicit
+  language; legacy manifests without it remain ambiguous.
 
 ## Exit codes and JSON
 

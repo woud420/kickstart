@@ -138,7 +138,6 @@ def test_evidence_outside_the_root_is_not_followed(service: Path, tmp_path: Path
     outside = tmp_path / "outside-requirements.txt"
     outside.write_text("python-jose\n")
     requirements = service / "requirements.txt"
-    requirements.unlink()
     requirements.symlink_to(outside)
 
     finding = _facts(service)[("extensions.auth", "jwt")]

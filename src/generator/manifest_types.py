@@ -104,7 +104,7 @@ class SystemScaffoldManifest(ScaffoldManifest):
 
 
 OwnershipClass = Literal["seed", "managed-region", "structural"]
-OwnershipCheck = Literal["fenced-content", "fenced-presence", "make-check", "workflow-presence", "manifest-shape"]
+OwnershipCheck = Literal["fenced-content", "make-check", "workflow-presence", "manifest-shape"]
 
 
 OwnershipTag = Literal[

@@ -15,16 +15,15 @@ POSIX paths. Each compact typed tag identifies one generated artifact's scope:
 | Tags | Classification | Bounded check |
 | --- | --- | --- |
 | `seed` | Generated once, project-owned | Excluded from inspection |
-| `agent-map`, `claude-pointer`, `agents-skills-readme`, `contracts-readme`, `operations-readme`, `decisions-readme` | Managed fenced region | Compare only the named fence with the current standard's render |
-| `architecture-readme` | Managed fenced region | Verify fence presence; title/directory render inputs are not recorded |
+| `agent-map`, `claude-pointer`, `agents-skills-readme`, `contracts-readme`, `operations-readme`, `decisions-readme`, `architecture-readme` | Managed fenced region | Compare only the named fence with the current standard's render |
 | `make-check` | Co-owned structural artifact | Check a simple literal `check` target declaration, including target lists |
 | `workflow-presence` | Co-owned structural artifact | Verify file presence, UTF-8 readability and nonempty content |
 | `manifest-shape` | Tool-state structural artifact | Validate the manifest's current schema |
 
-The shared `managed_artifacts.py` registry supplies approved paths, fence IDs and
-comparison policy to generation, the schema and the consumer. The schema rejects
-unsupported tags, unsafe paths, mismatched region identities and promotion of
-application files into managed regions. A tag may be changed to `seed` to exclude
+The shared `managed_artifacts.py` registry supplies approved paths and fence IDs
+to generation, the schema and the consumer; every managed region is
+content-compared. The schema rejects unsupported tags, unsafe paths, mismatched
+region identities and promotion of application files into managed regions. A tag may be changed to `seed` to exclude
 a path from this scoped inspection; removing an entry also removes it from scope.
 
 ## Persistence boundary
@@ -59,8 +58,9 @@ classified retroactively.
 Co-owned Makefiles and CI workflows expose structural facts only. Recipe bodies,
 workflow job graphs and entire files are not content-diffed. Managed docs compare
 against the current standard, using recorded project identity and lifecycle data;
-the report does not reconstruct an original generated base. Architecture content
-remains presence-only until its missing render inputs are captured.
+the report does not reconstruct an original generated base. The architecture
+README's layout list lies outside its fence and is project-owned, so it is never
+compared ([decision](../decisions/architecture-map-ownership.md)).
 
 The default `kickstart plan` remains the existing managed-doc standard check.
 `adopt --check` remains the conformance interface and includes the shared drift
