@@ -113,19 +113,19 @@ def test_stale_reviewed_hash_exits_2_without_writing(tmp_path: Path, monkeypatch
     root = generated(tmp_path)
     before = tree(root)
     result = amend(str(root), "--unset", "extensions.auth", "--apply", "--expected-sha256", "0" * 64)
-    assert result.exit_code == 2 and "reviewed SHA-256" in result.output
+    assert result.exit_code == 2 and "reviewed SHA-256" in " ".join(result.output.split())
     assert tree(root) == before
 
 
 def test_missing_target_and_legacy_manifest_exit_2(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.chdir(tmp_path)
     missing = amend(str(tmp_path / "missing"), "--unset", "extensions.auth")
-    assert missing.exit_code == 2 and "not an existing directory" in missing.output
+    assert missing.exit_code == 2 and "not an existing directory" in " ".join(missing.output.split())
     root = generated(tmp_path)
     path = root / ".kickstart/scaffold.json"
     path.write_text(path.read_text().replace('"schema_version": "4.0"', '"schema_version": "3.2"'))
     legacy = amend(str(root), "--unset", "extensions.auth")
-    assert legacy.exit_code == 2 and "kickstart migrate" in legacy.output
+    assert legacy.exit_code == 2 and "kickstart migrate" in " ".join(legacy.output.split())
 
 
 def test_help_lists_the_amendable_facts() -> None:
