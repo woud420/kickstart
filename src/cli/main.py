@@ -6,6 +6,7 @@ import typer
 from rich import print
 
 from src import __version__
+from src.cli.amend import AMEND_EPILOG, amend
 from src.cli.create import CREATE_EPILOG, create
 from src.cli.drift import drift
 from src.cli.exports import export_app
@@ -21,6 +22,7 @@ from src.utils.handoff import HANDOFF_COMMAND
 app: typer.Typer = typer.Typer(help="kickstart: Full-stack project scaffolding CLI")
 app.add_typer(telemetry_app, name="telemetry")
 app.command()(migrate)
+app.command(epilog=AMEND_EPILOG)(amend)
 app.command()(drift)
 
 

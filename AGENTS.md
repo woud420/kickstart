@@ -16,6 +16,7 @@ Purpose: kickstart generates deterministic starter repos for humans and coding a
 - Per-path ownership lookup for commit hooks (`kickstart ownership`): `src/generator/ownership_lookup.py`
 - Classed scaffold drift and CI structural checks: `src/generator/drift.py`, `src/generator/workflow_check.py`
 - Recorded-fact evidence rules and their existence-only check: `src/generator/fact_rules.py`, `src/generator/fact_check.py`
+- Recorded-fact amendment and its guarded writes: `src/cli/amend.py`, `src/generator/manifest_amend.py`, `src/generator/guarded_write.py`
 - Backstage export: `src/generator/backstage_export.py`
 - Template plans: `src/generator/template_plans.py`
 - Language setup plans: `src/generator/language_setup.py`

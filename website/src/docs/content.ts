@@ -222,7 +222,7 @@ export const documentationPages: readonly DocPage[] = [
     title: "Inspect an existing repo",
     group: "Guides",
     summary: "Check conformance, understand managed drift, and export metadata without confusing inspection with changes.",
-    sources: ["docs/contracts/adoption-tiers.md", "docs/contracts/scaffold-drift.md", "docs/contracts/scaffold-ownership.md", "docs/operations/pre-commit-hook.md", "docs/contracts/manifest-migration.md", "docs/contracts/external-io-export.md"],
+    sources: ["docs/contracts/adoption-tiers.md", "docs/contracts/scaffold-drift.md", "docs/contracts/scaffold-ownership.md", "docs/operations/pre-commit-hook.md", "docs/contracts/manifest-migration.md", "docs/contracts/manifest-amendment.md", "docs/contracts/external-io-export.md"],
     sections: [
       { id: "adopt", title: "Check conformance", blocks: [
         code("kickstart adopt path/to/repo --check\nkickstart adopt path/to/repo --check --json"),
@@ -250,6 +250,10 @@ export const documentationPages: readonly DocPage[] = [
         code("kickstart migrate path/to/repo", "Preview only"),
         p("migrate previews the move from schema 3.x to 4.0. Adding --apply writes the migration. Review the plan and preserve user-owned content before applying it; migration does not invent historical ownership metadata."),
       ] },
+      { id: "amend", title: "Correct a recorded fact", blocks: [
+        code("kickstart amend path/to/repo --unset extensions.auth\nkickstart amend path/to/repo --unset extensions.auth --apply", "Preview, then write"),
+        p("When a project no longer matches a recorded fact, such as an extension it replaced or a system that now runs through Compose only, amend previews the manifest change and the managed sections rendered from it. Adding --apply writes both. One fact changes per run, from a closed list of extensions, execution platforms, Kubernetes artifacts and provider targets. Files outside the manifest and kickstart's fenced sections are never written."),
+      ] },
     ],
   },
   {
@@ -268,6 +272,7 @@ export const documentationPages: readonly DocPage[] = [
           ["plan PATH --ownership", "Read-only ownership inspection"],
           ["ownership PATH... [--staged]", "Read-only per-file ownership lookup across nested manifests"],
           ["migrate PATH", "Preview a manifest migration; --apply writes it"],
+          ["amend PATH --set FACT=VALUE | --unset FACT", "Preview a change to one recorded fact and its managed docs; --apply writes it"],
           ["export backstage PATH", "Write or refresh catalog-info.yaml"],
           ["export external-io PATH --input FILE", "Validate a declaration and print JSON; --format markdown prints Markdown"],
           ["install", "Manage the launcher and optional PATH setup; standalone installations only"],

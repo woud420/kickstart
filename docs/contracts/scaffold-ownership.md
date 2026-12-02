@@ -39,6 +39,7 @@ own generated artifacts; system roots do not acquire ownership of child projects
 Ownership is optional for older schema-4 manifests. Migration from 3.x leaves it
 unrecorded. Current user files, even when fenced, do not establish historical
 ownership, generated bases or original-file hashes. No such hashes are persisted.
+[`kickstart amend`](manifest-amendment.md) leaves this map unchanged and re-renders only recorded managed regions that depend on the fact it changes; seeds are never written.
 
 ## Read-only consumer
 

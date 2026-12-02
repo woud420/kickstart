@@ -103,6 +103,14 @@ class ManifestMigrationError(KickstartError):
     """Raised when manifest migration cannot inspect or apply safely."""
 
 
+class GuardedWriteError(KickstartError):
+    """Raised when a planned file snapshot cannot be read or replaced safely."""
+
+
+class ManifestAmendError(KickstartError):
+    """Raised when a recorded scaffold fact cannot be amended or its amendment cannot be applied."""
+
+
 class OwnershipPlanTargetError(KickstartError):
     """Raised when persisted ownership cannot be inspected safely."""
 

@@ -94,6 +94,7 @@ to 4.0, which fresh generation emits; `--apply` writes it. See
 [Manifest Migration](contracts/manifest-migration.md).
 `kickstart plan REPO --ownership` shows the recorded ownership envelope; see
 [Scaffold Ownership](contracts/scaffold-ownership.md).
+`kickstart amend REPO --unset extensions.auth` (or `--set FACT=VALUE`) plans a correction to one recorded fact, such as an extension the project replaced or a system that now runs through Compose only, and shows the manifest diff and the managed regions it re-renders; `--apply` writes them. See [Manifest Amendment](contracts/manifest-amendment.md).
 
 `kickstart ownership PATH... [--json] [--staged]` answers per file instead of
 per repo: each path resolves to its nearest `.kickstart/scaffold.json`, across a
