@@ -99,7 +99,8 @@ class AdoptionReport:
     @property
     def complete(self) -> bool:
         conformant = self.achieved_level == self.claimed_level != LEVEL_BELOW_STANDARD
-        drift_ok = self.drift is None or not self.drift.recorded or self.drift.in_sync
+        # Unrecorded ownership keeps its legacy pass; recorded facts are checked either way.
+        drift_ok = self.drift is None or (self.drift.in_sync if self.drift.recorded else self.drift.facts_ok)
         return conformant and drift_ok
 
     @property

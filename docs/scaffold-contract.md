@@ -46,6 +46,10 @@ output:
   and declared Makefile/CI structural facts. Recorded findings fail the check
   independently of achieved conformance. Unrecorded ownership preserves the
   legacy conformance result and explicitly reports unavailable drift coverage.
+- With any valid manifest, the same report checks that each recorded
+  `extensions.*`, `artifacts.*` and `execution.platforms` value still has
+  existence-only evidence in the repository (a path or a declared dependency).
+  An unsupported fact fails the check, with or without recorded ownership.
 
 Passing adoption proves those bounded checks at the claimed level. It does not
 prove that every generated seed remains present, that application behavior matches

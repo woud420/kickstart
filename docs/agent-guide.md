@@ -51,9 +51,13 @@ themselves with `make check`; the success output names it.
 
 Scaffold drift: `kickstart drift REPO --json` inspects recorded non-seed ownership,
 reports scaffold/docs/CI/artifact classes and missing/changed/stale/unreadable
-findings. Exit 0 = recorded scope passes / 1 = findings or unavailable ownership /
-2 = usage error. `adopt --check` includes the same report, with recorded findings
-affecting its exit status. Contract: `docs/contracts/scaffold-drift.md`.
+findings. Its `facts` array checks each recorded `extensions.*`, `artifacts.*`
+and `execution.platforms` value for existence-only evidence (a path or a declared
+dependency) and marks it supported, unsupported or unchecked; an unsupported fact
+is a finding. Exit 0 = recorded scope passes / 1 = findings, unsupported facts or
+unavailable ownership / 2 = usage error. `adopt --check` includes the same report,
+with recorded findings and unsupported facts affecting its exit status. Contract:
+`docs/contracts/scaffold-drift.md`.
 
 Catalog export: `kickstart export backstage REPO` derives catalog-info.yaml
 from the manifest (derived fields fenced and refreshed; owner/lifecycle/type

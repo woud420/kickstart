@@ -8,5 +8,6 @@ This directory records durable project decisions for kickstart itself.
 - [Kickstart Token Savings Evidence](kickstart-token-savings-evidence.md): measured determinism and token savings for scaffold generation.
 - [Headroom Benchmark Learnings](headroom-benchmark-learnings.md): adopt/defer reasoning behind the scaffold-weight baselines and the tiered eval runner.
 - [Scaffold Metadata Architecture Review](scaffold-metadata-architecture-review.md): drift-as-reconciliation review of scaffold.json; schema 4.0 roadmap and migration ordering.
+- [Recorded Fact Evidence](recorded-fact-evidence.md): why the drift report reads seed paths for existence-only evidence of recorded manifest facts, and the four rules that bound it.
 
 Use this directory for decisions that should survive beyond a single implementation PR.
