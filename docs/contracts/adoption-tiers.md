@@ -1,7 +1,5 @@
 # Adoption Tiers
 
-Checked: 2026-07-15
-
 `kickstart adopt --check [--json]` reports a repository against the scaffold
 standard at two levels. A repo is judged at the highest level it claims: no
 manifest → judged at Level 1; manifest present → judged at Level 2.
@@ -13,7 +11,8 @@ level the standard evangelizes: `AGENTS.md`, `README.md`, a Makefile exposing
 the canonical `check` verb, `.agents/skills/`, the
 `docs/{architecture,contracts,operations,decisions}/` skeleton, and
 `.github/workflows/`. `.kickstart/scaffold.json` is deliberately not part of
-this level — a repo without it can be fully conformant (exit 0).
+this level — a repo without it can be fully conformant (exit 0). Directory
+checks do not validate category README content or workflow execution.
 
 The one manifest-aware Level 1 rule: GitHub runs workflows only from the
 repository root, so a project whose manifest records
@@ -39,8 +38,8 @@ and `adopt --apply` — never a precondition for conformance. A managed
 repo whose fenced content has drifted from the current standard, for example
 after upgrading kickstart, is brought back by `kickstart adopt REPO --apply`
 ([contract](managed-region-rerender.md)), which re-renders only the fences it
-already has. The write path that promotes Level 1 → Level 2 (insert fences,
-infer the manifest) is not part of it and remains future work.
+already has. No command promotes Level 1 → Level 2 (insert fences, infer the
+manifest).
 
 ## Recorded drift
 
@@ -83,10 +82,7 @@ do not require fences. An explicitly empty map claims no managed regions.
 Manifests without ownership records retain the full registered projection fence
 check, including the architecture README's fence. All Level 1 requirements still apply.
 
-Ownership records describe the actual adoption boundary; fresh generators
-continue to record their managed docs. A successful check covers that declared
-scope, without certifying the contents of user-owned prose.
-
-Kickstart's own manually adopted manifest records authored documentation as
-seeds and its manifest/Makefile as structural checks. See
-[the self-adoption decision](../decisions/kickstart-self-adoption.md).
+A passing check proves only these bounded checks for the declared scope at the
+claimed level. It does not certify the contents of user-owned prose, or prove
+that every generated seed remains present, that application behavior matches
+metadata, or that a CI job will execute.

@@ -65,12 +65,9 @@ contracts README's legacy `worker` label differ from the schema-4 `service` labe
 docs planning reports that as content drift inside the owned fence. It does not
 rewrite the README. User content outside ownership fences remains excluded.
 
-Recorded facts are fixed after generation or migration, except for the closed
-list `kickstart amend` may change in a valid 4.0 manifest: `extensions.database`,
-`extensions.cache`, `extensions.auth`, `execution.platforms`,
-`artifacts.kubernetes` and `provider.targets`. The amended manifest must pass
-this schema, and only the fenced regions rendered from the changed fact are
-re-rendered. See [manifest amendment](manifest-amendment.md).
+Recorded facts are fixed after generation or migration, except the closed list of
+[amendable facts](manifest-amendment.md#amendable-facts) that `kickstart amend`
+may change in a valid 4.0 manifest. The amended manifest must pass this schema.
 
 Regenerate the schema artifact with:
 

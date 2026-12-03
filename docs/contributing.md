@@ -4,10 +4,9 @@ kickstart should stay small, typed, and easy to inspect.
 
 ## Principles
 
-- Prefer explicit typed plans over long inline argument lists or dictionaries.
-- Keep generators as orchestration, not data dumps.
+The change rules and source map are in [`AGENTS.md`](../AGENTS.md). Also:
+
 - Keep defaults minimal. Optional systems should be opt-in.
-- Preserve generated output unless the change is intentionally behavioral.
 - Add tests before refactoring weakly covered paths.
 
 ## Workflow
@@ -47,15 +46,14 @@ make check
 ```
 
 Use `make package` to build the wheel/source distribution and `make binary` to build the local kickstart binary (a PyInstaller `--onedir` payload under `dist/kickstart/`).
-GitHub Actions tests Python 3.12, 3.13, and 3.14 on Linux and macOS, then release builds attach Python 3.14 binary archives (`kickstart-<platform>-py3.14.tar.gz`) for `linux-x64`, `linux-arm64`, and `macos-arm64`. Other platforms install from source or from the wheel attached to each GitHub Release (see [Install Binaries](operations/install-binaries.md)).
+kickstart supports Python `>=3.12,<3.15`; GitHub Actions tests Python 3.12, 3.13, and 3.14 on Linux and macOS. Release archives and other install paths: [Install Binaries](operations/install-binaries.md).
 
 ## Telemetry Changes
 
-The public policy and closed event schemas live in
-[`docs/contracts/telemetry.md`](contracts/telemetry.md). Telemetry is default-on
-for eligible configured release commands, with persistent and process-level
-opt-outs. Source-checkout development, CI, pytest, and evaluation runs remain
-suppressed; do not weaken those guards to make a test pass.
+The policy, suppressions and closed event schemas live in
+[`docs/contracts/telemetry.md`](contracts/telemetry.md). Source-checkout
+development, CI, pytest, and evaluation runs are suppressed; do not weaken
+those guards to make a test pass.
 
 When changing instrumentation, update the provider-neutral DTO, the exact
 property allowlist, privacy tests, public contract, and release smoke coverage
@@ -65,13 +63,7 @@ content.
 
 ## Releases
 
-Release tags must be stable semantic versions like `v0.4.1`. The tag must match `[project].version` in `pyproject.toml`, and `pyproject.toml` must agree with the runtime `src/__init__.py:__version__`.
-
-Run `make release-check TAG=v0.4.1` before pushing a release tag.
-
-Use a new patch/minor/major version for behavior or installable output changes. For docs, website copy, tests, or other same-version fixes, prepare and verify the source change first. When publishing is part of the task, retag the current release line after merge so CI updates the existing GitHub Release instead of creating a new version. On reused tags, GitHub Release assets are overwritten. Same-version retags only work while the current version is actually tagged — a merged-but-untagged version bump fails `release-check` on every retag until the pending version ships, so tag pending bumps first.
-
-See [Release Policy](release-policy.md) for the full contract.
+Follow the [Release Policy](release-policy.md).
 
 ## Where To Add Things
 
@@ -82,3 +74,6 @@ See [Release Policy](release-policy.md) for the full contract.
 - Generated Python service dependencies: `src/stack/python_dependencies.py`
 - New language setup files: `src/generator/language_setup.py`
 - New rendered files: `src/templates/`
+- System output: `src/generator/monorepo.py` and `src/templates/monorepo/` (historical paths for `system`)
+
+When adding a scaffold option, add generated-output tests for the affected project type before refactoring that path.

@@ -49,8 +49,10 @@ Purpose: kickstart generates deterministic starter repos for humans and coding a
 
 - Prefer typed dataclasses and explicit plans over untyped dictionaries.
 - Keep generators as orchestration; move repeated data into layouts, template plans, language setup plans, or stack defaults.
+- Generators read as: normalize input into a spec, select a stack profile, get directory and template plans, execute the plan, run narrow language/runtime setup.
 - Refactor only for human/agent clarity or to address a weakly tested path.
 - Do not change generated behavior accidentally. If behavior changes, update tests and say so.
+- Do not edit tests just to make a refactor pass.
 - Do not commit local reports, scratch files, or idea notes.
 
 ## Validation
@@ -69,6 +71,8 @@ cd website && bun run check
 ```
 
 For generator wiring changes, also run the evals in `docs/operations/evals.md` and report both command output and failure classes (see the `scaffold-evals` skill).
+
+Report the files changed, whether behavior changed, test command output, and the generated-output diff when relevant; for release or build changes, also the `make package` and `make binary` results when run locally.
 
 ## Releases
 

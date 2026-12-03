@@ -4,7 +4,7 @@ This directory is the canonical architecture entrypoint for the kickstart repo, 
 
 Current architecture references:
 
-- [Agent Guide](../agent-guide.md): generator map, scaffold boundaries, and extension points.
+- [Agent Guide](../agent-guide.md): scaffold options, boundaries, and rules for existing repositories.
 - [Scaffold Contract](../scaffold-contract.md): generated project metadata and documentation contract.
 - [Human Guide](../human-guide.md): user-facing scaffold options and expected output shape.
 

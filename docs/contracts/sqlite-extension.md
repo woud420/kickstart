@@ -1,16 +1,14 @@
 # SQLite service extension
 
-Date: 2026-10-17
-
-The first supported slice is Python/FastAPI container services:
+Python/FastAPI container services support SQLite:
 
 ```bash
 kickstart create service local-api --lang python --database sqlite
 ```
 
-Rust and TypeScript remain separate implementation slices. Python minimal
-services, Cloudflare Workers and other unsupported combinations fail before
-creating a project. SQLite here is a local file database, not Cloudflare D1.
+Rust, TypeScript, Python minimal services, Cloudflare Workers and other
+unsupported combinations fail before creating a project. SQLite here is a local
+file database, not Cloudflare D1.
 
 ## Dependency, configuration and files
 
@@ -61,12 +59,3 @@ The default data directory, SQLite files and local environment files are
 excluded from Git and Docker build contexts. Custom paths need equivalent
 application-owned exclusions. Containers need an explicitly selected persistent
 mount for durable state; no volume, replication or deployment is provisioned.
-
-## Rollout and validation
-
-Every additional language must implement its dependency and typed client,
-configuration, file lifecycle, migration seed, generated docs and real database
-tests before its capability row is enabled. Unsupported combinations continue
-to fail explicitly. A supported slice must pass its generated `make check`,
-taste/capability checks, repository checks and required scaffold evals. The
-Python slice is checked alone and with its supported Redis/JWT extensions.

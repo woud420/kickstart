@@ -40,7 +40,7 @@ Support is intentionally narrow:
 - Rust container services support Redis and JWT.
 - TypeScript container services support Postgres and JWT.
 
-Other language/runtime/framework combinations fail loudly until their templates are implemented.
+Other language/runtime/framework combinations fail loudly.
 
 Sample code:
 
@@ -67,68 +67,22 @@ the dev group. The service Dockerfile installs only the main group, so test and
 lint tools never ship in the image. Each project supports the Python minors in
 its CI matrix, and the Docker image uses the newest of them.
 
-## Adopting Existing Repos
+## Existing Repos
 
-`kickstart adopt REPO --check` reports an existing repo against the standard
-at two levels: Level 1 conformant is the vendor-neutral artifact set
-(`AGENTS.md`, `README.md`, a Makefile with a `check` target, `.agents/skills/`,
-the `docs/` areas, CI workflows) with no manifest required; a
-`.kickstart/scaffold.json` claims Level 2 managed, which additionally needs
-the manifest to be valid and the managed docs fence-wrapped. It never writes;
-`--json` emits a machine-readable report. Exit codes: 0 claimed level
-satisfied, 1 gaps found, 2 usage error. See [Adoption Tiers](contracts/adoption-tiers.md).
+Each command's contract defines its exit codes and output.
+
+| Command | Use it to | Contract |
+| --- | --- | --- |
+| `kickstart plan REPO` | Show how each fenced managed doc differs from what the current standard renders from the manifest. Read-only. | [Plan Command Drift Scope](contracts/plan-drift-scope.md) |
+| `kickstart drift REPO` | Check recorded managed docs, Makefile targets and CI job identities, and that each recorded manifest fact still has evidence in the repository. Read-only. | [Scaffold Drift](contracts/scaffold-drift.md) |
+| `kickstart adopt REPO` | `--check` reports the repo against the standard: Level 1 conformant without a manifest, Level 2 managed with one. Without `--check` it previews the fenced regions that differ from the current standard; `--apply` writes them. | [Adoption Tiers](contracts/adoption-tiers.md), [Managed Region Re-render](contracts/managed-region-rerender.md) |
+| `kickstart amend REPO` | Correct one recorded fact (`--set FACT=VALUE` or `--unset FACT`), such as an extension the project replaced, and re-render the regions rendered from it; `--apply` writes. | [Manifest Amendment](contracts/manifest-amendment.md) |
+| `kickstart ownership PATH...` | Say per file whether kickstart manages it and whether it is in sync; `--staged` reads the git index for a [pre-commit hook](operations/pre-commit-hook.md). `plan --ownership` answers per repo. | [Scaffold Ownership](contracts/scaffold-ownership.md) |
+| `kickstart migrate REPO` | Plan the move of a schema 3.x manifest to 4.0; `--apply` writes it. | [Manifest Migration](contracts/manifest-migration.md) |
+| `kickstart export` | `backstage` derives `catalog-info.yaml` from the manifest; `external-io` checks and prints a declared external I/O map, with no manifest needed. | [Backstage Export](contracts/backstage-export.md), [External I/O Export](contracts/external-io-export.md) |
 
 To move a repository to a newer kickstart, run `kickstart plan REPO` to see
 what the new standard changes, then `kickstart adopt REPO --apply` to apply it.
-Bare `kickstart adopt REPO` is the dry run: it prints each managed region that
-differs from the current standard, with its diff, and writes nothing.
-`--apply` replaces those fenced regions whole; it needs a valid manifest,
-respects recorded ownership (seeds are never written), and never creates a
-file, inserts a fence or writes outside a fence, except to move an
-architecture README's old fenced Layout list below the fence. A managed doc it
-cannot re-render (missing, unfenced, malformed or unreadable) is left alone
-and reported. Exit codes: 0 nothing left, 1 such a doc remains, 2 usage error,
-missing or invalid manifest, or failed write. See
-[Managed Region Re-render](contracts/managed-region-rerender.md).
-
-`kickstart drift REPO [--json]` checks recorded managed docs, Makefile target
-presence and standard CI job identities. It reports missing, changed or stale
-artifacts without changing files. Generated-once seeds and user prose outside
-fences are excluded from those comparisons. It also checks that the facts the
-manifest records still have evidence in the repository: a manifest that says
-`extensions.auth: jwt` needs a JWT dependency or `src/handler/auth.*`, and one
-that says `artifacts.iac: terraform` needs `infra/terraform/`. Evidence is
-existence only, never file contents; a value with no rule is reported as
-unchecked, not as a finding. Exit 1 also signals unavailable ownership coverage; older
-repos are not assigned ownership retroactively. `adopt --check` includes this
-report and fails on recorded drift or an unsupported fact. See [Scaffold Drift](contracts/scaffold-drift.md).
-
-`kickstart plan REPO` is the matching read-only drift check for managed docs:
-it re-renders them from the manifest and reports per-artifact status, with
-diffs shown only inside kickstart's owned fences — your content outside a
-fence is never compared or touched. `kickstart export backstage REPO` derives
-a `catalog-info.yaml` the same way (derived fields fenced and refreshed;
-owner and lifecycle are yours after the first emit).
-
-`kickstart export external-io REPO --input declaration.json` exports a declared
-external I/O map after checking its cited files and line ranges; add
-`--format markdown` for a readable copy. It needs no manifest. See
-[External I/O Export](contracts/external-io-export.md).
-
-`kickstart migrate REPO` prints a read-only plan to move a schema 3.x manifest
-to 4.0, which fresh generation emits; `--apply` writes it. See
-[Manifest Migration](contracts/manifest-migration.md).
-`kickstart plan REPO --ownership` shows the recorded ownership envelope; see
-[Scaffold Ownership](contracts/scaffold-ownership.md).
-`kickstart amend REPO --unset extensions.auth` (or `--set FACT=VALUE`) plans a correction to one recorded fact, such as an extension the project replaced or a system that now runs through Compose only, and shows the manifest diff and the managed regions it re-renders; `--apply` writes them. See [Manifest Amendment](contracts/manifest-amendment.md).
-
-`kickstart ownership PATH... [--json] [--staged]` answers per file instead of
-per repo: each path resolves to its nearest `.kickstart/scaffold.json`, across a
-system's child projects, and reports whether kickstart manages it and whether its
-managed region still matches the render. `--staged` reads the git index, which
-is what a commit hook needs. Exit codes: 0 nothing drifted, 1 a managed path
-drifted, 2 usage error. The [pre-commit hook recipe](operations/pre-commit-hook.md)
-lets in-sync managed files through and blocks edits inside a fence.
 
 ## Library And CLI Options
 
@@ -232,7 +186,7 @@ Artifact model:
 - Kubernetes is the platform for container workloads.
 - Kustomize and Helm are Kubernetes artifact styles.
 - Wrangler is the Cloudflare Worker artifact path.
-- Cloudflare Containers are not implemented yet. Treat them as a future Cloudflare runtime, not as the current Cloudflare Worker scaffold.
+- Cloudflare Containers are not implemented. They are a future Cloudflare runtime, not the Cloudflare Worker scaffold.
 
 Knowledge adapter:
 
@@ -241,21 +195,4 @@ Knowledge adapter:
 - `backstage`: adds Backstage catalog/template files
 - `both`: adds both knowledge-system integrations
 
-Generated project docs are not optional. Every project gets `AGENTS.md`, `docs/architecture/`, `docs/contracts/`, `docs/operations/`, `docs/decisions/`, and `.kickstart/scaffold.json`. The docs and `AGENTS.md` are the repository's orientation interface; `.kickstart/scaffold.json` is kickstart's machine-readable scaffold state for tooling.
-
-## Building On Top
-
-Prefer extending the typed plan layers before adding generator branches:
-
-- Directory plans live in `src/generator/layouts.py`.
-- Template plans live in `src/generator/template_plans.py`.
-- Service language setup plans live in `src/generator/language_setup.py`.
-- The generated scaffold contract lives in `src/generator/scaffold_contract.py`.
-- Stack choices live in `src/stack/`.
-- System generation currently lives in `src/generator/monorepo.py` and `src/templates/monorepo/` for historical compatibility.
-
-When adding a new scaffold option, add generated-output tests for the affected project type before refactoring that path.
-
-## Project Tooling
-
-kickstart supports Python `>=3.12,<3.15`. Use `make check` before committing. Use `make package` for wheel/source builds and `make binary` to build the local kickstart binary (a PyInstaller `--onedir` payload under `dist/kickstart/`).
+`--knowledge` does not control the generated docs, which every project gets; see the [Scaffold Contract](scaffold-contract.md).

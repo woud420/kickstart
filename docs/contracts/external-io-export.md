@@ -1,33 +1,41 @@
 # External I/O exporter contract
 
-`ExternalIOContract` and pure JSON/Markdown renderers define the shared
-representation for the optional exporter planned under ENG-13. The explicit
-`kickstart export external-io` command now accepts declared observations and
-checks their source locations. Automatic extraction, scaffold activation and
-adoption insertion remain subsequent phases. Default generated output is
-unchanged.
+`kickstart export external-io` reads a declared external I/O map, checks its
+source citations against a repository, and prints it as JSON or Markdown. No
+scaffold manifest is required: PATH may be an existing repository or another
+source directory.
 
-External I/O observations belong to derived exporter artifacts. They do not
-become scaffold regeneration inputs or new `.kickstart/scaffold.json` fields.
-The intended consumer outputs are a section in `docs/contracts/README.md` and
-`docs/contracts/surface.json`. These functions return strings; they do not write
-or replace either file, inspect a repository, or collect runtime values.
+```bash
+kickstart export external-io path/to/repo --input declaration.json
+kickstart export external-io path/to/repo --input declaration.json --format markdown
+```
+
+JSON is the default; `--format` accepts `json` or `markdown`. The input file path
+is relative to the caller's working directory, while citation paths are relative
+to PATH. Both outputs go to stdout with one trailing newline. Success exits 0;
+invalid input, source locations or CLI arguments exit 2. Diagnostics go to stderr.
+
+The command writes nothing: repository content, owned fences, manifests and input
+declarations are left unchanged. Observations do not become scaffold regeneration
+inputs or `.kickstart/scaffold.json` fields. Automatic source discovery,
+create/adopt activation and insertion into `docs/contracts/README.md` or
+`docs/contracts/surface.json` are not implemented.
 
 ## Version 1 data
 
-The root contains `schema_version: 1`, `project`, `coverage: "partial"`, an
-ordered `surfaces` array and an explicit `unknowns` array. Coverage stays partial
-even when the caller has no unknown entries; an empty unknowns list does not
-claim exhaustive discovery. An empty observations list requires at least one
-unknown with a reason.
+The declaration and the JSON output share one shape. The root contains
+`schema_version: 1`, `project`, `coverage: "partial"`, an ordered `surfaces`
+array and an explicit `unknowns` array. Coverage stays partial even when there
+are no unknown entries; an empty unknowns list does not claim exhaustive
+discovery. An empty observations list requires at least one unknown with a reason.
 
-Each observation has a typed `surface` and a nonempty tuple of `SourceEvidence`.
-The surface discriminator and data are:
+Each observation has a typed `surface` and a nonempty list of `evidence`
+citations. The surface discriminator and data are:
 
 | Kind | Fields |
 |---|---|
 | `http` | `method`, `path` (starting with `/`) |
-| `cli` | `command` (nonempty argv tuple), optional `option` (starting with `-`) |
+| `cli` | `command` (nonempty argv array), optional `option` (starting with `-`) |
 | `file` | `path`, `access` (`read`, `write`, `read-write`) |
 | `config` | `name`, `source` (`env` or `config`), `required` (`true`, `false`, or `null` for unknown) |
 | `network` | `protocol`, `endpoint`, `direction` (`inbound` or `outbound`) |
@@ -42,43 +50,32 @@ no absolute paths, parent traversal, drive/colon syntax, backslashes, trailing
 slash or redundant components. Line numbers are positive integers (not booleans);
 an optional end line is at or after the start.
 
-`SurfaceUnknown` records a category (`http`, `cli`, `file`, `config`, `network`,
-or `all`) and a nonempty reason. A producer without evidence should emit an
-unknown instead of fabricating an observation. The typed model validates path
-and range shape. The explicit exporter additionally checks that cited files and
-line ranges exist inside the selected repository. Whether source content proves
-a claimed surface belongs to a later evidence mapper. This model does not infer
-protocol semantics, authentication, completeness, or source facts.
+An unknown records a category (`http`, `cli`, `file`, `config`, `network`, or
+`all`) and a nonempty reason. A producer without evidence should declare an
+unknown instead of fabricating an observation.
 
-All records are frozen dataclasses with tuple collections. JSON preserves
-observation and citation order, uses stable keys, UTF-8 text and one trailing
-newline. Markdown uses the same observations, always includes unknowns and keeps
-supplied text inside literal code spans, including embedded backticks.
+The reader rejects duplicate keys, unknown/missing fields, unsupported versions,
+non-JSON numbers and invalid model values. All root fields are required. The
+optional `end_line`, CLI `option` and config `required` fields may be absent or
+null. No configuration value field is accepted or expanded. For example, an
+observation without citations, a citation such as `../outside.py` that escapes
+the repository, and a declaration with neither observations nor unknowns are
+all rejected.
 
-## Example
+## Source checks
 
-```python
-from src.generator.external_io_contract import (
-    ExternalIOContract, HttpSurface, SourceEvidence,
-    SurfaceObservation, SurfaceUnknown,
-)
-from src.generator.external_io_render import (
-    render_external_io_json, render_external_io_markdown,
-)
+Cited sources must be UTF-8 files with existing one-based line ranges. Symlinks
+within the selected root are allowed; a citation resolving outside it is rejected.
+This checks locations and ranges, not whether the supplied claim follows from
+the source. It does not infer protocol semantics, authentication, completeness,
+or source facts.
 
-contract = ExternalIOContract(
-    project="sample",
-    surfaces=(SurfaceObservation(
-        HttpSurface("GET", "/health"),
-        (SourceEvidence("src/app.py", 4, 7),),
-    ),),
-    unknowns=(SurfaceUnknown(
-        "http", "Authentication and error responses have not been inspected",
-    ),),
-)
-json_text = render_external_io_json(contract)
-markdown_text = render_external_io_markdown(contract)
-```
+## Output
+
+JSON preserves observation and citation order, uses stable keys, UTF-8 text and
+one trailing newline. Markdown uses the same observations, always includes
+unknowns and keeps supplied text inside literal code spans, including embedded
+backticks.
 
 JSON:
 
@@ -112,7 +109,7 @@ JSON:
 }
 ```
 
-Markdown section:
+Markdown:
 
 ```markdown
 ## External I/O
@@ -128,44 +125,3 @@ Schema: 1. Coverage: partial.
 
 - http: ` Authentication and error responses have not been inspected `.
 ```
-
-`SurfaceObservation(HttpSurface("GET", "/health"), ())` is rejected because it
-has no citation. `SourceEvidence("../outside.py", 1)` is rejected because the
-citation escapes the repository. `ExternalIOContract("sample", (), ())` is
-rejected because absence of observations needs an explicit unknown reason.
-Malformed declarations raise `ExternalIOContractError`.
-
-## Read-only CLI export
-
-Supply a version-1 declaration in the JSON shape above. No scaffold manifest is
-required: PATH may be an existing repository or another source directory.
-
-```bash
-kickstart export external-io path/to/repo --input declaration.json
-kickstart export external-io path/to/repo --input declaration.json --format markdown
-```
-
-JSON is the default; `--format` accepts `json` or `markdown`. The input file path
-is relative to the caller's working directory, while citation paths are relative
-to PATH. Both outputs go to stdout with one trailing newline. Success exits 0;
-invalid input, source locations or CLI arguments exit 2. Diagnostics go to stderr.
-
-The reader rejects duplicate keys, unknown/missing fields, unsupported versions,
-non-JSON numbers and invalid model values. All root fields are required. The
-optional `end_line`, CLI `option` and config `required` fields may be absent or
-null. Observations require citations; declarations without observations require
-explicit unknowns. No configuration value field is accepted or expanded.
-
-Cited sources must be UTF-8 files with existing one-based line ranges. Symlinks
-within the selected root are allowed; a citation resolving outside it is rejected.
-This checks locations and ranges, not whether the supplied claim follows from
-the source. Coverage remains partial. Repository content, owned fences, manifests
-and input declarations are not written.
-
-## Integration boundary
-
-The explicit command consumes declared evidence and renders one representation.
-Automatic source discovery, optional create/adopt activation and safe insertion
-into owned `docs/contracts/README.md` and `surface.json` remain follow-ups. Deep
-analysis may be delegated later. No evidence, runtime API semantics or exporter
-state is added to scaffold.json.

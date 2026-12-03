@@ -64,18 +64,16 @@ the report does not reconstruct an original generated base. The architecture
 README's layout list lies outside its fence and is project-owned, so it is never
 compared ([decision](../decisions/architecture-map-ownership.md)).
 
-The default `kickstart plan` remains the existing managed-doc standard check.
-`adopt --check` remains the conformance interface and includes the shared drift
-report when metadata is valid. That report's recorded-fact check is the one
-consumer that looks at seeds: it asks only whether a path exists or a dependency
-is declared, never compares seed contents, and does not use this index
-([decision](../decisions/recorded-fact-evidence.md)). This ownership mode supplies a bounded metadata
-consumer for the prerequisite tracked by ENG-630; the standalone
-[drift command](scaffold-drift.md) adds normalized finding classes and CI job-identity
-checks. Existing [fence boundaries](../decisions/docs-ownership-fences.md)
-and [docs-plan scope](plan-drift-scope.md) remain in force. Broader reconciliation,
-repair, three-way merge and the older proposal's go/no-go decisions remain outside
-this change; this contract does not mark that proposal accepted.
+The default `kickstart plan` is the managed-doc standard check
+([scope](plan-drift-scope.md)). `adopt --check` is the conformance interface and
+includes the shared drift report when metadata is valid. That report's
+recorded-fact check is the one consumer that looks at seeds: it asks only whether
+a path exists or a dependency is declared, never compares seed contents, and does
+not use this index ([decision](../decisions/recorded-fact-evidence.md)). The
+[drift command](scaffold-drift.md) adds normalized finding classes and CI
+job-identity checks. This mode keeps the
+[fence boundaries](../decisions/docs-ownership-fences.md) and does not reconcile,
+repair or three-way merge.
 
 Exit codes: 0 when the recorded scope passes, 1 for findings or unrecorded ownership,
 2 for an unusable target or invalid manifest.

@@ -201,7 +201,7 @@ export const documentationPages: readonly DocPage[] = [
     title: "Work with a coding agent",
     group: "Guides",
     summary: "Give your agent a project contract before asking it to add behavior.",
-    sources: ["docs/agent-guide.md", "docs/agent-contributing.md", "AGENTS.md"],
+    sources: ["docs/agent-guide.md", "AGENTS.md"],
     sections: [
       { id: "start-with-intent", title: "Start with a concrete intent", blocks: [
         p("Choose a supported project type, language, runtime, and destination before generating. Pass an explicit --root so the output stays separate from unrelated work. Add --gh only when you want kickstart to create a GitHub repository."),
