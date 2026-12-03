@@ -40,7 +40,7 @@ def test_flags_parenthesized_multiline_import() -> None:
 
 
 def test_allows_handling_api_imports() -> None:
-    source = BANNED_IMPORT + "ErrorCollector, safe_file_write\nfrom src.utils.errors import TemplateError\n"
+    source = BANNED_IMPORT + "ErrorCollector, batch_operation_wrapper\nfrom src.utils.errors import TemplateError\n"
     assert find_issues(source, FAKE_PATH) == ()
 
 
