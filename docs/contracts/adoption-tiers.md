@@ -35,9 +35,12 @@ Level 1 plus kickstart state that makes the repo verifiable and reconcilable:
   content drift does not change the achieved conformance level).
 
 The manifest is adoption payoff — it enables `kickstart plan` today and the
-roadmapped drift/reconcile — never a precondition for conformance. The write
-path that promotes Level 1 → Level 2 (insert fences, infer the manifest)
-belongs to `kickstart adopt`'s future apply mode.
+roadmapped drift/reconcile — never a precondition for conformance. A managed
+repo whose fenced content has drifted from the current standard, for example
+after upgrading kickstart, is brought back by `kickstart adopt REPO --apply`
+([contract](managed-region-rerender.md)), which re-renders only the fences it
+already has. The write path that promotes Level 1 → Level 2 (insert fences,
+infer the manifest) is not part of it and remains future work.
 
 ## Recorded drift
 
@@ -68,8 +71,10 @@ readiness, consume `kickstart plan --json` — adoption deliberately summarizes
 it.
 
 Pre-fence scaffolds without recorded ownership report `not fence-managed`
-gaps by design: re-render the managed
-docs with a current kickstart or wait for the adopt write path.
+gaps by design: re-render the managed docs with a current kickstart or wait
+for the rest of the adopt write path. `adopt --apply` reports these docs
+`unfenced` and never inserts a fence. Recorded `content-drift` on a fenced
+managed doc is fixed by `adopt --apply`; the drift detail says so.
 
 ## Recorded ownership scope
 

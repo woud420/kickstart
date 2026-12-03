@@ -108,7 +108,11 @@ def inspect_ownership(root: Path, reader: ContentReader = WORKING_TREE) -> Owner
             )
         elif record.classification == "managed-region":
             doc = docs[record.path]
-            entries.append(OwnershipEntry(record.path, record.classification, check, doc.status, doc.detail, doc.diff))
+            # A recorded managed region is always in `adopt --apply`'s scope, so name it as the fix.
+            detail = doc.detail
+            if doc.status == "content-drift":
+                detail += "; `kickstart adopt --apply` re-renders it"
+            entries.append(OwnershipEntry(record.path, record.classification, check, doc.status, detail, doc.diff))
         else:
             entries.append(_structural_entry(path, record.path, check, reader))
     seeds = tuple(record.path for record in contract.ownership if record.classification == "seed")

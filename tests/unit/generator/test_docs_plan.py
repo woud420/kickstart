@@ -169,7 +169,7 @@ def test_project_owned_layout_below_the_fence_is_never_compared(tmp_path: Path) 
 
 
 def test_pre_change_layout_inside_the_fence_is_content_drift_until_moved_out(tmp_path: Path) -> None:
-    """The documented one-time step for READMEs generated before the layout list left the fence."""
+    """A README generated before the layout list left the fence drifts until the list sits below it."""
     contract = _service_contract()
     _write_repo(tmp_path, contract)
     body = architecture_readme_projection(contract, "planned").body

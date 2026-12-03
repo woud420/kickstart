@@ -40,6 +40,7 @@ Ownership is optional for older schema-4 manifests. Migration from 3.x leaves it
 unrecorded. Current user files, even when fenced, do not establish historical
 ownership, generated bases or original-file hashes. No such hashes are persisted.
 [`kickstart amend`](manifest-amendment.md) leaves this map unchanged and re-renders only recorded managed regions that depend on the fact it changes; seeds are never written.
+[`kickstart adopt --apply`](managed-region-rerender.md) also leaves it unchanged and re-renders only recorded managed regions; seeds and unrecorded files are never written.
 
 ## Read-only consumer
 

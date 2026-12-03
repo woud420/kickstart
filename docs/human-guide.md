@@ -76,8 +76,20 @@ the `docs/` areas, CI workflows) with no manifest required; a
 `.kickstart/scaffold.json` claims Level 2 managed, which additionally needs
 the manifest to be valid and the managed docs fence-wrapped. It never writes;
 `--json` emits a machine-readable report. Exit codes: 0 claimed level
-satisfied, 1 gaps found, 2 usage error. Applying the standard automatically
-is planned. See [Adoption Tiers](contracts/adoption-tiers.md).
+satisfied, 1 gaps found, 2 usage error. See [Adoption Tiers](contracts/adoption-tiers.md).
+
+To move a repository to a newer kickstart, run `kickstart plan REPO` to see
+what the new standard changes, then `kickstart adopt REPO --apply` to apply it.
+Bare `kickstart adopt REPO` is the dry run: it prints each managed region that
+differs from the current standard, with its diff, and writes nothing.
+`--apply` replaces those fenced regions whole; it needs a valid manifest,
+respects recorded ownership (seeds are never written), and never creates a
+file, inserts a fence or writes outside a fence, except to move an
+architecture README's old fenced Layout list below the fence. A managed doc it
+cannot re-render (missing, unfenced, malformed or unreadable) is left alone
+and reported. Exit codes: 0 nothing left, 1 such a doc remains, 2 usage error,
+missing or invalid manifest, or failed write. See
+[Managed Region Re-render](contracts/managed-region-rerender.md).
 
 `kickstart drift REPO [--json]` checks recorded managed docs, Makefile target
 presence and standard CI job identities. It reports missing, changed or stale
