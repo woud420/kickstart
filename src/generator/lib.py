@@ -10,7 +10,7 @@ from src.generator.specs import CliSpec, LibrarySpec
 from src.generator.system_membership import place_project
 from src.generator.template_plan import TemplatePlan
 from src.generator.template_plans import cli_template_plan, library_template_plan
-from src.stack.profile import stack_registry
+from src.stack.registry import stack_registry
 from src.stack.templates import rust_toolchain_template
 from src.stack.types import TemplateConfig
 from src.utils.errors import LanguageNotSupportedError

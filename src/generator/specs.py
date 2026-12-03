@@ -2,7 +2,7 @@
 
 from dataclasses import dataclass
 
-from src.stack.profile import stack_registry
+from src.stack.registry import stack_registry
 from src.utils.types import GeneratorConfig
 
 

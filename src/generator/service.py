@@ -16,7 +16,7 @@ from src.generator.template_plans import python_service_core_template_plan
 from src.utils.logger import success
 from src.utils.github import create_repo
 from src.utils.extension_manager import ExtensionManager
-from src.stack.profile import stack_registry
+from src.stack.registry import stack_registry
 from src.stack.python_dependencies import PythonDependencyPlan, python_service_dependency_plan
 from src.stack.types import TemplateConfig
 from src.generator.layouts import python_package_directories, service_directories, worker_directories

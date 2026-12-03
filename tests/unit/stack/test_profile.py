@@ -1,6 +1,6 @@
 import pytest
 
-from src.stack.profile import stack_registry
+from src.stack.registry import stack_registry
 from src.stack.types import TemplateConfig
 from src.utils.errors import LanguageNotSupportedError
 

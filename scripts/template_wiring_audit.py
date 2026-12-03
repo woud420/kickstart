@@ -18,7 +18,7 @@ from src.generator.template_plans import (
     library_template_plan,
     python_service_core_template_plan,
 )
-from src.stack.profile import stack_registry
+from src.stack.registry import stack_registry
 from src.utils.extension_manager import ExtensionManager
 
 

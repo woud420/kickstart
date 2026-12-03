@@ -1,6 +1,7 @@
 from src.generator.base import BaseGenerator
 from src.utils.github import create_repo
-from src.stack.profile import stack_registry, SystemSelection
+from src.stack.registry import stack_registry
+from src.stack.types import SystemSelection
 from src.generator.layouts import system_directories
 from src.generator.scaffold_contract import SYSTEM_CHILD_MANIFEST_GLOBS, ScaffoldArtifacts, ScaffoldContract
 from src.generator.specs import SystemSpec
