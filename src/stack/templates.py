@@ -1,6 +1,5 @@
 """Stack template mapping helpers."""
 
-from src.stack.agent_workflows import agent_workflow_template_configs
 from src.stack.types import KnowledgeProfile, RuntimeProfile, TemplateConfig, WorkspaceToolingProfile
 
 
@@ -44,7 +43,7 @@ def system_templates(
     templates = [
         TemplateConfig("infra/docker/docker-compose.yml", "docker-compose.yml"),
         TemplateConfig("docs/decisions/0001-stack-profile.md", "adr_stack_profile.md"),
-        *agent_workflow_template_configs(),
+        TemplateConfig("docs/agents/recommended-agents.md", "agents_recommended.md"),
         TemplateConfig("docs/architecture/context.md", "architecture_context.md"),
         TemplateConfig("docs/data/README.md", "data_readme.md"),
         TemplateConfig("docs/knowledge/README.md", "knowledge_readme.md"),
