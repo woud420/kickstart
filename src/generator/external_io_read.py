@@ -18,7 +18,7 @@ from src.generator.external_io_contract import (
     SurfaceObservation,
     SurfaceUnknown,
 )
-from src.generator.manifest_types import JsonValue
+from src.utils.types import JsonValue
 
 type JsonFields = dict[str, JsonValue]
 

@@ -31,12 +31,13 @@ from src.generator.guarded_write import (
     replace_snapshot,
     snapshot_file,
 )
-from src.generator.manifest_types import JsonValue, ParsedManifest
+from src.generator.manifest_types import ParsedManifest
 from src.generator.markers import find_fenced_region, replace_fenced_region
 from src.generator.projections import DocsProjection, ProjectionProfile, managed_docs_projections
 from src.generator.scaffold_contract import MANIFEST_PATH, ScaffoldContract, manifest_project_name
 from src.generator.service_capabilities import ServiceExtensionSupport, normalize_framework, service_extension_support
 from src.utils.errors import GuardedWriteError, ManifestAmendError, ManifestShapeError, MarkerError
+from src.utils.types import JsonValue
 
 FactValue = str | tuple[str, ...] | None
 RegionStatus = Literal["rerender", "current", "not-managed", "missing", "unfenced", "malformed-markers", "unreadable"]

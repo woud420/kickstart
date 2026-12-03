@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import cast
 from uuid import UUID, uuid4
 
-from src.generator.manifest_types import JsonValue
+from src.utils.types import JsonValue
 from src.model.dto.telemetry import (
     TELEMETRY_STATE_SCHEMA_VERSION,
     TelemetryConsent,

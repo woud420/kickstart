@@ -1,4 +1,4 @@
-"""Shared type aliases for generator configuration and template rendering."""
+"""Shared type aliases for generator configuration, template rendering and parsed JSON."""
 
 from typing import Mapping
 
@@ -10,3 +10,5 @@ RenderVars = Mapping[str, RenderValue]
 
 TemplateValue = str | bool | list[str]
 TemplateVars = Mapping[str, TemplateValue]
+
+JsonValue = str | int | float | bool | None | list["JsonValue"] | dict[str, "JsonValue"]
