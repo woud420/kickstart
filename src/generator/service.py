@@ -255,8 +255,6 @@ class ServiceGenerator(BaseGenerator):
 
     def _create_cloudflare_worker_project(self) -> None:
         """Create a Cloudflare Worker service project."""
-        stack_registry.service_selection(self.lang, self.runtime, helm=self.helm)
-
         worker_template_dir = self.template_dir / "cloudflare-workers" / self.lang
         if not worker_template_dir.exists():
             raise LanguageNotSupportedError(f"No Cloudflare Worker templates found for language: {self.lang}")

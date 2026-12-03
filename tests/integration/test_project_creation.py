@@ -16,7 +16,7 @@ from unittest.mock import patch
 from src.api import create_service, create_frontend, create_lib, create_cli, create_system
 from src.generator.service import ServiceGenerator
 from src.generator.frontend import FrontendGenerator
-from src.generator.lib import LibGenerator
+from src.generator.lib import LibraryGenerator
 from src.generator.manifest_types import ParsedManifest
 from src.generator.system import SystemGenerator
 from src.utils.errors import ProjectCreationError, LanguageNotSupportedError
@@ -368,7 +368,7 @@ class TestProjectStructure:
         ("generator_class", "name", "options", "directories"),
         [
             (FrontendGenerator, "test-react-app", {}, ("src", "public", "tests")),
-            (LibGenerator, "test-python-lib", {"lang": "python"}, ("src", "tests")),
+            (LibraryGenerator, "test-python-lib", {"lang": "python"}, ("src", "tests")),
             (
                 SystemGenerator,
                 "test-system",

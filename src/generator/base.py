@@ -279,10 +279,6 @@ class BaseGenerator:
         """Log a success message."""
         success(message)
 
-    def get_common_vars(self) -> dict[str, str]:
-        """Get common template variables."""
-        return {"service_name": self.name}
-
     def init_basic_structure(self, dirs: Sequence[str]) -> bool:
         """Create the base directory structure for a new project.
         

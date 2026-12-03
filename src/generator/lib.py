@@ -254,9 +254,6 @@ class CLIGenerator(LibraryGenerator):
         return True
 
 
-LibGenerator = LibraryGenerator
-
-
 def _supported_package_languages(package_kind: PackageKind) -> tuple[str, ...]:
     """Return language ids with complete package setup for the package kind."""
     return tuple(
