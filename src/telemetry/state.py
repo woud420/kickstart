@@ -8,9 +8,10 @@ import time
 from collections.abc import Callable, Iterator, Mapping
 from contextlib import contextmanager
 from pathlib import Path
-from typing import TypeAlias, cast
+from typing import cast
 from uuid import UUID, uuid4
 
+from src.generator.manifest_types import JsonValue
 from src.model.dto.telemetry import (
     TELEMETRY_STATE_SCHEMA_VERSION,
     TelemetryConsent,
@@ -21,8 +22,6 @@ from src.model.dto.telemetry import (
 from src.utils.errors import TelemetryStateError
 
 
-JsonScalar: TypeAlias = str | int | float | bool | None
-JsonValue: TypeAlias = JsonScalar | list["JsonValue"] | dict[str, "JsonValue"]
 _LOCK_TIMEOUT_SECONDS = 1.0
 _STALE_LOCK_SECONDS = 30.0
 

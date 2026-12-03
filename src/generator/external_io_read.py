@@ -18,8 +18,8 @@ from src.generator.external_io_contract import (
     SurfaceObservation,
     SurfaceUnknown,
 )
+from src.generator.manifest_types import JsonValue
 
-type JsonValue = str | int | float | bool | None | list[JsonValue] | dict[str, JsonValue]
 type JsonFields = dict[str, JsonValue]
 
 
