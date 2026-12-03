@@ -537,14 +537,6 @@ def test_typescript_alias_normalizes_to_template_directory():
     assert generator.lang_template_dir == generator.template_dir / "typescript"
 
 
-def test_typescript_service_template_configs_include_bun_config():
-    generator = ServiceGenerator("test-service", "typescript", False, {})
-
-    configs = generator.template_registry.get_template_configs_for_service("typescript")
-
-    assert {"target": "bunfig.toml", "template": "typescript/bunfig.toml.tpl"} in configs
-
-
 def test_cloudflare_worker_runtime_alias_normalizes():
     generator = ServiceGenerator("test-service", "ts", False, {}, runtime="cf-worker")
 

@@ -21,7 +21,6 @@ from src.stack.toolchain_versions import toolchain_vars
 from src.stack.types import TemplateConfig
 from src.utils.fs import get_template_engine, write_file
 from src.utils.logger import success, warn
-from src.utils.template_registry import get_template_registry, TemplateRegistry
 from src.utils.types import GeneratorConfig, TemplateValue, TemplateVars
 from src.utils.error_handling import (
     batch_operation_wrapper, handle_file_operations,
@@ -60,15 +59,13 @@ class BaseGenerator:
         config: Configuration dictionary with user preferences
         project: Path to the project directory
         template_dir: Path to the template directory
-        template_registry: Registry for managing templates
     """
-    
+
     name: str
     config: GeneratorConfig
     project: Path
     template_dir: Path
-    template_registry: TemplateRegistry
-    
+
     def __init__(self, name: str, config: GeneratorConfig, root: str | None = None) -> None:
         """Initialize the base generator.
         
@@ -82,7 +79,6 @@ class BaseGenerator:
         self.project = Path(root) / name if root else Path(name)
         self.template_dir = Path(__file__).parent.parent / "templates"
         self._templates_root = self.template_dir
-        self.template_registry = get_template_registry(self.template_dir)
         self._generated_paths: set[str] = set()
         self._failed_writes: list[str] = []
 
