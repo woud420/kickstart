@@ -1,16 +1,16 @@
 from pathlib import Path
 import logging
-from jinja2 import Environment, FileSystemLoader, DictLoader, Template
+from jinja2 import Environment, FileSystemLoader, DictLoader
 from jinja2.exceptions import TemplateError as Jinja2TemplateError, TemplateNotFound
 from src.utils.errors import TemplateError
 from src.utils.logger import warn
-from src.utils.types import MutableRenderVars, RenderValue, RenderVars
+from src.utils.types import RenderValue, RenderVars
 
 logger = logging.getLogger(__name__)
 
 
 class TemplateEngine:
-    """High-performance Jinja2 template engine with caching and error handling."""
+    """Jinja2 environment with a ``classname`` filter that wraps Jinja errors in kickstart's ``TemplateError``."""
     
     def __init__(self, template_dirs: list[Path] | None = None):
         """Initialize the template engine.
@@ -20,7 +20,6 @@ class TemplateEngine:
         """
         self.template_dirs = template_dirs or []
         self._env: Environment | None = None
-        self._template_cache: dict[str, Template] = {}
     
     @property
     def env(self) -> Environment:
@@ -59,11 +58,11 @@ class TemplateEngine:
         words = [word.capitalize() for word in clean_name.split() if word]
         return ''.join(words) if words else 'Service'
     
-    def render_template(self, template_path: Path | str, variables: RenderVars) -> str:
+    def render_template(self, template_path: str, variables: RenderVars) -> str:
         """Render a template file with the given variables.
         
         Args:
-            template_path: Path to template file
+            template_path: Template path relative to the engine's template directories
             variables: Variables to pass to template
             
         Returns:
@@ -74,12 +73,7 @@ class TemplateEngine:
             FileNotFoundError: If template file is not found
         """
         try:
-            if isinstance(template_path, Path):
-                template_content = template_path.read_text(encoding='utf-8')
-                template = self.env.from_string(template_content)
-            else:
-                template = self.env.get_template(template_path)
-            
+            template = self.env.get_template(template_path)
             return template.render(**variables)
             
         except TemplateNotFound as e:
@@ -145,8 +139,6 @@ def write_file(path: Path, template: Path | str, **vars: RenderValue) -> None:
     source markup verbatim — the warning is the signal to inspect the
     generated file.
     """
-    render_vars = _with_legacy_variable_aliases(vars)
-
     try:
         path.parent.mkdir(parents=True, exist_ok=True)
 
@@ -156,22 +148,22 @@ def write_file(path: Path, template: Path | str, **vars: RenderValue) -> None:
                 engine = TemplateEngine([template_base_dir])
 
                 relative_path = template.relative_to(template_base_dir)
-                content = engine.render_template(str(relative_path), render_vars)
+                content = engine.render_template(str(relative_path), vars)
                 logger.debug(f"Successfully rendered Jinja2 template: {template}")
             except (TemplateError, FileNotFoundError) as e:
                 warn(f"Template {template} failed to render as Jinja ({e}); wrote it with legacy {{{{NAME}}}} substitution only — inspect {path}")
                 logger.warning(f"Jinja2 templating failed for {template}, falling back to legacy: {e}")
                 content = template.read_text(encoding='utf-8')
-                content = _legacy_replace(content, render_vars)
+                content = _legacy_replace(content, vars)
         else:
             try:
                 engine = get_template_engine()
-                content = engine.render_string(template, render_vars)
+                content = engine.render_string(template, vars)
                 logger.debug("Successfully rendered Jinja2 string template")
             except TemplateError as e:
                 warn(f"Inline template for {path} failed to render as Jinja ({e}); wrote it with legacy {{{{NAME}}}} substitution only")
                 logger.warning(f"Jinja2 string templating failed, falling back to legacy: {e}")
-                content = _legacy_replace(template, render_vars)
+                content = _legacy_replace(template, vars)
 
         path.write_text(content, encoding='utf-8')
         logger.debug(f"Successfully wrote file: {path}")
@@ -218,11 +210,3 @@ def _legacy_replace(content: str, variables: RenderVars) -> str:
         content = content.replace(f"{{{{{key.upper()}}}}}", str(value))
         content = content.replace(f"{{{{{key}}}}}", str(value))
     return content
-
-
-def _with_legacy_variable_aliases(variables: RenderVars) -> MutableRenderVars:
-    """Add uppercase aliases for legacy ``{{NAME}}`` templates."""
-    aliases = dict(variables)
-    for key, value in variables.items():
-        aliases.setdefault(str(key).upper(), value)
-    return aliases

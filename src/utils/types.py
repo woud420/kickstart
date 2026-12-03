@@ -7,7 +7,6 @@ GeneratorConfig = Mapping[str, ConfigValue]
 
 RenderValue = ConfigValue
 RenderVars = Mapping[str, RenderValue]
-MutableRenderVars = dict[str, RenderValue]
 
 TemplateValue = str | bool | list[str]
 TemplateVars = Mapping[str, TemplateValue]
