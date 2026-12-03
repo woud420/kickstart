@@ -97,7 +97,6 @@ class SystemGenerator(BaseGenerator):
         )
     
     def _setup_system_specific(self) -> bool:
-        """Setup system-specific files and structure."""
         if self.selection.uses_kubernetes:
             if self.helm:
                 self._create_helm_structure()
@@ -167,14 +166,12 @@ class SystemGenerator(BaseGenerator):
         }
 
     def _create_helm_structure(self) -> None:
-        """Create Helm chart structure and files."""
         self.create_directories(["infra/helm/example-service/templates"])
 
         template_vars = self._template_vars()
         self.write_template_configs(stack_registry.helm_template_configs(), template_vars)
 
     def _create_kustomize_structure(self) -> None:
-        """Create Kustomize structure and files."""
         self.create_directories([
             "infra/k8s/base",
             *[f"infra/k8s/overlays/{env}" for env in stack_registry.environments]

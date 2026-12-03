@@ -12,18 +12,7 @@ from .error_handling import handle_http_operations
 
 @handle_http_operations("GitHub repository creation", default_return=False, log_errors=True)
 def create_repo(name: str) -> bool:
-    """Create a repository under the authenticated user.
-
-    Parameters
-    ----------
-    name:
-        Name of the repository to create.
-
-    Returns
-    -------
-    bool
-        ``True`` on success, ``False`` otherwise.
-    """
+    """Create a repository under the authenticated user."""
 
     token = os.getenv("GITHUB_TOKEN")
     if not token:

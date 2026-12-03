@@ -154,11 +154,9 @@ class StackProfileRegistry:
         )
 
     def kustomize_template_configs(self) -> tuple[TemplateConfig, ...]:
-        """Return Kubernetes Kustomize template mappings."""
         return templates.kustomize_template_configs()
 
     def helm_template_configs(self) -> tuple[TemplateConfig, ...]:
-        """Return Helm chart template mappings."""
         return templates.helm_template_configs()
 
     def _local_only_cloud(self, runtime_profile: RuntimeProfile, normalized_cloud: str, *, helm: bool) -> str:

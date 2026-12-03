@@ -13,11 +13,6 @@ class TemplateEngine:
     """Jinja2 environment with a ``classname`` filter that wraps Jinja errors in kickstart's ``TemplateError``."""
     
     def __init__(self, template_dirs: list[Path] | None = None):
-        """Initialize the template engine.
-        
-        Args:
-            template_dirs: List of directories to search for templates
-        """
         self.template_dirs = template_dirs or []
         self._env: Environment | None = None
     
@@ -46,12 +41,6 @@ class TemplateEngine:
 
         Removes hyphens, underscores, and other invalid characters,
         then converts to PascalCase.
-
-        Args:
-            value: Service name to convert
-
-        Returns:
-            Valid Python class name
         """
         import re
         clean_name = re.sub(r'[^a-zA-Z0-9]', ' ', str(value))
@@ -60,14 +49,7 @@ class TemplateEngine:
     
     def render_template(self, template_path: str, variables: RenderVars) -> str:
         """Render a template file with the given variables.
-        
-        Args:
-            template_path: Template path relative to the engine's template directories
-            variables: Variables to pass to template
-            
-        Returns:
-            Rendered template content
-            
+
         Raises:
             TemplateError: If template rendering fails
             FileNotFoundError: If template file is not found
@@ -88,14 +70,7 @@ class TemplateEngine:
     
     def render_string(self, template_content: str, variables: RenderVars) -> str:
         """Render a template string with the given variables.
-        
-        Args:
-            template_content: Template content as string
-            variables: Variables to pass to template
-            
-        Returns:
-            Rendered template content
-            
+
         Raises:
             TemplateError: If template rendering fails
         """
@@ -111,7 +86,6 @@ _template_engine: TemplateEngine | None = None
 
 
 def get_template_engine() -> TemplateEngine:
-    """Get the global template engine instance."""
     global _template_engine
     if _template_engine is None:
         _template_engine = TemplateEngine()
@@ -123,11 +97,6 @@ def write_file(path: Path, template: Path | str, **vars: RenderValue) -> None:
 
     This function supports both Jinja2 templating (recommended) and legacy
     placeholder replacement for backward compatibility.
-
-    Args:
-        path: Target file path
-        template: Either a Path to a template file or template content as string
-        **vars: Template variables
 
     Raises:
         OSError: If file cannot be written
@@ -177,14 +146,7 @@ def write_file(path: Path, template: Path | str, **vars: RenderValue) -> None:
 
 
 def _find_template_base_dir(template_path: Path) -> Path:
-    """Find the base template directory for Jinja2 inheritance.
-
-    Args:
-        template_path: Path to the template file
-
-    Returns:
-        Base directory containing the templates directory structure
-    """
+    """Find the base template directory for Jinja2 inheritance."""
     current = template_path.parent
     while current != current.parent:
         if current.name == 'templates':
@@ -198,13 +160,6 @@ def _legacy_replace(content: str, variables: RenderVars) -> str:
     """Legacy placeholder replacement for backward compatibility.
     
     Replaces placeholders in the format {{VARIABLE_NAME}} with values.
-    
-    Args:
-        content: Template content
-        variables: Variables to replace
-        
-    Returns:
-        Content with placeholders replaced
     """
     for key, value in variables.items():
         content = content.replace(f"{{{{{key.upper()}}}}}", str(value))

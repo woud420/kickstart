@@ -40,7 +40,6 @@ class ExtensionWriter(Protocol):
         ...
 
     def create_directories(self, directories: Sequence[str]) -> bool:
-        """Create directories."""
         ...
 
 
@@ -51,11 +50,6 @@ class Extension:
         self.config = config
 
     def apply(self, writer: ExtensionWriter) -> None:
-        """Apply the extension using the provided writer.
-
-        Args:
-            writer: Object that provides file writing capabilities
-        """
         for template in self.config.templates:
             writer.replace_template(template.target, template.template, **template.vars)
 
@@ -71,12 +65,10 @@ class ExtensionManager:
     """
 
     def __init__(self) -> None:
-        """Initialize the extension manager with default configurations."""
         self._extensions: dict[str, dict[str, Extension]] = {}
         self._setup_default_extensions()
 
     def _setup_default_extensions(self) -> None:
-        """Setup default extension configurations."""
         postgres_config = ExtensionConfig(
             name="postgres",
             extension_type="database",
@@ -128,11 +120,6 @@ class ExtensionManager:
         self._register_extension(Extension(jwt_config))
 
     def _register_extension(self, extension: Extension) -> None:
-        """Register an extension in the manager.
-
-        Args:
-            extension: Extension instance to register
-        """
         ext_type = extension.config.extension_type
         if ext_type not in self._extensions:
             self._extensions[ext_type] = {}
@@ -146,17 +133,7 @@ class ExtensionManager:
         cache: str | None = None,
         auth: str | None = None
     ) -> list[str]:
-        """Apply the selected extensions.
-
-        Args:
-            writer: Object that provides file writing capabilities
-            database: Database extension name (e.g., "postgres")
-            cache: Cache extension name (e.g., "redis")
-            auth: Authentication extension name (e.g., "jwt")
-
-        Returns:
-            Labels of the extensions added
-        """
+        """Apply the selected extensions; return the labels of those added."""
         extensions_added: list[str] = []
         for extension, label in self._selected(database, cache, auth):
             extension.apply(writer)
@@ -192,15 +169,6 @@ class ExtensionManager:
         ]
 
     def _has_extension(self, extension_type: str, name: str) -> bool:
-        """Check if an extension exists.
-
-        Args:
-            extension_type: Type of extension (database, cache, auth)
-            name: Name of the extension
-
-        Returns:
-            True if extension exists, False otherwise
-        """
         return (
             extension_type in self._extensions
             and name in self._extensions[extension_type]

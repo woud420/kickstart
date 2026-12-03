@@ -36,15 +36,7 @@ def handle_file_operations(
     default_return: R,
     log_errors: bool = True
 ) -> Callable[[Callable[P, R]], Callable[P, R]]:
-    """Decorator for standardizing file operation error handling.
-
-    Args:
-        default_return: Value to return on error
-        log_errors: Whether to log errors
-
-    Returns:
-        Decorated function
-    """
+    """Decorator for standardizing file operation error handling."""
     def decorator(func: Callable[P, R]) -> Callable[P, R]:
         @functools.wraps(func)
         def wrapper(*args: P.args, **kwargs: P.kwargs) -> R:
@@ -65,13 +57,6 @@ def handle_template_operations(
     """Decorator for standardizing template operation error handling.
 
     Catches any `Exception`, warns the user, and returns `default_return`.
-
-    Args:
-        default_return: Value to return on error
-        log_errors: Whether to log errors
-
-    Returns:
-        Decorated function
     """
     def decorator(func: Callable[P, R]) -> Callable[P, R]:
         @functools.wraps(func)
@@ -96,14 +81,6 @@ def handle_http_operations(
 
     Handles common HTTP exceptions including requests.RequestException,
     connection errors, timeouts, and HTTP status errors.
-
-    Args:
-        operation_name: Name of the operation for logging
-        default_return: Value to return on error
-        log_errors: Whether to log errors
-
-    Returns:
-        Decorated function
     """
     def decorator(func: Callable[P, R]) -> Callable[P, R]:
         @functools.wraps(func)
@@ -134,15 +111,6 @@ def safe_operation_context(
     operation_name: str,
     log_errors: bool = True
 ) -> Generator[None, None, None]:
-    """Context manager for safe operation execution.
-
-    Args:
-        operation_name: Name of the operation for logging
-        log_errors: Whether to log errors
-
-    Yields:
-        None
-    """
     try:
         logger.debug(f"Starting safe operation: {operation_name}")
         yield
@@ -162,24 +130,19 @@ class ErrorCollector:
         self.total_count = 0
 
     def add_error(self, error: str) -> None:
-        """Add an error to the collection."""
         self.errors.append(error)
         logger.error(f"[{self.operation_name}] Error: {error}")
 
     def increment_success(self) -> None:
-        """Increment success counter."""
         self.success_count += 1
 
     def increment_total(self) -> None:
-        """Increment total counter."""
         self.total_count += 1
 
     def has_errors(self) -> bool:
-        """Check if any errors were collected."""
         return len(self.errors) > 0
 
     def get_summary(self) -> str:
-        """Get a summary of the operation results."""
         summary_parts = [f"{self.success_count}/{self.total_count} operations successful"]
 
         if self.errors:
@@ -188,7 +151,6 @@ class ErrorCollector:
         return f"[{self.operation_name}] " + ", ".join(summary_parts)
 
     def log_summary(self) -> None:
-        """Log the operation summary."""
         summary = self.get_summary()
 
         if self.has_errors():
@@ -198,7 +160,6 @@ class ErrorCollector:
             logger.info(summary)
 
     def report_failures(self) -> None:
-        """Report all collected failures to the user."""
         if self.errors:
             error_list = '; '.join(self.errors)
             warn(f"{self.operation_name} errors: {error_list}")
@@ -210,17 +171,7 @@ def batch_operation_wrapper(
     operation_name: str,
     item_name_func: Callable[[T], str] | None = None
 ) -> ErrorCollector:
-    """Execute a batch operation with standardized error collection.
-
-    Args:
-        items: List of items to process
-        operation_func: Function to apply to each item (should return bool for success)
-        operation_name: Name of the operation for logging
-        item_name_func: Function to get string representation of item (optional)
-
-    Returns:
-        ErrorCollector with results
-    """
+    """Execute a batch operation with standardized error collection."""
     collector = ErrorCollector(operation_name)
 
     for item in items:
@@ -242,12 +193,6 @@ def batch_operation_wrapper(
 
 def ensure_directory_exists(directory: Path) -> bool:
     """Ensure a directory exists, creating it when missing.
-
-    Args:
-        directory: The directory path
-
-    Returns:
-        True if directory exists or was created successfully
 
     Raises:
         DirectoryCreationError: If directory creation fails

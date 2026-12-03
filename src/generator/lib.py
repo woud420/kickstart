@@ -189,7 +189,6 @@ class LibraryGenerator(BaseGenerator):
         )
     
     def _setup_language_specific_files(self) -> bool:
-        """Setup language-specific files for library."""
         self._write_package_setup(LIBRARY_LANGUAGE_SETUP.get(self.lang))
         return True
 
@@ -249,7 +248,6 @@ class CLIGenerator(LibraryGenerator):
         )
     
     def _setup_cli_specific_files(self) -> bool:
-        """Setup language-specific files for CLI."""
         self._write_package_setup(CLI_LANGUAGE_SETUP.get(self.lang))
         return True
 

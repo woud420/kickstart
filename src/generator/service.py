@@ -50,12 +50,6 @@ class ServiceGenerator(BaseGenerator):
     This generator creates a complete microservice project structure with
     language-specific templates, Docker configuration, testing framework,
     and optional Helm charts for Kubernetes deployment.
-    
-    Attributes:
-        lang: Programming language for the service (python, rust, typescript, cpp, go)
-        gh: Whether to create a GitHub repository
-        helm: Whether to include Helm chart scaffolding
-        lang_template_dir: Path to language-specific templates
     """
     
     lang: str
@@ -86,25 +80,6 @@ class ServiceGenerator(BaseGenerator):
         runtime: str = "container",
         example: bool = False,
     ) -> None:
-        """Initialize the ServiceGenerator.
-        
-        Args:
-            name: Name of the service to create
-            lang: Programming language (python, rust, typescript/ts, cpp, go)
-            gh: Whether to create a GitHub repository
-            config: Configuration dictionary with user preferences
-            helm: Whether to include Helm chart scaffolding
-            root: Root directory for project creation (optional)
-            database: Database extension (postgres: Python/FastAPI and TypeScript containers; sqlite: Python/FastAPI containers)
-            cache: Cache extension (implemented: redis for Python/FastAPI and Rust container services)
-            auth: Authentication extension (implemented: jwt for Python/FastAPI, Rust, and TypeScript container services)
-            framework: HTTP framework (None for FastAPI default, minimal for standard library)
-            runtime: Runtime target (container or cloudflare-workers)
-            example: Add sample users code (Python FastAPI container services only)
-
-        Raises:
-            ValueError: If unsupported language is specified
-        """
         spec = ServiceSpec.from_options(
             name=name,
             language=lang,
@@ -145,9 +120,6 @@ class ServiceGenerator(BaseGenerator):
         5. Sets up language-specific files and dependencies
         6. Creates Helm charts if requested
         7. Optionally creates GitHub repository
-
-        Returns:
-            None
 
         Raises:
             LanguageNotSupportedError: If unsupported language is specified
@@ -254,7 +226,6 @@ class ServiceGenerator(BaseGenerator):
         )
 
     def _create_cloudflare_worker_project(self) -> None:
-        """Create a Cloudflare Worker service project."""
         worker_template_dir = self.template_dir / "cloudflare-workers" / self.lang
         if not worker_template_dir.exists():
             raise LanguageNotSupportedError(f"No Cloudflare Worker templates found for language: {self.lang}")
@@ -290,7 +261,6 @@ class ServiceGenerator(BaseGenerator):
         )
 
     def _cloudflare_worker_template_plan(self) -> TemplatePlan:
-        """Return a typed template plan for Cloudflare Worker services."""
         selection = stack_registry.service_selection(self.lang, "cloudflare-workers")
         return TemplatePlan.from_templates(selection.templates)
 
@@ -319,17 +289,6 @@ class ServiceGenerator(BaseGenerator):
         return super()._projection_profile()
 
     def _setup_service_specific(self) -> bool:
-        """Setup service-specific files and structure.
-
-        Creates language-specific project files, directory structure,
-        and dependency configuration.
-
-        This method dispatches to language-specific setup methods based
-        on the configured language.
-
-        Returns:
-            True if setup was successful, False otherwise
-        """
         with safe_operation_context("Service-specific setup", log_errors=True):
             if self.lang == "python":
                 self._create_python_structure()
@@ -347,11 +306,6 @@ class ServiceGenerator(BaseGenerator):
             return True
 
     def _setup_helm_if_requested(self) -> bool:
-        """Setup Helm charts if requested.
-
-        Returns:
-            True if Helm setup was successful or not requested, False if failed
-        """
         if not self.helm:
             return True
 

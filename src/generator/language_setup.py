@@ -118,7 +118,6 @@ def rust_service_content_templates(
 
 
 def cpp_service_content_files() -> tuple[ContentFile, ...]:
-    """Return direct content files for C++ services."""
     return (
         ContentFile("src/api/routes.hpp", CPP_ROUTES_HEADER_CONTENT),
         ContentFile("src/model/user.hpp", CPP_USER_HEADER_CONTENT),
@@ -127,7 +126,6 @@ def cpp_service_content_files() -> tuple[ContentFile, ...]:
 
 
 def go_service_content_files() -> tuple[ContentFile, ...]:
-    """Return direct content files for Go services."""
     return (
         ContentFile("src/api/.gitkeep", ""),
         ContentFile("src/model/.gitkeep", ""),

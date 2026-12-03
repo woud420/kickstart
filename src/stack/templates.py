@@ -127,7 +127,6 @@ def _terraform_templates(environments: tuple[str, ...]) -> list[TemplateConfig]:
 
 
 def kustomize_template_configs() -> tuple[TemplateConfig, ...]:
-    """Return Kubernetes Kustomize template mappings."""
     return (
         TemplateConfig("infra/k8s/base/kustomization.yaml", "kustomize/kustomization.yaml"),
         TemplateConfig("infra/k8s/base/deployment.yaml", "kustomize/deployment.yaml"),
@@ -140,7 +139,6 @@ def kustomize_template_configs() -> tuple[TemplateConfig, ...]:
 
 
 def helm_template_configs() -> tuple[TemplateConfig, ...]:
-    """Return Helm chart template mappings."""
     return (
         TemplateConfig("infra/helm/example-service/Chart.yaml", "helm/Chart.yaml"),
         TemplateConfig("infra/helm/example-service/values.yaml", "helm/values.yaml"),

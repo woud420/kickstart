@@ -137,7 +137,6 @@ def _validate_category(
     runtime: str,
     framework: str,
 ) -> None:
-    """Validate one extension category."""
     if selected is None:
         return
 
