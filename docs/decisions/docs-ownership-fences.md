@@ -1,7 +1,5 @@
 # Docs Ownership Fences
 
-Checked: 2026-07-15
-
 ## Bottom Line
 
 Managed docs projections are wrapped in ownership fences — comment markers in
@@ -9,14 +7,9 @@ the host file format — and kickstart only ever writes inside its own fences.
 Markdown uses HTML comments (`<!-- kickstart:begin <artifact-id> -->` /
 `<!-- kickstart:end <artifact-id> -->`); YAML uses `#` comments. Fenced
 regions are whole-block replaced, so users must not edit inside them; content
-outside a fence is user-owned and never read or rewritten.
-
-When a fenced region differs from the current standard, because the standard
-changed or someone edited inside it, `kickstart adopt REPO --apply` replaces
-it whole with the current render; `kickstart adopt REPO` previews the change.
-Nobody edits inside a fence to fix drift. The one write that command makes
-outside a fence moves an architecture README's old fenced Layout list below
-the fence ([Managed Region Re-render](managed-region-rerender.md)).
+outside a fence is user-owned and never read or rewritten. The one exception
+is the architecture README's Layout carry-over
+([Managed Region Re-render](managed-region-rerender.md)).
 
 ## Why Host-Format Comments
 
