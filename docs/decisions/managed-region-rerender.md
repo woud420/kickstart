@@ -2,8 +2,7 @@
 
 Date: 2026-12-01
 
-Status: proposed with the pull request that adds `kickstart adopt --apply`.
-Merging that pull request accepts this record.
+Status: accepted.
 
 ## Decision
 

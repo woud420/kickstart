@@ -108,7 +108,7 @@ export const documentationPages: readonly DocPage[] = [
       { id: "updates", title: "Update or remove kickstart", blocks: [
         p("These commands manage installations made with the installer script. For a Homebrew installation, use brew upgrade and brew uninstall instead."),
         code("kickstart upgrade", "Update"),
-        p("An upgrade may print a separate managed-layout repair command. Follow the printed instructions rather than trying to move a running binary payload yourself. Use kickstart uninstall --help to review removal options."),
+        p("An upgrade also repairs an older nested payload layout when it finds one; do not move a running binary payload yourself. Use kickstart uninstall --help to review removal options."),
       ] },
       { id: "switch-to-homebrew", title: "Switch to Homebrew", blocks: [
         p("An earlier ~/.local/bin/kickstart can shadow the Homebrew launcher on PATH. Remove the standalone installation first with its own uninstall, then install with Homebrew and check which launcher your shell runs."),
@@ -310,7 +310,7 @@ export const documentationPages: readonly DocPage[] = [
         p("Options are not freely interchangeable across every stack. The project guide lists implemented runtime and extension combinations; unsupported combinations fail explicitly."),
       ] },
       { id: "machine-output", title: "Machine-readable reports", blocks: [
-        p("adopt (with or without --check), drift, and plan support --json. Use the exit status and report together; a nonzero result may represent an expected conformance gap rather than a crashed command. Check the installed command's --help for its exact contract."),
+        p("adopt (with or without --check), amend, drift, migrate, ownership, and plan support --json. Use the exit status and report together; a nonzero result may represent an expected conformance gap rather than a crashed command. Check the installed command's --help for its exact contract."),
       ] },
     ],
   },

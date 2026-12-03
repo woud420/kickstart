@@ -40,7 +40,7 @@ Purpose: kickstart generates deterministic starter repos for humans and coding a
 - `system` is the aggregate repo type. The legacy `mono` and `monorepo` aliases were removed.
 - A project created in a system's component slot is a system member (`repo_layout: system-member`, no `.github/`); the system root's make targets and `test.yml` discover and run members when they run.
 - Service runtimes are `container` and `cloudflare-workers`.
-- Manifest readers accept 3.0, 3.1, 3.2 and 4.0; fresh generation emits 4.0 after the tested explicit `migrate` path. Schema 4.0 represents Workers as service execution profiles.
+- Manifest readers accept 3.0, 3.1, 3.2 and 4.0; fresh generation emits 4.0, and older manifests move only through explicit `kickstart migrate`. Schema 4.0 represents Workers as service execution profiles.
 - Cloudflare Workers are not Docker containers. Cloudflare Containers are reserved for future support.
 - Fresh schema-4 manifests persist per-file ownership. `plan --ownership` inspects recorded fences and structural facts; `kickstart ownership PATH...` answers the same per path across nested manifests; migration leaves historical ownership unrecorded.
 - Generated docs and `.kickstart/scaffold.json` are baseline output. `--knowledge` only controls external Obsidian/Backstage metadata.

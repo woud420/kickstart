@@ -38,7 +38,7 @@ Outputs:
 - `.kickstart/scaffold.json`
 - optional GitHub repository creation
 
-Generated docs and `AGENTS.md` are the orientation interface for humans and agents. `.kickstart/scaffold.json` is kickstart's scaffold state, consumed by tooling (`adopt --check` today; bounded drift reporting) — orientation never requires reading it.
+Generated docs and `AGENTS.md` are the orientation interface for humans and agents. `.kickstart/scaffold.json` is kickstart's scaffold state, consumed by kickstart's own commands (`plan`, `drift`, `adopt`, `amend`, `ownership`, `export`) — orientation never requires reading it.
 
 Do not infer unsupported options. Use existing registries and typed plans.
 

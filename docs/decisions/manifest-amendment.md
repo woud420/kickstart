@@ -2,8 +2,7 @@
 
 Date: 2026-12-01
 
-Status: proposed with the ENG-944 pull request. Merging that pull request
-accepts this record.
+Status: accepted.
 
 ## Decision
 
@@ -36,7 +35,7 @@ values, actions and exit codes.
 
 Before this record, nothing changed a recorded fact after generation.
 `kickstart migrate` changes only the schema version and leaves a 4.0 manifest
-byte-for-byte unchanged, `adopt` supports only `--check`, and `plan` and `drift`
+byte-for-byte unchanged, `adopt` never changes a fact, and `plan` and `drift`
 are read-only. A service generated with `--auth jwt` that later replaced that
 code still recorded `extensions.auth: jwt`. The only way to correct it was to
 edit the JSON by hand, and that left the architecture README's fenced Selected

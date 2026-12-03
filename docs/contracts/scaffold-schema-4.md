@@ -9,10 +9,9 @@ follow the [official specification reference](https://json-schema.org/understand
 
 ## Compatibility and cutover
 
-Readers accept exactly 3.0, 3.1, 3.2 and 4.0. Fresh generation emits 4.0 after
-the explicit, tested [manifest migration path](manifest-migration.md) is available.
-Existing repositories migrate only through an explicit command; this does not
-release a CLI or implement broader reconciliation.
+Readers accept exactly 3.0, 3.1, 3.2 and 4.0. Fresh generation emits 4.0.
+Existing repositories move to 4.0 only through the explicit
+[`kickstart migrate`](manifest-migration.md) command.
 
 Schema 4.0 removes `semantics`, `docs` and `capabilities`. `generated_by` preserves
 the recorded producer; an explicitly unversioned `kickstart` marker remains

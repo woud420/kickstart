@@ -25,7 +25,7 @@ The TypeScript Cloudflare Worker scaffold has a committed golden fixture at:
 - `tests/fixtures/golden/service-hello-worker-typescript-cloudflare-worker`
 - validated by `tests/integration/test_scaffold_golden.py`
 
-When intentional generator changes affect this scaffold — including version bumps, which change the `semantics` URL inside the fixture's `.kickstart/scaffold.json` — regenerate and review the fixture diff:
+When intentional generator changes affect this scaffold — including version bumps, which change `generated_by` inside the fixture's `.kickstart/scaffold.json` — regenerate and review the fixture diff:
 
 ```bash
 tmpdir=$(mktemp -d)
