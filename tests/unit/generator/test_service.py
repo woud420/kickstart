@@ -544,14 +544,14 @@ def test_cloudflare_worker_runtime_alias_normalizes():
     assert generator.runtime == "cloudflare-workers"
 
 
-def test_cloudflare_worker_template_configs_for_rust():
+def test_cloudflare_worker_template_plan_for_rust():
     generator = ServiceGenerator("edge-rust", "rust", False, {}, runtime="cloudflare-workers")
 
-    configs = generator._cloudflare_worker_template_configs()
+    templates = generator._cloudflare_worker_template_plan().templates
 
-    assert {"target": "wrangler.toml", "template": "cloudflare-workers/rust/wrangler.toml.tpl"} in configs
-    assert {"target": "Cargo.toml", "template": "cloudflare-workers/rust/Cargo.toml.tpl"} in configs
-    assert {"target": "src/lib.rs", "template": "cloudflare-workers/rust/src/lib.rs.tpl"} in configs
+    assert TemplateConfig("wrangler.toml", "cloudflare-workers/rust/wrangler.toml.tpl") in templates
+    assert TemplateConfig("Cargo.toml", "cloudflare-workers/rust/Cargo.toml.tpl") in templates
+    assert TemplateConfig("src/lib.rs", "cloudflare-workers/rust/src/lib.rs.tpl") in templates
 
 
 @patch.object(ServiceGenerator, 'execute_create_flow')

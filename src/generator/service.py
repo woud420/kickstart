@@ -35,7 +35,7 @@ from src.generator.service_capabilities import (
 from src.generator.specs import ServiceSpec
 from src.generator.system_membership import place_project
 from src.generator.template_plan import TemplatePlan
-from src.utils.types import GeneratorConfig, TemplatePathConfig, TemplateValue, TemplateVars
+from src.utils.types import GeneratorConfig, TemplateValue, TemplateVars
 from src.utils.error_handling import safe_operation_context
 from src.utils.errors import LanguageNotSupportedError
 
@@ -290,10 +290,6 @@ class ServiceGenerator(BaseGenerator):
             success_message=success_message,
             github_create_fn=github_create_fn if self.gh else None,
         )
-
-    def _cloudflare_worker_template_configs(self) -> list[TemplatePathConfig]:
-        """Return template mappings for Cloudflare Worker services."""
-        return stack_registry.service_template_configs(self.lang, "cloudflare-workers")
 
     def _cloudflare_worker_template_plan(self) -> TemplatePlan:
         """Return a typed template plan for Cloudflare Worker services."""

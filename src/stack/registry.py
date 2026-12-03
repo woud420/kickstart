@@ -12,7 +12,6 @@ from src.stack.types import (
     TemplateConfig,
 )
 from src.utils.errors import LanguageNotSupportedError
-from src.utils.types import TemplatePathConfig
 
 
 def _required_profile[P: Profile](profiles: Mapping[str, P], normalized: str, value: str, label: str) -> P:
@@ -103,10 +102,6 @@ class StackProfileRegistry:
             templates=templates.service_templates(normalized_language, normalized_runtime),
             smoke_commands=language_profile.smoke_commands.get(normalized_runtime, ()),
         )
-
-    def service_template_configs(self, language: str, runtime: str = "container") -> list[TemplatePathConfig]:
-        """Return template mappings for a service selection."""
-        return self.service_selection(language, runtime).template_configs()
 
     def system_selection(
         self,

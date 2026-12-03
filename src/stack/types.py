@@ -3,7 +3,7 @@
 from dataclasses import dataclass, field
 from typing import Mapping
 
-from src.utils.types import TemplateConfigDict, TemplatePathConfig, TemplateVars
+from src.utils.types import TemplateVars
 
 
 @dataclass(frozen=True)
@@ -13,19 +13,6 @@ class TemplateConfig:
     target: str
     template: str
     vars: TemplateVars = field(default_factory=dict)
-
-    def as_dict(self, base_vars: TemplateVars | None = None) -> TemplateConfigDict:
-        """Return a generator-compatible template config."""
-        config: TemplateConfigDict = {"target": self.target, "template": self.template}
-        merged_vars = dict(base_vars or {})
-        merged_vars.update(self.vars)
-        if merged_vars:
-            config["vars"] = merged_vars
-        return config
-
-    def as_plain_dict(self) -> TemplatePathConfig:
-        """Return a simple target/template mapping for service generators."""
-        return {"target": self.target, "template": self.template}
 
 
 @dataclass(frozen=True)
@@ -106,10 +93,6 @@ class ServiceSelection:
     templates: tuple[TemplateConfig, ...]
     smoke_commands: tuple[str, ...]
 
-    def template_configs(self) -> list[TemplatePathConfig]:
-        """Return generator-compatible template configs."""
-        return [template.as_plain_dict() for template in self.templates]
-
 
 @dataclass(frozen=True)
 class SystemSelection:
@@ -137,10 +120,6 @@ class SystemSelection:
     def cloud_label(self) -> str:
         """Human-readable cloud provider label."""
         return ", ".join(self.clouds).upper() if self.clouds else "local-only"
-
-    def template_configs(self, base_vars: TemplateVars) -> list[TemplateConfigDict]:
-        """Return generator-compatible template configs."""
-        return [template.as_dict(base_vars) for template in self.templates]
 
 
 Profile = LanguageProfile | RuntimeProfile | CloudProfile | KnowledgeProfile | ArtifactToolProfile | WorkspaceToolingProfile
