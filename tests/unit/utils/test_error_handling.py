@@ -30,8 +30,6 @@ from src.utils.error_handling import (
 )
 
 
-# --- error_context ---------------------------------------------------------
-
 def test_error_context_reraises_kickstart_error_unchanged():
     original = KickstartError("already typed")
     with pytest.raises(KickstartError) as exc_info:
@@ -49,8 +47,6 @@ def test_error_context_wraps_other_exceptions_with_context():
     assert error.context == {"target": "/tmp/x"}
     assert isinstance(error.__cause__, ValueError)
 
-
-# --- handle_file_operations -------------------------------------------------
 
 def test_handle_file_operations_returns_value_on_success():
     @handle_file_operations(default_return="default")
@@ -86,8 +82,6 @@ def test_handle_file_operations_ignores_other_exceptions():
         op()
 
 
-# --- handle_template_operations ----------------------------------------------
-
 def test_handle_template_operations_returns_value_on_success():
     @handle_template_operations(default_return="default")
     def op():
@@ -105,8 +99,6 @@ def test_handle_template_operations_returns_default_and_warns_on_error():
         assert op() == "default"
         mock_warn.assert_called_once()
 
-
-# --- handle_directory_operations ---------------------------------------------
 
 def test_handle_directory_operations_returns_value_on_success():
     @handle_directory_operations(default_return=False)
@@ -134,8 +126,6 @@ def test_handle_directory_operations_ignores_non_os_errors():
     with pytest.raises(ValueError):
         op()
 
-
-# --- handle_http_operations ---------------------------------------------------
 
 def test_handle_http_operations_returns_value_on_success():
     @handle_http_operations("fetch", default_return=None)
@@ -189,8 +179,6 @@ def test_handle_http_operations_reports_network_error_without_response():
     assert "network error" in str(exc_info.value)
 
 
-# --- safe_operation -------------------------------------------------------------
-
 def test_safe_operation_returns_value_on_success():
     @safe_operation("do thing", default_return="default")
     def op():
@@ -216,8 +204,6 @@ def test_safe_operation_reraises_as_requested_type():
         op()
 
 
-# --- safe_operation_context -------------------------------------------------------
-
 def test_safe_operation_context_suppresses_exceptions_by_default():
     with safe_operation_context("do thing"):
         raise RuntimeError("boom")
@@ -228,8 +214,6 @@ def test_safe_operation_context_reraises_when_not_suppressing():
         with safe_operation_context("do thing", suppress_exceptions=False):
             raise RuntimeError("boom")
 
-
-# --- ErrorCollector -------------------------------------------------------------
 
 def test_error_collector_tracks_success_and_totals():
     collector = ErrorCollector("batch")
@@ -315,8 +299,6 @@ def test_error_collector_report_failures_noop_when_clean():
         mock_warn.assert_not_called()
 
 
-# --- format_error_message / log_operation_result --------------------------------
-
 def test_format_error_message_without_context():
     message = format_error_message("write", "/tmp/x", ValueError("bad"))
     assert message == "write failed for '/tmp/x': bad"
@@ -338,8 +320,6 @@ def test_log_operation_result_failure_without_error_uses_default(caplog):
         log_operation_result("write", success=False)
     assert any("Unknown error" in message for message in caplog.messages)
 
-
-# --- batch_operation_wrapper -----------------------------------------------------
 
 def test_batch_operation_wrapper_all_succeed():
     collector = batch_operation_wrapper([1, 2, 3], lambda item: True, "batch")
@@ -366,8 +346,6 @@ def test_batch_operation_wrapper_records_exceptions():
     assert "Exception processing 1: kaboom" in collector.errors[0]
 
 
-# --- validate_language_support ---------------------------------------------------
-
 def test_validate_language_support_accepts_supported_language():
     validate_language_support("python", ["python", "rust"])
 
@@ -376,8 +354,6 @@ def test_validate_language_support_rejects_unsupported_language():
     with pytest.raises(LanguageNotSupportedError):
         validate_language_support("cobol", ["python", "rust"])
 
-
-# --- ensure_directory_exists -------------------------------------------------------
 
 def test_ensure_directory_exists_true_when_already_present(tmp_path: Path):
     assert ensure_directory_exists(tmp_path) is True
@@ -400,8 +376,6 @@ def test_ensure_directory_exists_raises_on_oserror(tmp_path: Path):
         with pytest.raises(DirectoryCreationError):
             ensure_directory_exists(target)
 
-
-# --- safe_binary_write / safe_file_write / safe_file_copy ---------------------------
 
 def test_safe_binary_write_writes_bytes_and_sets_permissions(tmp_path: Path):
     target = tmp_path / "nested" / "file.bin"

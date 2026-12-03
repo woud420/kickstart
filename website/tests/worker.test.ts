@@ -7,9 +7,6 @@ const defaultEnv = {
   SERVICE_NAME: "kickstart-site",
 };
 
-// The current version comes from content.ts (itself test-pinned to
-// pyproject.toml), so a release bump updates these assertions for free
-// instead of requiring four hand-edited version strings.
 const latestVersion = defaultProjectMeta.latestVersion;
 
 describe("kickstart website worker", () => {

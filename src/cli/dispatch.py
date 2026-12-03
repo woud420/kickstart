@@ -12,7 +12,6 @@ from src.utils.types import GeneratorConfig
 SYSTEM_PROJECT_TYPES = {"system"}
 HELM_PROJECT_TYPES = SYSTEM_PROJECT_TYPES | {"service"}
 KNOWN_PROJECT_TYPES = {"service", "frontend", "lib", "cli"} | SYSTEM_PROJECT_TYPES
-# Removed system aliases; they get a pointer to the replacement command.
 REMOVED_SYSTEM_ALIASES = {"mono", "monorepo"}
 
 

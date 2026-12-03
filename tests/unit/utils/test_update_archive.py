@@ -24,7 +24,6 @@ def test_extract_archive_launcher_returns_inside_launcher(tmp_path):
 def test_extract_archive_rejects_unexpected_layout(tmp_path):
     archive = tmp_path / "bad.tar.gz"
     with tarfile.open(archive, "w:gz") as tar:
-        # Create two top-level directories — invalid for our format.
         for n in ("a", "b"):
             data = b"x"
             info = tarfile.TarInfo(name=f"{n}/x")

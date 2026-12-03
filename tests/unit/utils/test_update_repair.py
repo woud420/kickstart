@@ -48,19 +48,16 @@ def test_upgrade_same_version_repairs_nested_layout(
     assert result.error_category is CliUpgradeErrorCategory.NONE
     assert result.checksum_status is CliUpgradeChecksumStatus.NOT_REACHED
 
-    # The public launcher path is preserved and resolves straight to the canonical payload.
     assert launcher.is_symlink()
     assert launcher.readlink() == bundle_dest / updater.BINARY_NAME
     canonical = bundle_dest / updater.BINARY_NAME
     assert launcher.resolve() == canonical.resolve()
     assert not canonical.is_symlink()
-    # The payload that was running (not the stale original) is what got promoted.
     assert canonical.read_text() == "#!/bin/sh\necho running\n"
     assert (bundle_dest / "_internal" / "marker").read_text() == "running\n"
     assert not (bundle_dest / ".kickstart").exists()
     assert sorted(entry.name for entry in app_root.iterdir()) == [updater.APP_DIR_NAME]
 
-    # Repair ran from a staged copy under the OS temp dir, then the canonical launcher cleaned it up.
     assert [call.phase.value for call in handoff_chain.calls] == ["activate", "finalize"]
     activate_call, finalize_call = handoff_chain.calls
     assert activate_call.launcher.parent.parent.parent == private_tmp

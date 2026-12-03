@@ -32,9 +32,6 @@ from src.utils.errors import InvalidProjectNameError, ProjectCreationError, Temp
 
 logger = logging.getLogger(__name__)
 
-# Lowercase letter first, then lowercase letters, digits, dashes, or
-# underscores. Rejects path separators (and with them traversal like
-# `../evil`), dots, spaces, uppercase, and leading dashes.
 PROJECT_NAME_PATTERN = re.compile(r"^[a-z][a-z0-9_-]*$")
 PROJECT_NAME_MAX_LENGTH = 64
 
@@ -87,8 +84,6 @@ class BaseGenerator:
         self._templates_root = self.template_dir
         self.template_registry = get_template_registry(self.template_dir)
         self._generated_paths: set[str] = set()
-        # Targets whose write failed. Setup code often ignores write results,
-        # so the create flow checks this list after every step.
         self._failed_writes: list[str] = []
 
     def create_project(self) -> bool:
@@ -124,7 +119,6 @@ class BaseGenerator:
                 self._failed_writes.append(f"{Path(directory).as_posix()}/")
                 return False
 
-        # Use batch operation wrapper for standardized error collection
         collector = batch_operation_wrapper(
             items=directories,
             operation_func=create_single_directory,
@@ -340,8 +334,7 @@ class BaseGenerator:
             return False
         return self._create_claude_skills_link()
 
-    # Forward slashes always: symlink targets are stored verbatim, and git
-    # materializes symlinks with POSIX separators on every platform.
+    # Forward slashes always: git stores a symlink target verbatim on every platform.
     CLAUDE_SKILLS_LINK_TARGET = "../.agents/skills"
 
     def _create_claude_skills_link(self) -> bool:
@@ -381,7 +374,6 @@ class BaseGenerator:
             """Write a single template entry."""
             return self.write_template(entry.target, entry.template, **entry.vars)
 
-        # Use batch operation wrapper for standardized error collection
         collector = batch_operation_wrapper(
             items=template_plan.entries(),
             operation_func=write_single_template,
@@ -450,8 +442,7 @@ class BaseGenerator:
             [CreateStep(self._fail_on_dropped_writes(step.operation), step.failure_message) for step in steps]
         )
 
-        # Fail before announcing success or creating a GitHub repo: a partial
-        # scaffold must never produce a success banner or remote side effects.
+        # Before the success message and GitHub repo creation: a partial scaffold must produce neither.
         if error_collector.has_errors():
             error_collector.log_summary()
             error_collector.report_failures()
@@ -466,7 +457,6 @@ class BaseGenerator:
             if not self.write_content(MANIFEST_PATH, final_contract.manifest_json(self.name), replace=True):
                 raise ProjectCreationError("Failed to persist scaffold ownership metadata")
 
-        # Success message and GitHub integration
         with safe_operation_context("GitHub integration", log_errors=True):
             self.create_with_github(success_message, github_create_fn)
             error_collector.increment_success()

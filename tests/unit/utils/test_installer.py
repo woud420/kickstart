@@ -177,7 +177,6 @@ def test_update_path_in_rc_is_idempotent(tmp_path: Path) -> None:
     snippet = 'export PATH="/foo:$PATH"'
     assert installer.update_path_in_rc(rc, snippet) is True
     assert installer.update_path_in_rc(rc, snippet) is False
-    # Only one managed block
     assert rc.read_text().count(installer.MARKER_BEGIN) == 1
 
 
@@ -228,9 +227,6 @@ def test_remove_path_block_from_rc(tmp_path: Path) -> None:
 
 def test_remove_path_block_from_rc_missing_file(tmp_path: Path) -> None:
     assert installer.remove_path_block_from_rc(tmp_path / "missing") is False
-
-
-# --- Coverage for the DRY helpers introduced by the refactor. ---------------
 
 
 def test_format_managed_block_round_trip() -> None:
@@ -318,9 +314,6 @@ def test_install_binary_resolves_relative_target_from_cwd(tmp_path, monkeypatch,
     assert result.destination.samefile(installed)
 
 
-# --- Onedir bundle install path -----------------------------------------
-
-
 def _make_fake_onedir_bundle(root: Path, *, bundle_name: str = "kickstart-bundle") -> Path:
     """Build a directory that looks like a PyInstaller --onedir output.
 
@@ -395,7 +388,6 @@ def test_install_binary_onedir_refuses_overwrite_without_force(tmp_path: Path) -
     app_root = tmp_path / "share" / "kickstart"
     installer.install_binary(first_launcher, target_dir, app_root=app_root)
 
-    # Build a NEW bundle directory with different content so _same_file returns False.
     second_launcher = _make_fake_onedir_bundle(tmp_path / "src-b", bundle_name="bundle-b")
     (second_launcher.parent / "_internal" / "marker").write_text("v2\n")
     with pytest.raises(FileExistsError):
@@ -483,8 +475,6 @@ def test_install_binary_onedir_idempotent_same_bundle(tmp_path: Path) -> None:
     app_root = tmp_path / "share" / "kickstart"
     installer.install_binary(launcher, target_dir, app_root=app_root)
 
-    # Now re-install pointing at the freshly-installed bundle (the source IS the
-    # destination after the first install).
     new_source = app_root / installer.APP_DIR_NAME / installer.BINARY_NAME
     second_result = installer.install_binary(new_source, target_dir, app_root=app_root, overwrite=True)
     assert second_result.copied is False
@@ -567,8 +557,6 @@ def test_install_launcher_falls_back_to_wrapper_script(tmp_path: Path, monkeypat
     original_symlink_to = Path.symlink_to
 
     def refusing_symlink(self: Path, target, *args, **kwargs):
-        # Force the failure once for the user-bin launcher; let everything else
-        # through (e.g. extracted-archive internal symlinks).
         if self == target_dir / installer.BINARY_NAME:
             raise OSError("simulated: filesystem refuses symlinks")
         return original_symlink_to(self, target, *args, **kwargs)

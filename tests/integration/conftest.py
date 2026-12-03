@@ -18,10 +18,6 @@ import pytest
 
 REPO_ROOT: Path = Path(__file__).resolve().parents[2]
 
-# subprocess.run can return either a str-typed or bytes-typed CompletedProcess
-# depending on whether the caller passes `text=True`. The integration tests use
-# both shapes, so we keep the return type wide and let pytest catch real type
-# mismatches at the call site.
 KickstartCompleted = subprocess.CompletedProcess[str | bytes]
 KickstartRunner = Callable[..., KickstartCompleted]
 

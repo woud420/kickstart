@@ -135,7 +135,6 @@ def test_adopt_check_names_gaps(runner: CliRunner, tmp_path: Path) -> None:
 
 
 def test_adopt_without_check_needs_a_manifest(runner: CliRunner, tmp_path: Path) -> None:
-    # Without --check, adopt previews re-rendered managed regions, which needs a manifest.
     result = runner.invoke(app, ["adopt", str(tmp_path)])
 
     assert result.exit_code == 2
@@ -161,9 +160,6 @@ def test_export_backstage_usage_error_without_manifest(runner: CliRunner, tmp_pa
 
 def test_export_backstage_warns_on_missing_required_lines(runner: CliRunner, tmp_path: Path) -> None:
     _managed_repo(tmp_path)
-    # A fenced catalog whose user-owned area lacks the required spec lines:
-    # the refresh rewrites only the derived fence, so the validation warning
-    # path (exit 1 with warnings) is exercised.
     (tmp_path / "catalog-info.yaml").write_text(
         fence("catalog-derived", "apiVersion: backstage.io/v1alpha1\n", style="yaml"),
         encoding="utf-8",
@@ -180,7 +176,6 @@ def test_export_backstage_warns_on_missing_required_lines(runner: CliRunner, tmp
 def test_adopt_reports_literal_invalid_path(
     tmp_path: Path, name: str, columns: int, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # The adopt usage error is printed by the shared CLI failure exit.
     monkeypatch.setattr("src.cli.failures.print", Console(width=columns).print)
     result = CliRunner().invoke(app, ["adopt", str(tmp_path / name), "--check"])
 

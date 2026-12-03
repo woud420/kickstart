@@ -29,8 +29,7 @@ MARKER_END: str = "# <<< kickstart install <<<"
 
 EXECUTABLE_BITS: int = stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH
 
-# Conventional shell rc files. macOS interactive bash reads ~/.bash_profile, so we
-# pick that when the platform is darwin and fall back to ~/.bashrc elsewhere.
+# macOS interactive bash reads ~/.bash_profile; elsewhere it reads ~/.bashrc.
 _SHELL_RC_LAYOUT: dict[str, tuple[str, ...]] = {
     "zsh": (".zshrc",),
     "bash-darwin": (".bash_profile",),

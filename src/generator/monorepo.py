@@ -101,14 +101,12 @@ class SystemGenerator(BaseGenerator):
     
     def _setup_system_specific(self) -> bool:
         """Setup system-specific files and structure."""
-        # Create and configure deployment infrastructure
         if self._uses_kubernetes():
             if self.helm:
                 self._create_helm_structure()
             else:
                 self._create_kustomize_structure()
-        
-        # Write documentation and configuration with variables
+
         self.write_template("Makefile", "Makefile.tpl", **self._template_vars())
         self.write_template("README.md", "README.md.tpl", **self._template_vars())
         return True

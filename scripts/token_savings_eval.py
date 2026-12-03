@@ -30,13 +30,9 @@ import sys
 import tempfile
 
 
-# Rough heuristic for code-heavy text: ~4 bytes per token. The exact tokenizer
-# varies by model; the eval reports bytes alongside tokens so the raw data
-# stays model-agnostic.
+# Rough heuristic for code-heavy text; bytes are reported alongside tokens.
 BYTES_PER_TOKEN = 4
 
-# Paths that are kickstart's scaffold bookkeeping rather than app code an
-# agent would have authored anyway when asked for a working project.
 METADATA_PREFIXES = (".kickstart", ".github", ".agents", ".claude", "docs")
 METADATA_NAMES = frozenset({"AGENTS.md", "CLAUDE.md"})
 
@@ -286,10 +282,6 @@ def results_as_json(results: tuple[CaseResult, ...]) -> str:
     return json.dumps(payload, indent=2)
 
 
-# Scaffold weight regression baselines: file counts must match exactly
-# (file additions/removals are deliberate acts), content bytes may move
-# within this tolerance before the change must be acknowledged by
-# re-running with --update-baselines.
 BASELINE_BYTES_TOLERANCE = 0.10
 BASELINES_PATH = Path(__file__).resolve().parent.parent / "tests" / "fixtures" / "scaffold-weight-baselines.json"
 

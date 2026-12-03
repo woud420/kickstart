@@ -26,9 +26,6 @@ def _next_minor(version: str) -> str:
 BUN_VERSION: Final[str] = "1.4.4"
 TYPESCRIPT_VERSION: Final[str] = "7.0.2"
 TYPESCRIPT_COMPAT_VERSION: Final[str] = "6.0.2"
-# Generated Python projects support every minor in the matrix, oldest first.
-# The pyproject bound, the CI matrix, the mypy/ruff targets and the Docker tag
-# all derive from it, so adding a release here updates every file together.
 PYTHON_MATRIX: Final[tuple[str, ...]] = ("3.12", "3.13", "3.14", "3.15")
 PYTHON_MIN_VERSION: Final[str] = PYTHON_MATRIX[0]
 PYTHON_LATEST_VERSION: Final[str] = PYTHON_MATRIX[-1]

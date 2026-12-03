@@ -15,8 +15,6 @@ def test_resolve_context_defaults_to_xdg(tmp_path, monkeypatch):
     monkeypatch.setenv("SHELL", "/bin/zsh")
     monkeypatch.setattr("src.cli.install_context.path_contains", lambda *_args, **_kw: False)
     ctx = resolve_context(target=None, shell=None, rc_file=None)
-    # The default install_dir module-level constant is computed at import time, so we just
-    # assert the structural invariants instead of comparing against the live HOME.
     assert ctx.install_dir.name == "bin"
     assert ctx.shell == "zsh"
     assert ctx.rc_file is not None

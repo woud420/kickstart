@@ -109,8 +109,6 @@ def test_worker_profile_variants_are_contract_gated() -> None:
     assert "Do not hand-edit generated contract files" in agent_map_content(worker, profile)
     assert "Scaffold identity" in contracts_content(worker, profile)
     assert "Lifecycle flow" in operations_content(worker, profile)
-    # Contracts/operations variants require a worker-kind contract; other
-    # kinds render the defaults even under the worker profile.
     assert "Scaffold identity" not in contracts_content(service, profile)
     assert "Lifecycle flow" not in operations_content(service, profile)
 
@@ -213,7 +211,6 @@ def test_projection_contents_are_single_owned_regions() -> None:
     for projection in projections:
         region = find_fenced_region(projection.content, projection.id)
         assert region is not None, f"{projection.id} content is not fenced"
-        # The generated file is exactly one owned region: fence + body, nothing outside.
         assert projection.content == fence(projection.id, projection.body)
         assert region.inner == projection.body
     assert projections[0].body == agent_map_content(_service_contract())

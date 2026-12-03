@@ -64,7 +64,6 @@ WORKFLOWS_PATH = ".github/workflows/"
 
 LEVEL2_ARTIFACTS: tuple[str, ...] = (MANIFEST_PATH,)
 
-# The full artifact vocabulary, kept for consumers that enumerate it.
 STANDARD_ARTIFACTS: tuple[str, ...] = (*LEVEL2_ARTIFACTS, *LEVEL1_ARTIFACTS)
 
 FENCE_MANAGED_PATH = "managed docs fences"
@@ -100,7 +99,6 @@ class AdoptionReport:
     @property
     def complete(self) -> bool:
         conformant = self.achieved_level == self.claimed_level != LEVEL_BELOW_STANDARD
-        # Unrecorded ownership keeps its legacy pass; recorded facts are checked either way.
         drift_ok = self.drift is None or (self.drift.in_sync if self.drift.recorded else self.drift.facts_ok)
         return conformant and drift_ok
 
@@ -172,8 +170,6 @@ def _artifact_status(root: Path, artifact: str, level: AdoptionLevel = LEVEL_CON
     if artifact.endswith("/"):
         present = target.is_dir()
         issue = "" if present else "missing directory"
-        # The CI requirement is a workflow, not a directory: an empty
-        # .github/workflows/ must not certify a repo as having CI.
         if present and artifact == WORKFLOWS_PATH and not _has_workflow_file(target):
             present = False
             issue = "no workflow file (*.yml or *.yaml) in .github/workflows/"
@@ -254,9 +250,7 @@ def inspect_repo(root: Path) -> AdoptionReport:
     level1 = tuple(_level1_status(resolved, artifact) for artifact in LEVEL1_ARTIFACTS)
 
     manifest_path = resolved / MANIFEST_PATH
-    # Anything occupying the manifest path is a managed claim — including a
-    # directory or broken symlink, which must fail the claim rather than
-    # silently demote the repo to a passing Level 1.
+    # is_symlink() catches a broken symlink, which must fail the claim rather than pass as Level 1.
     manifest_claimed = manifest_path.exists() or manifest_path.is_symlink()
     claimed_level: AdoptionLevel = LEVEL_MANAGED if manifest_claimed else LEVEL_CONFORMANT
 
@@ -266,8 +260,6 @@ def inspect_repo(root: Path) -> AdoptionReport:
         manifest_status = _artifact_status(resolved, MANIFEST_PATH, level=LEVEL_MANAGED)
         level2 = (manifest_status,)
         if manifest_status.ok:
-            # A broken manifest is one gap, not two: fence readiness re-parses
-            # the same file, so only report it when the manifest itself is fine.
             level2 = (manifest_status, _fence_readiness_status(resolved))
             try:
                 drift = inspect_drift(resolved)

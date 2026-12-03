@@ -74,14 +74,12 @@ def test_library_create_python_success_with_gh(mock_create_repo):
             ]
         )
 
-        # Verify common template files are written
         expected_common_calls = [
             call(".gitignore", "python/gitignore.tpl"),
             call("Makefile", "python/Makefile.tpl"),
             call("README.md", "python/README.md.tpl"),
         ]
 
-        # Verify Python-specific file
         expected_python_call = call("pyproject.toml", "python/pyproject.toml.tpl")
 
         all_expected_calls = expected_common_calls + [expected_python_call]
@@ -104,14 +102,12 @@ def test_library_create_rust_success(mock_create_repo):
 
         generator.create()
 
-        # Verify common template files are written
         expected_common_calls = [
             call(".gitignore", "rust/gitignore.tpl"),
             call("Makefile", "rust/Makefile.tpl"),
             call("README.md", "rust/README.md.tpl"),
         ]
 
-        # Verify Rust-specific file
         expected_rust_call = call("Cargo.toml", "rust/Cargo.lib.toml.tpl")
 
         all_expected_calls = expected_common_calls + [expected_rust_call]
@@ -168,7 +164,6 @@ def test_cli_create_python_success_with_gh(mock_create_repo):
             ]
         )
 
-        # Verify common template files are written
         expected_template_calls = [
             call(".gitignore", "python/gitignore.tpl"),
             call("Makefile", "cli/python/Makefile.tpl"),
@@ -202,7 +197,6 @@ def test_cli_create_rust_success(mock_create_repo):
 
         generator.create()
 
-        # Verify common template files are written
         expected_template_calls = [
             call(".gitignore", "rust/gitignore.tpl"),
             call("Makefile", "cli/rust/Makefile.tpl"),

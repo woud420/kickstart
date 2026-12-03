@@ -33,9 +33,6 @@ MarkerStyle = Literal["markdown", "yaml"]
 # the comment syntax or forge a different marker.
 _ARTIFACT_ID_PATTERN = re.compile(r"^[a-z0-9][a-z0-9-]*$")
 
-# Line-leading marker prefixes in either style. Only full-line markers are
-# meaningful to the parser, so prose that merely mentions the syntax mid-line
-# is allowed; a line that opens like a marker is rejected fail-closed.
 _MARKER_LINE_PREFIXES = (
     "<!-- kickstart:begin",
     "<!-- kickstart:end",
@@ -43,7 +40,6 @@ _MARKER_LINE_PREFIXES = (
     "# kickstart:end",
 )
 
-# Exact marker lines, matched against a line with its newline stripped.
 _MARKDOWN_MARKER_PATTERN = re.compile(r"<!-- kickstart:(begin|end) ([a-z0-9][a-z0-9-]*) -->[ \t]*")
 _YAML_MARKER_PATTERN = re.compile(r"# kickstart:(begin|end) ([a-z0-9][a-z0-9-]*)[ \t]*")
 

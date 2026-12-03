@@ -73,7 +73,6 @@ def test_unsetting_an_extension_plans_read_only_then_rewrites_only_its_fence(tmp
     assert text.endswith("\nOur own notes below the fence.\n")
     old_tail = before[ARCHITECTURE].split(b"<!-- kickstart:end architecture-readme -->")[1]
     assert after[ARCHITECTURE].split(b"<!-- kickstart:end architecture-readme -->")[1] == old_tail
-    # Apart from the seed list, the manifest now matches what generation records without the extension.
     fresh = manifest(service(tmp_path / "fresh"))
     assert {**manifest(root), "ownership": None} == {**fresh, "ownership": None}
 

@@ -344,7 +344,6 @@ def test_system_member_needs_a_workflow_in_its_system_root(tmp_path: Path) -> No
     scaffold_system_root(tmp_path, workflow=False)
     member = tmp_path / "tools" / "demo"
     scaffold_member_repo(member)
-    # A nested workflow never runs on GitHub, so it cannot stand in for the root's.
     (member / WORKFLOWS).mkdir(parents=True)
     (member / WORKFLOWS / "ci.yml").write_text("name: ci\n", encoding="utf-8")
 

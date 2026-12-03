@@ -127,7 +127,6 @@ def test_legacy_readme_moves_its_layout_list_below_the_fence_and_comes_out_clean
     below = text.partition(END)[2]
     assert below.startswith(f"\n## Layout\n\n{ARCHITECTURE_LAYOUT_OWNERSHIP}\n\n")
     assert layout_entries(below) == entries
-    # A pristine 0.4.6 README ends up exactly as the current generator writes it.
     assert readme.read_bytes() == fresh
     assert all_clean(root)
 

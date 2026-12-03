@@ -122,7 +122,6 @@ FACT_RULES: tuple[FactRule, ...] = (
     FactRule("execution.platforms", "cloudflare-workers", _WRANGLER),
 )
 
-# Manifest fields the fact check never reads; documented in docs/contracts/scaffold-drift.md.
 UNCHECKED_FIELDS: tuple[str, ...] = (
     "project.*",
     "execution.models",

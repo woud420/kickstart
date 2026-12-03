@@ -317,17 +317,14 @@ def test_terraform_environments_coverage(create_mocks):
         generator = SystemGenerator("test", False, {}, workspace_tooling="bun-turbo")
         generator.create()
 
-        # Check that terraform files are created for each environment
         terraform_calls = [
             call
             for call in mock_write_template.call_args_list
             if any(f"infra/terraform/env/{env}" in str(call) for env in expected_envs)
         ]
 
-        # Should have 3 files per environment (main.tf, variables.tf, tfvars example)
         assert len(terraform_calls) == len(expected_envs) * 3
 
-        # Check specific calls exist
         for env in expected_envs:
             main_tf_call = call(f"infra/terraform/env/{env}/main.tf", "terraform_env_main.tf")
             variables_tf_call = call(f"infra/terraform/env/{env}/variables.tf", "variables.tf")
@@ -344,7 +341,6 @@ def test_monorepo_name_passed_to_templates(create_mocks):
         generator = SystemGenerator("my-awesome-repo", False, {}, workspace_tooling="bun-turbo")
         generator.create()
 
-        # Check that monorepo name is passed to templates
         makefile_call = next(
             template_call
             for template_call in mock_write_template.call_args_list

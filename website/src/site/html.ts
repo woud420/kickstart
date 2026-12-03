@@ -34,8 +34,6 @@ function lineCount(text: string): number {
   return text.split("\n").length;
 }
 
-// Reserve room for the tallest command and tree so switching tabs never
-// shifts the page.
 const commandLines = Math.max(...commandExamples.map((example) => lineCount(formatCommand(example.command))));
 const shapeLines = Math.max(...commandExamples.map((example) => lineCount(exampleTree(example))));
 
@@ -81,8 +79,6 @@ function releaseNotesFor(meta: ProjectMeta): ReleaseNote[] {
   return [currentReleaseNote(meta), ...releaseNotes];
 }
 
-// Backtick spans in curated copy render as inline code; short ones never
-// break across lines.
 function renderInlineCode(text: string): string {
   return text
     .split("`")
@@ -99,8 +95,6 @@ function renderReleaseHighlights(highlights: string[]): string {
   return highlights.map((highlight) => `<li>${renderInlineCode(highlight)}</li>`).join("");
 }
 
-// The newest release is open; older ones collapse so the changelog
-// supports the page instead of becoming most of it.
 function renderReleaseNotes(meta: ProjectMeta): string {
   return releaseNotesFor(meta)
     .map(
@@ -141,16 +135,12 @@ function renderComponentMap(components: GeneratedComponent[]): string {
     .join("");
 }
 
-// Long install URLs wrap at path segments, never mid-word, and the pipe
-// stays with the shell it feeds.
 function renderBreakableCommand(command: string): string {
   return escapeHtml(command)
     .replace(/([^:/])\/(?=[^/])/g, "$1/<wbr>")
     .replace(/ \| (\S+)$/, ' <span class="nowrap">| $1</span>');
 }
 
-// Every example's map is in the page, stacked in one grid cell, so the
-// panel always reserves the tallest map and switching tabs never moves it.
 function renderComponentMaps(): string {
   const examples = commandExamples.length > 0 ? commandExamples : [firstExample];
   return examples

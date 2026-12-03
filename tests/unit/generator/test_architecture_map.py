@@ -28,7 +28,6 @@ from src.stack.profile import stack_registry
 
 ARCHITECTURE = "docs/architecture/README.md"
 END = end_marker("architecture-readme") + "\n"
-# A backticked token containing a slash names a repository path.
 _PATH_TOKEN = re.compile(r"`([^`\s]*/[^`\s]*)`")
 
 
@@ -70,7 +69,6 @@ def _cases() -> list[Case]:
     cases.extend(
         _system(f"{runtime}-{cloud}", runtime=runtime, cloud=cloud)
         for runtime, profile in stack_registry.system_runtimes.items()
-        # A local-only runtime has no provider targets and refuses a named cloud.
         for cloud in (("none",) if profile.local_only else stack_registry.clouds)
     )
     cases.extend(_system(f"knowledge-{knowledge}", knowledge=knowledge) for knowledge in stack_registry.knowledge)
@@ -118,13 +116,11 @@ def _remove_and_update_owned_list(root: Path, removed: tuple[str, ...]) -> None:
     for directory in removed:
         shutil.rmtree(root / directory)
 
-    # Nothing kickstart owns names the removed directories; only the project's list is stale.
     stale = _missing_paths(root)
     assert stale and all(token.startswith(removed) for token in stale)
     fenced = (root / ARCHITECTURE).read_text(encoding="utf-8").partition(END)[0]
     assert not any(directory in fenced for directory in removed)
 
-    # The documented step: edit the project-owned list below the fence.
     readme = root / ARCHITECTURE
     kept = [line for line in readme.read_text(encoding="utf-8").splitlines(keepends=True)
             if not any(f"`{directory}" in line for directory in removed)]
@@ -145,7 +141,6 @@ def test_removing_a_directory_a_recorded_fact_names_leaves_only_that_fact_unsupp
 
     _remove_and_update_owned_list(root, ("infra/terraform",))
 
-    # The map is clean; what remains is the manifest still recording Terraform.
     assert inspect_docs(root).in_sync and inspect_ownership(root).in_sync
     drift = inspect_drift(root)
     assert all(entry.ok for entry in drift.entries)
@@ -178,12 +173,10 @@ def test_pre_change_system_readme_is_brought_to_clean_by_adopt_apply(tmp_path: P
     assert "+## Layout" in drift.diff and "+- Entrypoint: see `src/`" in drift.diff
     assert not inspect_drift(root).in_sync and not inspect_repo(root).complete
 
-    # The supported step: `kickstart adopt --apply` re-renders the fence and keeps the list below it.
     assert apply_rerender(plan_rerender(root)).writes == (ARCHITECTURE,)
     assert readme.read_text(encoding="utf-8") == fresh
 
     assert _all_clean(root)
-    # From then on the list is the project's: removing a directory needs only a list edit.
     shutil.rmtree(root / "tools")
     readme.write_text(readme.read_text(encoding="utf-8").replace("- `tools/` — automation and internal CLIs\n", ""))
     assert _missing_paths(root) == []

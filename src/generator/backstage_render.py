@@ -20,7 +20,6 @@ _SPEC_TYPES: dict[str, str] = {
 _COMPONENT_REQUIRED_LINES = ("apiVersion:", "kind:", "name:", "type:", "lifecycle:", "owner:")
 _SYSTEM_REQUIRED_LINES = ("apiVersion:", "kind:", "name:", "owner:")
 
-# Unquoted values must survive YAML's implicit scalar conversions.
 _PLAIN_YAML_SAFE = re.compile(r"[A-Za-z][A-Za-z0-9._/-]*(?::[A-Za-z0-9._/-]+)*")
 _YAML_RESERVED = frozenset({"null", "~", "true", "false", "yes", "no", "on", "off", "y", "n"})
 

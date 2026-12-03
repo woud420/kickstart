@@ -29,7 +29,6 @@ class ExtensionConfig:
     name: str
     extension_type: str
     templates: tuple[TemplateConfig, ...]
-    # Main-group packages the generated pyproject.toml declares for this extension.
     dependencies: tuple[PythonDependency, ...] = ()
     directories: tuple[str, ...] = ()
 
@@ -71,8 +70,6 @@ class Extension:
         Args:
             writer: Object that provides file writing capabilities
         """
-        # Extensions layer over the core scaffold, so they may replace core files
-        # (for example the SQLite settings, .gitignore and .env.example).
         for template in self.config.templates:
             writer.replace_template(template.target, template.template, **template.vars)
 
@@ -106,7 +103,6 @@ class ExtensionManager:
 
     def _setup_default_extensions(self) -> None:
         """Setup default extension configurations."""
-        # Database extensions
         postgres_config = ExtensionConfig(
             name="postgres",
             extension_type="database",
@@ -135,7 +131,6 @@ class ExtensionManager:
         )
         self._register_extension(DatabaseExtension(sqlite_config))
 
-        # Cache extensions
         redis_config = ExtensionConfig(
             name="redis",
             extension_type="cache",
@@ -147,7 +142,6 @@ class ExtensionManager:
         )
         self._register_extension(CacheExtension(redis_config))
 
-        # Authentication extensions
         jwt_config = ExtensionConfig(
             name="jwt",
             extension_type="auth",
@@ -212,7 +206,6 @@ class ExtensionManager:
         self, database: str | None, cache: str | None, auth: str | None
     ) -> list[tuple[Extension, str]]:
         """Return the selected extensions with their log labels, in application order."""
-        # Order matters: database, then cache, then auth.
         selections = (
             ("database", database, "database"),
             ("cache", cache, "cache"),

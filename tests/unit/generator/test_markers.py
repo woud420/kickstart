@@ -101,7 +101,6 @@ def test_find_rejects_marker_like_lines_anywhere() -> None:
     for text in (stray_after, trailing_prose, invalid_id, indented):
         with pytest.raises(MarkerError):
             find_fenced_region(text, "agent-map")
-    # The same globally-malformed file must also refuse replacement.
     with pytest.raises(MarkerError):
         replace_fenced_region(stray_after, "agent-map", "new body\n")
 
