@@ -79,15 +79,15 @@ def create_mocks():
 def test_monorepo_cloud_selection():
     generator = SystemGenerator("test", False, {}, cloud="gcp", knowledge="obsidian", workspace_tooling="bun-turbo")
 
-    assert generator._clouds() == ["gcp"]
-    assert generator._include_obsidian() is True
-    assert generator._include_backstage() is False
+    assert generator.selection.clouds == ("gcp",)
+    assert generator.selection.include_obsidian is True
+    assert generator.selection.include_backstage is False
 
 
 def test_monorepo_multi_cloud_includes_cloudflare():
     generator = SystemGenerator("test", False, {}, cloud="multi", workspace_tooling="bun-turbo")
 
-    assert generator._clouds() == ["aws", "gcp", "cloudflare"]
+    assert generator.selection.clouds == ("aws", "gcp", "cloudflare")
     assert generator._template_vars()["include_cloudflare"] is True
     assert generator._template_vars()["cloud_label"] == "AWS, GCP, CLOUDFLARE"
     assert generator._template_vars()["uses_bun_turbo"] is True
@@ -96,7 +96,7 @@ def test_monorepo_multi_cloud_includes_cloudflare():
 def test_monorepo_cloudflare_only_selection():
     generator = SystemGenerator("test", False, {}, cloud="cloudflare", workspace_tooling="bun-turbo")
 
-    assert generator._clouds() == ["cloudflare"]
+    assert generator.selection.clouds == ("cloudflare",)
     assert generator._template_vars()["include_aws"] is False
     assert generator._template_vars()["include_gcp"] is False
     assert generator._template_vars()["include_cloudflare"] is True
@@ -105,16 +105,16 @@ def test_monorepo_cloudflare_only_selection():
 def test_monorepo_cloudflare_workers_runtime_selection():
     generator = SystemGenerator("test", False, {}, cloud="cloudflare", runtime="cloudflare-workers", workspace_tooling="bun-turbo")
 
-    assert generator._uses_kubernetes() is False
-    assert generator._uses_cloudflare_workers() is True
+    assert generator.selection.uses_kubernetes is False
+    assert generator.selection.uses_cloudflare_workers is True
     assert generator._template_vars()["runtime_label"] == "Cloudflare Workers"
 
 
 def test_monorepo_hybrid_runtime_selection():
     generator = SystemGenerator("test", False, {}, runtime="hybrid", workspace_tooling="bun-turbo")
 
-    assert generator._uses_kubernetes() is True
-    assert generator._uses_cloudflare_workers() is True
+    assert generator.selection.uses_kubernetes is True
+    assert generator.selection.uses_cloudflare_workers is True
 
 
 def test_monorepo_rejects_invalid_profile_options():
@@ -246,7 +246,7 @@ def test_local_runtime_contract_records_only_compose_and_ci():
     assert generator._execution_models(selection) == ("container",)
     assert generator._runtime_platforms(selection) == ("local",)
     assert generator._artifact_contract(selection).manifest() == {"local": "compose", "ci": "github-actions"}
-    assert generator._clouds() == []
+    assert generator.selection.clouds == ()
     assert generator._template_vars()["local_only"] is True
 
 
@@ -353,7 +353,6 @@ def test_monorepo_name_passed_to_templates(create_mocks):
         )
 
         assert makefile_call.kwargs["monorepo_name"] == "my-awesome-repo"
-        assert makefile_call.kwargs["system_name"] == "my-awesome-repo"
-        assert makefile_call.kwargs["workspace_tooling"] == "bun-turbo"
+        assert makefile_call.kwargs["uses_bun_turbo"] is True
         assert readme_call.kwargs["monorepo_name"] == "my-awesome-repo"
-        assert readme_call.kwargs["system_name"] == "my-awesome-repo"
+        assert readme_call.kwargs["workspace_tooling_label"] == "Bun + Turbo"

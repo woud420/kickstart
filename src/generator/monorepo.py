@@ -19,10 +19,6 @@ class SystemGenerator(BaseGenerator):
     spec: SystemSpec
     selection: SystemSelection
 
-    VALID_CLOUDS = set(stack_registry.clouds)
-    VALID_KNOWLEDGE = set(stack_registry.knowledge)
-    VALID_RUNTIMES = set(stack_registry.system_runtimes)
-    
     def __init__(
         self,
         name: str,
@@ -74,8 +70,8 @@ class SystemGenerator(BaseGenerator):
         template_plan = TemplatePlan.from_templates(selection.templates, template_vars)
         
         success_message: str = (
-            f"System '{self.name}' scaffolded as a monorepo for {self._runtime_label()} "
-            f"with {self._artifact_label()} artifacts in '{self.project}'."
+            f"System '{self.name}' scaffolded as a monorepo for {selection.runtime_label} "
+            f"with {selection.artifact_label} artifacts in '{self.project}'."
         )
         
         def github_create_fn() -> bool | None:
@@ -101,7 +97,7 @@ class SystemGenerator(BaseGenerator):
     
     def _setup_system_specific(self) -> bool:
         """Setup system-specific files and structure."""
-        if self._uses_kubernetes():
+        if self.selection.uses_kubernetes:
             if self.helm:
                 self._create_helm_structure()
             else:
@@ -110,39 +106,6 @@ class SystemGenerator(BaseGenerator):
         self.write_template("Makefile", "Makefile.tpl", **self._template_vars())
         self.write_template("README.md", "README.md.tpl", **self._template_vars())
         return True
-
-    def _validate_options(self) -> None:
-        """Validate system profile options."""
-        self._selection()
-
-    def _normalize_runtime(self, runtime: str) -> str:
-        return stack_registry.normalize_system_runtime(runtime)
-
-    def _selection(self) -> SystemSelection:
-        """Return the validated stack selection for this system."""
-        return self.selection
-
-    def _clouds(self) -> list[str]:
-        """Return concrete cloud providers to scaffold."""
-        return list(self._selection().clouds)
-
-    def _include_backstage(self) -> bool:
-        return self._selection().include_backstage
-
-    def _include_obsidian(self) -> bool:
-        return self._selection().include_obsidian
-
-    def _uses_kubernetes(self) -> bool:
-        return self._selection().uses_kubernetes
-
-    def _uses_cloudflare_workers(self) -> bool:
-        return self._selection().uses_cloudflare_workers
-
-    def _runtime_label(self) -> str:
-        return self._selection().runtime_label
-
-    def _artifact_label(self) -> str:
-        return self._selection().artifact_label
 
     def _execution_models(self, selection: SystemSelection) -> tuple[str, ...]:
         """Return execution models represented by this system scaffold."""
@@ -180,16 +143,13 @@ class SystemGenerator(BaseGenerator):
     def _template_vars(self) -> dict[str, TemplateValue]:
         selection = self.selection
         return {
-            "system_name": self.name,
             "monorepo_name": self.name,
             "service_name": self.name,
             "cloud": selection.cloud,
-            "clouds": list(selection.clouds),
             "provider_targets": list(selection.clouds),
             "cloud_label": selection.cloud_label,
             "runtime": selection.runtime,
             "runtime_label": selection.runtime_label,
-            "workspace_tooling": selection.workspace_tooling,
             "workspace_tooling_label": selection.workspace_tooling_label,
             "uses_bun_turbo": selection.uses_bun_turbo,
             "include_aws": "aws" in selection.clouds,
