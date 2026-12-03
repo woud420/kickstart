@@ -11,7 +11,7 @@ Use the installed `kickstart` binary when asked to create, scaffold, generate, o
 
 ## Hot Path
 
-Confirm `kickstart` exists. Read `kickstart create --help` only when syntax is unclear. Generate with an explicit `--root`, then inspect `.kickstart/scaffold.json` and `AGENTS.md` before extending.
+Confirm `kickstart` exists. Read `kickstart create --help` only when syntax is unclear. Generate with an explicit `--root`, then read `AGENTS.md` before extending; orientation never requires reading `.kickstart/scaffold.json`, which is state for kickstart's own commands.
 
 Common patterns:
 
