@@ -65,15 +65,6 @@ class KnowledgeProfile:
 
 
 @dataclass(frozen=True)
-class ArtifactToolProfile:
-    """Generated artifact tool metadata."""
-
-    id: str
-    display_name: str
-    aliases: tuple[str, ...] = ()
-
-
-@dataclass(frozen=True)
 class WorkspaceToolingProfile:
     """System workspace tooling metadata."""
 
@@ -122,4 +113,4 @@ class SystemSelection:
         return ", ".join(self.clouds).upper() if self.clouds else "local-only"
 
 
-Profile = LanguageProfile | RuntimeProfile | CloudProfile | KnowledgeProfile | ArtifactToolProfile | WorkspaceToolingProfile
+Profile = LanguageProfile | RuntimeProfile | CloudProfile | KnowledgeProfile | WorkspaceToolingProfile

@@ -2,7 +2,6 @@
 
 from src.stack.registry import StackProfileRegistry, stack_registry
 from src.stack.types import (
-    ArtifactToolProfile,
     CloudProfile,
     KnowledgeProfile,
     LanguageProfile,
@@ -15,7 +14,6 @@ from src.stack.types import (
 
 __all__ = [
     "CloudProfile",
-    "ArtifactToolProfile",
     "KnowledgeProfile",
     "LanguageProfile",
     "RuntimeProfile",

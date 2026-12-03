@@ -32,7 +32,6 @@ class StackProfileRegistry:
         self.system_runtimes = dict(defaults.system_runtimes)
         self.clouds = dict(defaults.clouds)
         self.knowledge = dict(defaults.knowledge)
-        self.artifact_tools = dict(defaults.artifact_tools)
         self.workspace_tooling = dict(defaults.workspace_tooling)
 
     def normalize_language(self, language: str) -> str:
