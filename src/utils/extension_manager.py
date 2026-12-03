@@ -9,7 +9,6 @@ types (database, cache, auth) with configuration-driven approach.
 
 from collections.abc import Sequence
 from dataclasses import dataclass
-from pathlib import Path
 from typing import Protocol
 from src.stack.python_dependencies import (
     JWT_DEPENDENCIES,
@@ -36,25 +35,12 @@ class ExtensionConfig:
 class ExtensionWriter(Protocol):
     """Protocol for objects that can write extension files."""
 
-    def write_template(self, target: str, template_path: str, **vars: TemplateValue) -> bool:
-        """Write a template file to target path."""
-        ...
-
     def replace_template(self, target: str, template_path: str, **vars: TemplateValue) -> bool:
         """Write a template file, replacing one already written."""
         ...
 
     def create_directories(self, directories: Sequence[str]) -> bool:
         """Create directories."""
-        ...
-
-    def write_content(self, target_path: str, content: str) -> bool:
-        """Write content to target path."""
-        ...
-
-    @property
-    def template_dir(self) -> Path:
-        """Get template directory path."""
         ...
 
 
@@ -75,18 +61,6 @@ class Extension:
 
         if self.config.directories:
             writer.create_directories(self.config.directories)
-
-
-class DatabaseExtension(Extension):
-    """Database extension marker."""
-
-
-class CacheExtension(Extension):
-    """Cache extension marker."""
-
-
-class AuthExtension(Extension):
-    """Authentication extension marker."""
 
 
 class ExtensionManager:
@@ -112,7 +86,7 @@ class ExtensionManager:
             ),
             dependencies=POSTGRES_DEPENDENCIES,
         )
-        self._register_extension(DatabaseExtension(postgres_config))
+        self._register_extension(Extension(postgres_config))
         sqlite_config = ExtensionConfig(
             name="sqlite",
             extension_type="database",
@@ -129,7 +103,7 @@ class ExtensionManager:
             dependencies=SQLITE_DEPENDENCIES,
             directories=("migrations",),
         )
-        self._register_extension(DatabaseExtension(sqlite_config))
+        self._register_extension(Extension(sqlite_config))
 
         redis_config = ExtensionConfig(
             name="redis",
@@ -140,7 +114,7 @@ class ExtensionManager:
             ),
             dependencies=REDIS_DEPENDENCIES,
         )
-        self._register_extension(CacheExtension(redis_config))
+        self._register_extension(Extension(redis_config))
 
         jwt_config = ExtensionConfig(
             name="jwt",
@@ -151,7 +125,7 @@ class ExtensionManager:
             ),
             dependencies=JWT_DEPENDENCIES,
         )
-        self._register_extension(AuthExtension(jwt_config))
+        self._register_extension(Extension(jwt_config))
 
     def _register_extension(self, extension: Extension) -> None:
         """Register an extension in the manager.
@@ -231,22 +205,3 @@ class ExtensionManager:
             extension_type in self._extensions
             and name in self._extensions[extension_type]
         )
-
-    def get_supported_extensions(self) -> dict[str, list[str]]:
-        """Get all supported extensions by type.
-
-        Returns:
-            Dictionary mapping extension types to lists of supported names
-        """
-        result: dict[str, list[str]] = {}
-        for ext_type, extensions in self._extensions.items():
-            result[ext_type] = list(extensions.keys())
-        return result
-
-    def register_custom_extension(self, extension: Extension) -> None:
-        """Register a custom extension.
-
-        Args:
-            extension: Custom extension to register
-        """
-        self._register_extension(extension)
