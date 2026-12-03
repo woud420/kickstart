@@ -27,7 +27,3 @@ class TemplateConfigDict(TemplatePathConfig, total=False):
     """Template target/source mapping with optional render variables."""
 
     vars: TemplateVars
-
-ErrorContextValue = str | int | float | bool | None
-ErrorContext = Mapping[str, ErrorContextValue]
-MutableErrorContext = dict[str, ErrorContextValue]

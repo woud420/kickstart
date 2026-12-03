@@ -23,7 +23,6 @@ from src.telemetry.reporter import TelemetryReporter, default_telemetry_reporter
 from src.utils.errors import (
     DirectoryCreationError,
     ExtensionError,
-    FileOperationError,
     InvalidProjectNameError,
     KickstartError,
     LanguageNotSupportedError,
@@ -50,7 +49,6 @@ _CONFIGURATION_ERRORS = (
 )
 _PROJECT_CREATION_ERRORS = (
     DirectoryCreationError,
-    FileOperationError,
     ManifestShapeError,
     MarkerError,
     ProjectCreationError,
