@@ -1,8 +1,8 @@
 """Every generated scaffold satisfies its own adoption check.
 
-docs/scaffold-contract.md, STANDARD_ARTIFACTS in src/generator/adoption.py,
-and what generators actually emit are three descriptions of the same ENG-9
-baseline. This test pins the round trip so the three legs cannot drift
+docs/scaffold-contract.md, LEVEL1_ARTIFACTS and LEVEL2_ARTIFACTS in
+src/generator/adoption.py, and what generators actually emit are three
+descriptions of the same ENG-9 baseline. This test pins the round trip so the three legs cannot drift
 apart silently: each scaffold in the widest generation matrix the suite and
 evals already use (plus every remaining kind, language, runtime, extension,
 `--helm` and system profile) is generated into a temp directory and must report
