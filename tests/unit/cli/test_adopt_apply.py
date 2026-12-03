@@ -6,7 +6,9 @@ import json
 import os
 from pathlib import Path
 
+from click import unstyle
 import pytest
+from typer import rich_utils
 from typer.testing import CliRunner
 
 from src.cli.main import app
@@ -169,8 +171,14 @@ def test_a_failed_write_exits_2(tmp_path: Path, monkeypatch: pytest.MonkeyPatch)
     assert tree(root) == before
 
 
-def test_help_describes_the_dry_run_apply_and_exit_codes() -> None:
+@pytest.mark.parametrize("force_terminal", [False, True])
+def test_help_describes_the_dry_run_apply_and_exit_codes(
+    monkeypatch: pytest.MonkeyPatch, force_terminal: bool
+) -> None:
+    # CI forces a styled terminal, which splits an option name across colour codes.
+    monkeypatch.setattr(rich_utils, "FORCE_TERMINAL", force_terminal)
     result = runner.invoke(app, ["adopt", "--help"], env={"COLUMNS": "200"})
     assert result.exit_code == 0
+    plain = " ".join(unstyle(result.output).split())
     for phrase in ("--apply", "dry run", "never creates a file", "1 = a managed doc is missing"):
-        assert phrase in text(result)
+        assert phrase in plain
