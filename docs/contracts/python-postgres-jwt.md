@@ -41,10 +41,7 @@ with no database extension it is the core example. SQLite owns its own separate
 seed, with or without `--example`.
 
 The Postgres schema does not contain the core example's `password_hash` or
-`deactivated_at` columns. No currently emitted Python code queries them. Older
-templates under `python/core/services/`, `python/core/model/entities/user/`,
-`python/dao/`, and `python/repository/` are not part of the current core render
-plan and do not establish a generated persistence contract.
+`deactivated_at` columns. No emitted Python code queries them.
 
 Apply the example migration once to a new database, using a role that can install
 `uuid-ossp` (or have an administrator install that extension first):

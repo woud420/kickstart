@@ -40,7 +40,7 @@ Purpose: kickstart generates deterministic starter repos for humans and coding a
 - `system` is the aggregate repo type. The legacy `mono` and `monorepo` aliases were removed.
 - A project created in a system's component slot is a system member (`repo_layout: system-member`, no `.github/`); the system root's make targets and `test.yml` discover and run members when they run.
 - Service runtimes are `container` and `cloudflare-workers`.
-- Manifest readers accept 3.0, 3.1, 3.2 and 4.0; fresh generation emits 4.0 after the tested explicit `migrate` path. Schema 4.0 represents Workers as service execution profiles.
+- Manifest readers accept 3.0, 3.1, 3.2 and 4.0; fresh generation emits 4.0, and older manifests move only through explicit `kickstart migrate`. Schema 4.0 represents Workers as service execution profiles.
 - Cloudflare Workers are not Docker containers. Cloudflare Containers are reserved for future support.
 - Fresh schema-4 manifests persist per-file ownership. `plan --ownership` inspects recorded fences and structural facts; `kickstart ownership PATH...` answers the same per path across nested manifests; migration leaves historical ownership unrecorded.
 - Generated docs and `.kickstart/scaffold.json` are baseline output. `--knowledge` only controls external Obsidian/Backstage metadata.
@@ -49,8 +49,10 @@ Purpose: kickstart generates deterministic starter repos for humans and coding a
 
 - Prefer typed dataclasses and explicit plans over untyped dictionaries.
 - Keep generators as orchestration; move repeated data into layouts, template plans, language setup plans, or stack defaults.
+- Generators read as: normalize input into a spec, select a stack profile, get directory and template plans, execute the plan, run narrow language/runtime setup.
 - Refactor only for human/agent clarity or to address a weakly tested path.
 - Do not change generated behavior accidentally. If behavior changes, update tests and say so.
+- Do not edit tests just to make a refactor pass.
 - Do not commit local reports, scratch files, or idea notes.
 
 ## Validation
@@ -69,6 +71,8 @@ cd website && bun run check
 ```
 
 For generator wiring changes, also run the evals in `docs/operations/evals.md` and report both command output and failure classes (see the `scaffold-evals` skill).
+
+Report the files changed, whether behavior changed, test command output, and the generated-output diff when relevant; for release or build changes, also the `make package` and `make binary` results when run locally.
 
 ## Releases
 

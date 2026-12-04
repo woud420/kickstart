@@ -108,7 +108,7 @@ export const documentationPages: readonly DocPage[] = [
       { id: "updates", title: "Update or remove kickstart", blocks: [
         p("These commands manage installations made with the installer script. For a Homebrew installation, use brew upgrade and brew uninstall instead."),
         code("kickstart upgrade", "Update"),
-        p("An upgrade may print a separate managed-layout repair command. Follow the printed instructions rather than trying to move a running binary payload yourself. Use kickstart uninstall --help to review removal options."),
+        p("An upgrade also repairs an older nested payload layout when it finds one; do not move a running binary payload yourself. Use kickstart uninstall --help to review removal options."),
       ] },
       { id: "switch-to-homebrew", title: "Switch to Homebrew", blocks: [
         p("An earlier ~/.local/bin/kickstart can shadow the Homebrew launcher on PATH. Remove the standalone installation first with its own uninstall, then install with Homebrew and check which launcher your shell runs."),
@@ -201,7 +201,7 @@ export const documentationPages: readonly DocPage[] = [
     title: "Work with a coding agent",
     group: "Guides",
     summary: "Give your agent a project contract before asking it to add behavior.",
-    sources: ["docs/agent-guide.md", "docs/agent-contributing.md", "AGENTS.md"],
+    sources: ["docs/agent-guide.md", "AGENTS.md"],
     sections: [
       { id: "start-with-intent", title: "Start with a concrete intent", blocks: [
         p("Choose a supported project type, language, runtime, and destination before generating. Pass an explicit --root so the output stays separate from unrelated work. Add --gh only when you want kickstart to create a GitHub repository."),
@@ -310,7 +310,7 @@ export const documentationPages: readonly DocPage[] = [
         p("Options are not freely interchangeable across every stack. The project guide lists implemented runtime and extension combinations; unsupported combinations fail explicitly."),
       ] },
       { id: "machine-output", title: "Machine-readable reports", blocks: [
-        p("adopt (with or without --check), drift, and plan support --json. Use the exit status and report together; a nonzero result may represent an expected conformance gap rather than a crashed command. Check the installed command's --help for its exact contract."),
+        p("adopt (with or without --check), amend, drift, migrate, ownership, and plan support --json. Use the exit status and report together; a nonzero result may represent an expected conformance gap rather than a crashed command. Check the installed command's --help for its exact contract."),
       ] },
     ],
   },

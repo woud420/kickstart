@@ -1,10 +1,8 @@
 # Plan Command Drift Scope
 
-Checked: 2026-07-15
-
-`kickstart plan REPO [--json]` is the read-only docs-drift frontend. This
+`kickstart plan REPO [--json]` is the read-only docs-drift check. This
 contract pins what it covers, what it deliberately defers, and its output
-shape, so the broader drift work builds on it instead of forking it.
+shape.
 
 ## Covered
 
@@ -23,8 +21,9 @@ Each is re-rendered from `.kickstart/scaffold.json` alone, via
 `ScaffoldContract.from_manifest` plus the recorded `project.name`
 (`managed_docs_projections`), and compared byte-for-byte only inside its named
 ownership fence. A manifest without a non-empty `project.name` is a usage error.
-`plan --ownership`, `kickstart drift` and the `adopt --check` drift report reuse
-the same comparison.
+`plan --ownership`, [`kickstart drift`](scaffold-drift.md) and the
+`adopt --check` drift report reuse the same comparison; `drift` also checks
+Makefile targets, CI workflows and recorded facts.
 
 The architecture README's fence holds its title, intro, Selected Capabilities
 and Start Here, all derived from the manifest. Its `## Layout` list sits below
@@ -49,17 +48,12 @@ the TypeScript Worker docs profile, and Rust selects only the default profile.
 Legacy manifests without language still match either profile. An unsupported
 explicit Worker language is a target error, rather than an ambiguous fallback.
 
-## Deferred — and to whom
+## Deferred
 
-- Full managed-envelope drift (Makefile targets, CI workflows, artifact
-  files) and drift classes for co-owned files: the schema-4
-  [scaffold drift command](scaffold-drift.md). `plan` is its docs-projection library
-  sibling (`src/generator/docs_plan.py`, alongside `adoption.py`), not a fork.
-- Re-rendering a drifted fence: `kickstart adopt --apply`. `plan` never writes.
 - Inserting fences or the manifest into pre-fence repos: the rest of the adopt
-  write path (ENG-11), still undecided.
-- Worker profile selection for legacy manifests: it is recovered from explicit
-  language; legacy manifests without it remain ambiguous.
+  write path, undecided.
+- Worker profile selection for legacy manifests without `project.language`:
+  they remain ambiguous.
 
 ## Exit codes and JSON
 

@@ -2,7 +2,7 @@
 
 Date: 2026-12-01
 
-Status: accepted when the pull request that introduces it merges.
+Status: accepted.
 
 ## Context
 

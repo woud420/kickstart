@@ -1,7 +1,5 @@
 # Backstage Export
 
-Checked: 2026-07-15
-
 `kickstart export backstage [REPO]` writes or refreshes `catalog-info.yaml`
 deterministically from `.kickstart/scaffold.json`. The mapping is the verb's;
 human judgment (real owner, lifecycle, description) belongs to the
@@ -42,4 +40,4 @@ preserved: a project-kind change requires re-creating the file.
 0 = exported cleanly (created/updated/unchanged); 1 = refused (unfenced or
 malformed existing file) or exported with validation warnings (a required
 entity line is missing after user edits); 2 = usage error (no repository or
-no usable manifest). Obsidian export is a planned follow-up.
+no usable manifest).

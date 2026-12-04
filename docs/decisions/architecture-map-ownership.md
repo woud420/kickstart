@@ -32,10 +32,8 @@ the project, never uneditable and unchecked. Options considered:
 
 - **Derive the list from the live tree.** Rejected. The fence would then
   depend on current files rather than recorded data, every directory change
-  would surface as drift, and the only fix would be re-rendering the fence,
-  which needed a write command kickstart did not have. (`kickstart adopt
-  --apply` now re-renders fences, but a kickstart run per directory change
-  would still be the wrong owner for a project's map.)
+  would surface as drift, and a kickstart run per directory change is the
+  wrong owner for a project's map.
 - **Record the generated directory list in the manifest and re-render from
   it.** Rejected. It needs a schema change, and the recorded list goes stale
   the same way the fenced one did, with no write path that changes the
@@ -49,65 +47,29 @@ the project, never uneditable and unchecked. Options considered:
   project a correct starting point that it can keep current without touching
   a region kickstart owns.
 
-With nothing unrecorded left inside it, the fence is byte-compared like every
-other managed doc. The presence-only exception for this file ends.
-
 ## Start Here stays managed
 
-Start Here is derivable from the manifest, so it stays inside the fence. Its
-entrypoint line is now true for every kind:
-
-- a CLI names its recorded `project.entrypoint`;
-- a system has no root entrypoint and no `src/`. The line says so and points
-  at the manifest's `composition.component_slots` record rather than naming
-  the slot directories, because a project may remove an unused slot (the
-  0.4.6 example removed `libs/` and `tools/`) and a fenced line naming it
-  would be false and uneditable, the problem this record solves;
-- every other kind points at `src/`, its application source.
+Start Here is derivable from the manifest, so it stays inside the fence. A CLI
+names its recorded `project.entrypoint`, and every kind other than a CLI or a
+system points at `src/`. A system has no root entrypoint and no `src/`, so its
+line points at the manifest's `composition.component_slots` record rather than
+naming the slot directories: a project may remove an unused slot, and a fenced
+line naming it would be false and uneditable.
 
 ## Consequences
 
-- No schema change. `architecture-readme` stays the ownership tag; its check
-  is now `fenced-content`. The docs-plan `presence-only` status and the
-  `fenced-presence` ownership check no longer exist. Structural checks of the
-  manifest, Makefile and workflows still report `presence-only`.
+- No schema change. `architecture-readme` stays the ownership tag, with the
+  `fenced-content` check.
 - Every managed doc is a pure function of the manifest:
   `managed_docs_projections(contract, project_name, profile)` in
   `src/generator/projections.py` re-renders all seven, and
-  `architecture_readme_content(contract, project_name)` is the fence body.
-- The title comes from one function, `architecture_title`, used by both
-  generation and planning. It reproduces the earlier per-kind titles.
+  `architecture_readme_content(contract, project_name)` is the fence body. One
+  function, `architecture_title`, gives the title to both generation and
+  planning.
 - Planning reads `project.name`. Every kickstart-written manifest records it
   and every supported schema declares it, so a manifest without it is a
-  target error (exit 2), as it already was for `kickstart export backstage`.
-- The layout list is no longer checked by anything. That is the point: it is
-  the project's prose.
-
-## Existing repositories
-
-A README generated before this change still has the Layout list inside its
-fence. After upgrading kickstart, `kickstart plan` reports `content-drift` for
-`docs/architecture/README.md` with a diff, and `kickstart drift` and
-`adopt --check` report it `changed`, exactly as for any managed doc after the
-standard changes. Nobody edits inside the fence to resolve it:
-
-1. `kickstart adopt REPO` shows what will change and writes nothing.
-2. `kickstart adopt REPO --apply` replaces the fence with the standard render
-   (for a system this includes the new entrypoint line) and moves the fenced
-   Layout section, unchanged, to directly below
-   `<!-- kickstart:end architecture-readme -->` under the project-owned note.
-   If a `## Layout` section already exists below the fence, none is added.
-   This carry-over is the one write outside a fence that kickstart makes; see
-   [Managed Region Re-render](managed-region-rerender.md).
-3. `kickstart plan`, `kickstart drift` and `kickstart adopt --check` are clean.
-
-A README kickstart 0.4.6 wrote and the project never changed comes out
-byte-identical to what the current generator writes. From then on the list is
-the project's: remove entries for directories that no longer exist, and edit
-only the list below the fence when a directory is added or removed.
-
-## Scope
-
-This record covers the architecture README's fenced content and how planning
-treats it. The fence mechanism (`src/generator/markers.py`) and the other
-managed docs are unchanged.
+  target error (exit 2), as for `kickstart export backstage`.
+- A README generated before this decision reports `content-drift` until
+  `kickstart adopt --apply` re-renders the fence and carries the old fenced
+  Layout list below it
+  ([Managed Region Re-render](../contracts/managed-region-rerender.md)).
