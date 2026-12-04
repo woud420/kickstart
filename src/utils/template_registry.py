@@ -194,10 +194,12 @@ class TemplateRegistry:
         Returns:
             Template information if found, None otherwise
         """
+        # Try language-specific lookup first
         if language and language in self._language_templates:
             if name in self._language_templates[language]:
                 return self._language_templates[language][name]
-
+        
+        # Fall back to global lookup
         return self._templates.get(name)
     
     def get_templates_for_language(self, language: str) -> dict[str, TemplateInfo]:
@@ -211,11 +213,14 @@ class TemplateRegistry:
         """
         templates: dict[str, TemplateInfo] = {}
 
+        # Add language-specific templates
         if language in self._language_templates:
             templates.update(self._language_templates[language])
-
+        
+        # Add common templates that support this language
         for name, template in self._templates.items():
-            if template.language is None:
+            if template.language is None:  # Common templates
+                # Resolve path with language
                 resolved_template = TemplateInfo(
                     name=template.name,
                     path=template.path.format(language=language),
@@ -285,7 +290,8 @@ class TemplateRegistry:
             List of language identifiers
         """
         languages = set(self._language_templates.keys())
-
+        
+        # Also check for template directories
         if self.base_template_dir.exists():
             for item in self.base_template_dir.iterdir():
                 if item.is_dir() and not item.name.startswith('.'):
@@ -294,6 +300,7 @@ class TemplateRegistry:
         return sorted(list(languages))
 
 
+# Global registry instance
 _registry: TemplateRegistry | None = None
 
 
@@ -309,6 +316,7 @@ def get_template_registry(base_template_dir: Path | None = None) -> TemplateRegi
     global _registry
     if _registry is None:
         if base_template_dir is None:
+            # Default to templates directory relative to this file
             base_template_dir = Path(__file__).parent.parent / "templates"
         _registry = TemplateRegistry(base_template_dir)
     return _registry
