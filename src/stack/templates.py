@@ -18,8 +18,6 @@ def service_templates(language: str, runtime: str) -> tuple[TemplateConfig, ...]
         *dependabot_config(*language_package_ecosystems(language), docker=True),
     )
     language_specific = {
-        # The service generator adds the framework and extension dependencies
-        # (src/stack/python_dependencies.py) to these vars before rendering.
         "python": (TemplateConfig("pyproject.toml", "python/pyproject.toml.tpl", {"has_async": True}),),
         "rust": (
             TemplateConfig("Cargo.toml", "rust/Cargo.toml.tpl"),
@@ -63,7 +61,6 @@ def system_templates(
             ]
         )
 
-    # A local-only system runs with Docker Compose alone: no Terraform and no deploy workflow.
     if not runtime_profile.local_only:
         templates.extend(_terraform_templates(environments))
 
@@ -174,7 +171,7 @@ def language_ci_workflow(language: str) -> tuple[TemplateConfig, ...]:
     )
 
 
-# Dependabot `package-ecosystem` values per scaffold language; C++ (CMake) has none.
+# C++ (CMake) has no Dependabot ecosystem.
 _PACKAGE_ECOSYSTEMS: dict[str, tuple[str, ...]] = {
     "python": ("pip",),
     "rust": ("cargo",),

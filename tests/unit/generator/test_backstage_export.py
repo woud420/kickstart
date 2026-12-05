@@ -78,7 +78,6 @@ def test_declared_and_passthrough_survive_reexport(tmp_path: Path) -> None:
     edited = target.read_text(encoding="utf-8")
     edited = edited.replace(f"  owner: {DEFAULT_OWNER}", "  owner: group:default/platform-team")
     edited += "  custom/annotation: kept\n"
-    # An edit inside the fence must be reverted by the next export.
     edited = edited.replace("  name: demo-api", "  name: hand-renamed")
     target.write_text(edited, encoding="utf-8")
 
@@ -156,7 +155,6 @@ def test_system_export_emits_system_and_children(tmp_path: Path) -> None:
     assert "# kickstart:begin catalog-child-api" in content
     assert "  system: demo-sys" in content
     assert content.count("---\n") == 2
-    # The child's TechDocs source must point at its own subtree, not the root.
     (tmp_path / "services" / "api" / "docs").mkdir()
     refreshed = export_backstage(tmp_path)
     content = (tmp_path / CATALOG_PATH).read_text(encoding="utf-8")
@@ -188,7 +186,6 @@ def test_child_fences_refresh_and_underscore_names_are_safe(tmp_path: Path) -> N
     assert "# kickstart:begin catalog-child-data-api" in content
     assert "  name: data_api" in content
 
-    # A derived change in the child (new extension tag) refreshes its fence.
     richer_child = ScaffoldContract(
         schema_version="3.2",
         project_kind="service",

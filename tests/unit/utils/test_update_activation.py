@@ -35,10 +35,8 @@ def test_upgrade_repairs_nested_layout(mock_print, mock_handoff_print, tmp_path,
     bundle_name = "kickstart-linux-x64-py3.14"
     archive_name = f"{bundle_name}.tar.gz"
 
-    # Pre-build a real onedir-shaped archive on disk we can hand back via requests.
     archive_path = release_archive(tmp_path, bundle_name=bundle_name)
     archive_bytes = archive_path.read_bytes()
-    # Compute the matching sha256.
     import hashlib
 
     archive_sha = hashlib.sha256(archive_bytes).hexdigest()
@@ -58,9 +56,6 @@ def test_upgrade_repairs_nested_layout(mock_print, mock_handoff_print, tmp_path,
             response.__exit__.return_value = False
         return response
 
-    # Reproduce the broken layout created by an older upgrade: the public launcher
-    # still points at the canonical managed executable, but that executable became
-    # another symlink to a nested payload.
     launcher, app_root = nested_install(tmp_path)
     bundle_dest = app_root / updater.APP_DIR_NAME
     monkeypatch.setattr(updater.sys, "argv", [str(launcher)])
@@ -80,7 +75,6 @@ def test_upgrade_repairs_nested_layout(mock_print, mock_handoff_print, tmp_path,
         assert result.error_category.value == "none"
         assert result.checksum_status.value == "verified"
 
-    # Both upgrades converge on the same public launcher and canonical payload.
     assert launcher.is_symlink()
     assert launcher.readlink() == bundle_dest / updater.BINARY_NAME
     target = launcher.resolve()
@@ -88,8 +82,6 @@ def test_upgrade_repairs_nested_layout(mock_print, mock_handoff_print, tmp_path,
     assert target.read_text().startswith("#!/bin/sh\necho ok")
     assert not (bundle_dest / ".kickstart").exists()
 
-    # Each upgrade activated from a staged copy outside the app root, then handed
-    # off to the canonical launcher, which removed its staging directory.
     assert [call.phase.value for call in handoff_chain.calls] == ["activate", "finalize", "activate", "finalize"]
     for activate_call in handoff_chain.calls[::2]:
         assert activate_call.launcher.name == updater.BINARY_NAME

@@ -53,8 +53,6 @@ def create_repo(name: str, private: bool = False, description: str | None = None
         success("GitHub repository created")
         return True
 
-    # For non-201 status codes, the decorator will handle the error
-    # This will trigger an exception that the decorator catches
     r.raise_for_status()
     return False
 

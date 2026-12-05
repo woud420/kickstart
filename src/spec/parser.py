@@ -24,7 +24,6 @@ def parse(path: Path | str) -> List[Component]:
         return []
 
     headers = [h.strip().lower() for h in table_lines[0].strip("|").split("|")]
-    # skip header and separator line if present
     data_lines = [line for line in table_lines[1:] if not set(line.strip()) <= {"|", "-", " "}]
 
     components: List[Component] = []

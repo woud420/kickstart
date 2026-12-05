@@ -48,7 +48,6 @@ RerenderAction = Literal[
 FINDING_ACTIONS: frozenset[RerenderAction] = frozenset({"missing", "unfenced", "malformed-markers", "unreadable"})
 
 LAYOUT_HEADING = "## Layout"
-# A level-1 or level-2 heading ends the fenced Layout section; deeper headings belong to it.
 _SECTION_HEADING = re.compile(r"#{1,2}[ \t]")
 _TEMP_PREFIX = ".kickstart-adopt-"
 
@@ -187,7 +186,7 @@ def carry_layout_over(text: str, body: str) -> tuple[str, LayoutCarryOver | None
     entries = _fenced_layout_entries(region.inner)
     if entries is None:
         return updated, None
-    tail = text[region.inner_end :]  # the end marker line and everything below it
+    tail = text[region.inner_end :]
     head = updated[: len(updated) - len(tail)]
     newline = tail.find("\n")
     marker, below = (tail, "") if newline == -1 else (tail[: newline + 1], tail[newline + 1 :])

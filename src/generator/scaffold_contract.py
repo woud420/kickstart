@@ -30,18 +30,12 @@ from src.generator.manifest_types import (
 from src.generator.manifest_schema import validate_v4_manifest
 from src.generator.ownership_plan import OwnershipRecord, ownership_from_manifest
 
-# Field meanings live in one place instead of being duplicated into every
-# generated repo; the manifest carries this pointer so agents can resolve the
-# vocabulary without kickstart re-emitting it per project. Pinned to the
-# generating version's tag so the referenced semantics cannot drift under a
-# manifest that has already been written.
+# Pinned to the generating version's tag so the semantics cannot change under a manifest already written.
 SEMANTICS_REFERENCE = f"https://github.com/woud420/kickstart/blob/v{__version__}/docs/scaffold-contract.md"
 
 _PROJECT_KINDS: frozenset[str] = frozenset({"service", "worker", "frontend", "library", "cli", "system"})
 _REPO_LAYOUTS: frozenset[str] = frozenset({"single-project", "monorepo", "system-member"})
 
-# Where a system root finds its contained projects. The generated root Makefile
-# discovers children from these same globs each time it runs.
 SYSTEM_COMPONENT_SLOTS: tuple[str, ...] = ("apps", "services", "libs", "tools")
 SYSTEM_CHILD_MANIFEST_GLOBS: tuple[str, ...] = tuple(f"{slot}/*/{MANIFEST_PATH}" for slot in SYSTEM_COMPONENT_SLOTS)
 SYSTEM_VALIDATION = (

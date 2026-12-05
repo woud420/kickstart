@@ -169,7 +169,6 @@ def _pyproject_names(data: object) -> Iterator[str]:
 
 
 def _requirement_names(text: str) -> Iterator[str]:
-    # Only the leading name is read, so trailing markers, URLs and comments never matter.
     for line in text.splitlines():
         line = line.strip()
         if line and not line.startswith(("#", "-")):

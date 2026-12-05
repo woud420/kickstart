@@ -146,7 +146,6 @@ def _contract_from_repo(resolved: Path, reader: ContentReader) -> tuple[Scaffold
 def candidate_profiles(contract: ScaffoldContract) -> tuple[ProjectionProfile, ...]:
     """Return the docs profiles a manifest can select; more than one means it cannot choose."""
     if contract.is_worker:
-        # Legacy manifests lack the datum needed to select one profile.
         if contract.language is None:
             return (PROFILE_TYPESCRIPT_CLOUDFLARE_WORKER, PROFILE_DEFAULT)
         if contract.language == "typescript":
@@ -204,8 +203,6 @@ def _plan_entry(
         if region.inner == variant.body:
             return DocsPlanEntry(projection.id, projection.target, "in-sync", profile=profile)
 
-    # Diff against the closest candidate so the report shows the real drift
-    # instead of a wholesale replacement against an arbitrary profile.
     candidate_diffs = [
         (_unified_diff(variant.body, region.inner, projection.target), profile)
         for profile, variant in zip(profiles, variants, strict=True)

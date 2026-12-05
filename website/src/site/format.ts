@@ -8,9 +8,6 @@ export function escapeHtml(value: string): string {
     .replaceAll('"', "&quot;");
 }
 
-// Renders a command example's advertised paths as a `tree`-style listing.
-// Directories with a single child collapse onto one line
-// (`.kickstart/scaffold.json`) so the shape stays short enough to scan.
 
 interface TreeNode {
   name: string;
@@ -55,7 +52,6 @@ function leaves(node: TreeNode): TreeNode[] {
   return node.children.length === 0 ? [node] : node.children.flatMap(leaves);
 }
 
-// A folder cut off by the depth limit says how much it holds instead.
 function summary(node: TreeNode): string {
   const contents = leaves(node);
   const noun = contents.every((leaf) => !leaf.isDir) ? "files" : "paths";
@@ -75,7 +71,6 @@ function renderLines(nodes: TreeNode[], prefix: string, depthLeft: number): stri
 }
 
 export function projectNameFromCommand(command: string): string {
-  // `kickstart create <type> <name> ...`
   return command.split(/\s+/)[3] ?? "project";
 }
 
@@ -83,21 +78,15 @@ export function renderOutputTree(projectName: string, paths: string[], maxDepth 
   return [`${projectName}/`, ...renderLines(buildTree(paths), "", maxDepth)].join("\n");
 }
 
-// Breaks a long command onto one flag per line with shell continuations so
-// it reads like a terminal session; the one-line form stays the copy value.
 export function formatCommand(command: string): string {
   const [head = "", ...flags] = command.split(/\s+(?=--)/);
   return [head, ...flags.map((flag) => `    ${flag}`)].join(" \\\n");
 }
 
-// The hero shows the top level only, so the panel stays close to the
-// height of the copy beside it; folders report what they hold.
 export function exampleTree(example: CommandExample): string {
   return renderOutputTree(projectNameFromCommand(example.command), example.output, 1);
 }
 
-// Paths a coding agent reads first. The tree marks them so the "for agents"
-// half of the pitch is visible in the generated output itself.
 const AGENT_PATH = /^(AGENTS\.md|CLAUDE\.md|\.agents\/|\.kickstart\/)/;
 
 export function renderOutputTreeHtml(tree: string): string {

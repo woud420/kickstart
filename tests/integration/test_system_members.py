@@ -89,7 +89,6 @@ def test_members_record_their_system_and_get_no_repository_root_files(system_wit
 def test_root_lifecycle_targets_run_each_member(system_with_members: Path) -> None:
     assert _make(system_with_members, "children").stdout.split() == ["apps/demo-web", "services/demo-api"]
 
-    # Dry runs still recurse: the child commands appear without installing anything.
     install = _make(system_with_members, "-n", "install")
     assert install.returncode == 0, install.stderr
     assert "bun install" in install.stdout and "poetry install" in install.stdout
@@ -218,7 +217,6 @@ def test_a_system_generated_before_member_wiring_keeps_children_standalone(kicks
 
 
 def test_ci_discovery_fails_instead_of_dropping_an_unreadable_member(system_with_members: Path, tmp_path: Path) -> None:
-    # A listed project without a manifest, ahead of a valid one, must fail the step, not shrink the matrix.
     completed, output = _run_discovery(system_with_members, tmp_path, CHILDREN="services/ghost apps/demo-web")
 
     assert completed.returncode != 0

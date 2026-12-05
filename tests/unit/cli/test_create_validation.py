@@ -44,13 +44,12 @@ def test_helm_option_only_for_service_and_mono():
     ):
         mock_load_config.return_value = {"default_language": "python"}
         mock_prompt.ask.side_effect = ["frontend", "test", "/tmp", "python"]
-        mock_confirm.ask.return_value = False  # gh=False
+        mock_confirm.ask.return_value = False
 
         runner = CliRunner()
         result = runner.invoke(app, ["create"])
 
         assert result.exit_code == 0
-        # Confirm.ask should only be called once for GitHub, not for Helm
         assert mock_confirm.ask.call_count == 1
 
 

@@ -52,8 +52,7 @@ CATALOG_PATH = "catalog-info.yaml"
 _ROOT_FENCE_ID = "catalog-derived"
 _SYSTEM_FENCE_ID = "catalog-system"
 
-# Backstage entity-name contract (metadata.name): the API rejects anything
-# else, so validate before writing instead of emitting a doomed entity.
+# Backstage's entity-name contract for metadata.name.
 _BACKSTAGE_NAME = re.compile(r"[A-Za-z0-9][-A-Za-z0-9_.]*")
 _BACKSTAGE_NAME_MAX_LENGTH = 63
 
@@ -222,8 +221,6 @@ def _children(resolved: Path, manifest: ParsedManifest, root_name: str) -> tuple
         fence_id = f"catalog-child-{_fence_safe(child_name)}"
         owner = fence_id_owners.get(fence_id)
         if owner is not None:
-            # Silently dropping an entity would break the promised
-            # one-Component-per-child mapping; fail loudly instead.
             raise BackstageExportError(
                 f"contained projects '{owner}' and '{child_name}' both map to fence id "
                 f"'{fence_id}'; rename one so every child keeps its own catalog entity"
@@ -232,8 +229,6 @@ def _children(resolved: Path, manifest: ParsedManifest, root_name: str) -> tuple
         child_root = child_manifest_path.parent.parent
         techdocs_ref: str | None = None
         if (child_root / "docs").is_dir():
-            # Entities in the root catalog file resolve relative paths
-            # against the root, so each child needs its own subpath.
             techdocs_ref = f"dir:./{child_root.relative_to(resolved).as_posix()}"
         children.append(_Child(name=child_name, fence_id=fence_id, contract=child_contract, techdocs_ref=techdocs_ref))
     return tuple(children)

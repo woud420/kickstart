@@ -95,10 +95,6 @@ def _extension_rule(
     return rule
 
 
-# A container service records `local`, or `kubernetes` with --helm (src/generator/service.py).
-# A system records its runtime profile's platforms (src/generator/monorepo.py) and always
-# generates Compose, so `local` lets a system that dropped its Kubernetes or Worker
-# scaffolding record that it runs through Compose only.
 _SERVICE_PLATFORMS = ("local", "kubernetes")
 _SYSTEM_PLATFORMS = ("kubernetes", "cloudflare-workers", "local")
 
@@ -112,8 +108,6 @@ def _platform_rule(contract: ScaffoldContract) -> FactRule:
 
 
 def _kubernetes_artifact_rule(contract: ScaffoldContract) -> FactRule:
-    # Services record `helm` with --helm; systems record their Kubernetes artifact tool
-    # (the kubernetes runtime profile's artifact tools in src/stack/defaults.py).
     if _is_container_service(contract):
         return FactRule(("helm",))
     if contract.project_kind == "system":
@@ -121,7 +115,6 @@ def _kubernetes_artifact_rule(contract: ScaffoldContract) -> FactRule:
     return FactRule(())
 
 
-# Systems record the providers of their --cloud profile (src/stack/defaults.py), in this order.
 _SYSTEM_PROVIDERS = ("aws", "gcp", "cloudflare")
 
 

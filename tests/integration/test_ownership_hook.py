@@ -77,7 +77,6 @@ def test_documented_hook_passes_in_sync_and_outside_edits_and_blocks_fence_edits
     assert "drifted" in blocked.stderr and "AGENTS.md" in blocked.stderr
     assert "kickstart-managed region" in blocked.stderr
 
-    # Partial staging: the index is clean, only the working tree carries the fence edit.
     git("reset", "-q", "AGENTS.md")
     readme = repo / "README.md"
     readme.write_text(readme.read_text() + "\nMore project prose.\n")

@@ -26,7 +26,6 @@ from src.generator.template_plan import TemplatePlan
 from src.utils.errors import ManifestShapeError, UnsupportedOptionError
 from src.utils.logger import info
 
-# GitHub reads this directory only at the repository root, so a member never gets one.
 REPOSITORY_ROOT_ONLY_DIR = ".github/"
 
 # Recorded by systems generated before roots ran their members (kickstart 0.4.6 and older).

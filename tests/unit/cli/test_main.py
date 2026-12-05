@@ -19,7 +19,6 @@ def test_version_command(runner):
 
 def test_command_registration():
     """Test that all expected commands are registered."""
-    # Test by trying to get help - if commands are registered, help will show them
     runner = CliRunner()
     result = runner.invoke(app, ["--help"])
     assert result.exit_code == 0

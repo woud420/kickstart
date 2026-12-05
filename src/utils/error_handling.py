@@ -22,12 +22,7 @@ from src.utils.types import ErrorContext, ErrorContextValue
 
 logger = logging.getLogger(__name__)
 
-# The handling API only. Exception classes live in `src.utils.errors` and
-# are deliberately absent: importing an error class from this module
-# half-worked (only the four classes imported above resolved), which is
-# exactly how PR #81 merged green and broke master. Import error classes
-# from `src.utils.errors`; `make check` enforces this via the import
-# hygiene audit.
+# Error classes are deliberately absent: import them from `src.utils.errors` (the import hygiene audit enforces it).
 __all__ = [
     "error_context",
     "handle_file_operations",
@@ -52,7 +47,6 @@ R = TypeVar("R")
 T = TypeVar("T")
 
 
-# Error Context Manager
 @contextmanager
 def error_context(operation: str, **context: ErrorContextValue) -> Generator[None, None, None]:
     """Context manager for standardized error handling with operation context.
@@ -72,7 +66,6 @@ def error_context(operation: str, **context: ErrorContextValue) -> Generator[Non
         yield
         logger.debug(f"Completed operation: {operation}")
     except KickstartError:
-        # Re-raise KickstartError as-is
         raise
     except Exception as e:
         error_msg = f"Operation '{operation}' failed: {e}"
@@ -80,7 +73,6 @@ def error_context(operation: str, **context: ErrorContextValue) -> Generator[Non
         raise KickstartError(error_msg, context) from e
 
 
-# Error Handling Decorators
 def handle_file_operations(
     default_return: R,
     log_errors: bool = True,
@@ -126,7 +118,6 @@ def _warn_and_default_on(
             except caught as e:
                 if log_errors:
                     logger.error(f"{operation} operation failed in {func.__name__}: {e}", exc_info=True)
-                # Always use warn for user-facing feedback
                 warn(f"{operation} operation failed: {e}")
                 return default_return
         return wrapper
@@ -195,7 +186,6 @@ def handle_http_operations(
             try:
                 return func(*args, **kwargs)
             except Exception as e:
-                # Import here to avoid circular dependency issues
                 import requests
 
                 error_msg = f"{operation_name} failed: {e}"
@@ -278,7 +268,6 @@ def safe_operation_context(
             raise
 
 
-# Error Collection and Reporting
 class ErrorCollector:
     """Collects and manages errors during batch operations."""
 
@@ -350,7 +339,6 @@ class ErrorCollector:
             logger.warning(f"{self.operation_name} warnings: {warning_list}")
 
 
-# Utility Functions
 def format_error_message(
     operation: str,
     target: str | Path,
@@ -439,7 +427,6 @@ def batch_operation_wrapper(
     return collector
 
 
-# Common Error Patterns
 def validate_language_support(language: str, supported_languages: Sequence[str]) -> None:
     """Validate that a language is supported.
 

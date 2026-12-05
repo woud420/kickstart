@@ -48,7 +48,6 @@ _SERVICE_EXTENSION_SUPPORT: dict[tuple[str, str, str], ServiceExtensionSupport] 
 }
 
 
-# Profiles with sample code behind `create service --example`.
 EXAMPLE_CODE_PROFILES = frozenset({("python", "container", "fastapi")})
 
 

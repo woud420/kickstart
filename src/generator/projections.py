@@ -293,8 +293,6 @@ def _entrypoint_line(contract: ScaffoldContract) -> str:
     if contract.entrypoint:
         return f"- Entrypoint: `{contract.entrypoint}`"
     if contract.project_kind == "system":
-        # Name the manifest's slot record, not slot directories: a project may
-        # remove an unused slot, and this line must stay true when it does.
         return (
             "- Entrypoint: none at the system root. Each contained project has its own; "
             "`composition.component_slots` in `.kickstart/scaffold.json` lists the slots they live in."
@@ -315,8 +313,6 @@ def decisions_content() -> str:
 
 
 def _worker_agent_map_content(contract: ScaffoldContract) -> str:
-    # Commands come from the contract lifecycle, not hard-coded make verbs, so
-    # a worker whose manifest declares different commands renders truthfully.
     deploy_command = contract.resolved_lifecycle().deploy or "make deploy"
     return (
         "# Agent Map\n\n"

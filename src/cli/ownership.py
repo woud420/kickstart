@@ -47,8 +47,7 @@ def ownership(
     except OwnershipLookupError as error:
         exit_with_error(error, code=2)
     if json_output:
-        # Machine-readable output must bypass rich: console printing wraps
-        # long lines and interprets bracketed path segments as markup.
+        # Machine-readable output bypasses rich, which wraps lines and reads brackets as markup.
         typer.echo(lookup.to_json(), nl=False)
     else:
         print(f"Ownership lookup ({'git index' if staged else 'working tree'})")

@@ -32,7 +32,6 @@ def test_upgrade_already_up_to_date(mock_print):
 @patch("src.utils.updater.__version__", "1.0.0")
 @patch("src.utils.updater.print")
 def test_upgrade_missing_archive_for_host(mock_print, monkeypatch):
-    # Latest release publishes the linux archive but we report ourselves as macos arm64.
     monkeypatch.setattr(updater.sys, "platform", "darwin")
     monkeypatch.setattr(updater.platform, "machine", lambda: "arm64")
     monkeypatch.setattr(updater, "host_python_minor", lambda: "3.14")
@@ -107,7 +106,6 @@ def test_upgrade_unsupported_platform_is_categorized(mock_print):
 
 
 _ARCHIVE = "kickstart-linux-x64-py3.14.tar.gz"
-# Upgrade stages in pipeline order. The checksum fetch only runs when the release publishes one.
 _UPGRADE_STAGES = ("download_to", "requests.get", "_extract_archive_launcher", "install_binary")
 
 

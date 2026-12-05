@@ -37,7 +37,6 @@ def test_create_architecture_docs(base_generator, tmp_path):
         fenced, end, owned = content.partition("<!-- kickstart:end architecture-readme -->\n")
         assert fenced.startswith("<!-- kickstart:begin architecture-readme -->\n# test-project Architecture Notes\n")
         assert "Entrypoint: `src/main.py`" in fenced
-        # The layout list is seeded once, outside the fence, and says it is the project's.
         assert end and "## Layout" not in fenced
         assert owned.startswith("\n## Layout\n\nThis list is the project's to maintain")
         assert "kickstart wrote it once and neither checks nor rewrites it." in owned
@@ -52,7 +51,6 @@ def test_claude_skills_link_degrades_to_pointer_file(base_generator, tmp_path, m
         assert base_generator._create_claude_skills_link()
         pointer = tmp_path / ".claude" / "skills"
         assert not pointer.is_symlink()
-        # Exact git-materialized symlink shape: POSIX separators, no newline.
         assert pointer.read_text() == "../.agents/skills"
 
 

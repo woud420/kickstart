@@ -53,7 +53,6 @@ class RuntimeProfile:
     smoke_commands: tuple[str, ...] = ()
     uses_kubernetes: bool = False
     uses_cloudflare_workers: bool = False
-    # Runs only with Docker Compose: no provider targets, Terraform or deploy workflow.
     local_only: bool = False
 
 

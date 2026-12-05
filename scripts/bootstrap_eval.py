@@ -53,14 +53,11 @@ LINE_COMMENT_MARKERS = {".py": "#", ".ts": "//", ".tsx": "//", ".rs": "//", ".go
 SOURCE_SUFFIXES = tuple(LINE_COMMENT_MARKERS)
 SKIP_DIR_PARTS = frozenset({".venv", ".cache", "node_modules", "target", ".git", "__pycache__"})
 
-# Split so the repo's own type-hygiene audit does not flag this file for
-# naming the loose type it forbids (same idiom as type_hygiene_audit.py).
+# Split so the type-hygiene audit does not flag this file for naming the type it forbids.
 ANY_NAME = "A" + "ny"
 
-# Generated source trees stay shallow: at most src/<area>/<group>/<file>.
 MAX_SRC_DEPTH = 3
 
-# The enforced default for generated source files; CI gates at this value.
 DEFAULT_MAX_FILE_LINES = 200
 
 
@@ -72,8 +69,6 @@ class TasteRule:
     suffixes: tuple[str, ...]
     pattern: re.Pattern[str]
     explanation: str
-    # Suppression markers live inside comments, so those rules must see the
-    # raw line; code rules see the line with its trailing comment stripped.
     matches_comments: bool = False
 
 
@@ -166,7 +161,6 @@ DEFAULT_CASES: tuple[BootstrapCase, ...] = (
         slug="python-service-sqlite",
         args=("create", "service", "local-api", "--lang", "python", "--database", "sqlite"),
     ),
-    # Sample users code is opt-in, so the plain cases above no longer exercise it.
     BootstrapCase(
         slug="python-service-example",
         args=(

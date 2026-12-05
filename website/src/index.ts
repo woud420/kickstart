@@ -145,8 +145,7 @@ export default {
     }
 
     if (url.pathname === "/healthz") {
-      // Version in the health payload makes deployed-vs-source drift
-      // observable: the release pipeline asserts this equals the tag.
+      // The release pipeline asserts this version equals the tag.
       const version = stripVersionPrefix(env.PROJECT_VERSION ?? defaultProjectMeta.latestVersion);
       return withSecurityHeaders(jsonResponse({ status: "ok", service, version }), url);
     }

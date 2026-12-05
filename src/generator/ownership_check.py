@@ -108,7 +108,6 @@ def inspect_ownership(root: Path, reader: ContentReader = WORKING_TREE) -> Owner
             )
         elif record.classification == "managed-region":
             doc = docs[record.path]
-            # A recorded managed region is always in `adopt --apply`'s scope, so name it as the fix.
             detail = doc.detail
             if doc.status == "content-drift":
                 detail += "; `kickstart adopt --apply` re-renders it"

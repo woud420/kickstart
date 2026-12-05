@@ -40,9 +40,6 @@ def _handoff(tmp_path: Path, *, mode: handoff.HandoffMode = handoff.HandoffMode.
     )
 
 
-# --- manifest -------------------------------------------------------------
-
-
 def test_handoff_manifest_round_trips(tmp_path):
     stage_dir = tmp_path / "stage"
     stage_dir.mkdir()
@@ -103,9 +100,6 @@ def test_handoff_paths(tmp_path):
     assert current.public_launcher == tmp_path / "bin" / "kickstart"
 
 
-# --- environment scrubbing ----------------------------------------------
-
-
 def test_handoff_environment_drops_bootloader_state_and_restores_saved_library_path(tmp_path):
     env = {
         "PATH": "/usr/bin",
@@ -148,9 +142,6 @@ def test_handoff_environment_defaults_to_process_environment(monkeypatch):
     child = handoff.handoff_environment()
     assert "_PYI_TEST_ONLY" not in child
     assert child["KICKSTART_TEST_ONLY"] == "kept"
-
-
-# --- staging --------------------------------------------------------------
 
 
 def test_stage_running_bundle_copies_the_running_payload(tmp_path, monkeypatch):
@@ -224,9 +215,6 @@ def test_exec_launcher_flushes_and_replaces_process(tmp_path, monkeypatch, real_
         real_exec_launcher(launcher, ["a", "b"], {"X": "1"})
     out_flush.assert_called_once()
     assert seen == [(str(launcher), [str(launcher), "a", "b"], {"X": "1"})]
-
-
-# --- activate / finalize --------------------------------------------------
 
 
 def _nested_install(tmp_path: Path) -> tuple[Path, Path, Path]:
@@ -366,11 +354,9 @@ def test_verify_activated_layout_rejects_survivors(tmp_path):
         checksum_status=CliUpgradeChecksumStatus.NOT_REACHED,
         started_at=0.0,
     )
-    # Still nested: the launcher resolves into .kickstart/current.
     with pytest.raises(HandoffError, match="resolves to"):
         handoff.verify_activated_layout(current)
 
-    # Collapse the symlink but leave the nested directory behind.
     canonical = app_root / "current" / handoff.BINARY_NAME
     canonical.unlink()
     canonical.write_text("#!/bin/sh\n")

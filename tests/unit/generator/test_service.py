@@ -34,19 +34,15 @@ def test_create_success_python_with_helm_and_gh(
     mock_create_python_structure, mock_create_helm_chart, mock_create_repo,
     tmp_path
 ):
-    # Setup
     generator = ServiceGenerator("test-service", "python", True, {"key": "value"}, helm=True)
     mock_create_project.return_value = True
     generator.lang_template_dir = tmp_path / "python"
     generator.lang_template_dir.mkdir()
 
-    # Execute
     generator.create()
 
-    # Verify
     mock_create_project.assert_called_once()
     mock_init_basic_structure.assert_called_once_with([
-        # New improved structure using src/model/, src/api/, src/routes/, src/handler/, src/clients/
         "src/model", "src/api", "src/routes", "src/handler", "src/clients",
         "src/config",
         "tests/unit/model", "tests/unit/api", "tests/unit/routes", 
@@ -59,8 +55,7 @@ def test_create_success_python_with_helm_and_gh(
         "docs/operations",
         "docs/decisions",
     ])
-    
-    # Verify template files are written
+
     expected_template_calls = [
         call("README.md", "python/README.md.tpl"),
         call(".gitignore", "python/gitignore.tpl"),
@@ -71,7 +66,6 @@ def test_create_success_python_with_helm_and_gh(
     
     mock_create_architecture_docs.assert_called_once()
     assert architecture_title(mock_create_architecture_docs.call_args.args[1], "test-service") == "test-service Architecture Notes"
-    # Language setup owns .env.example; only the manifest's ownership rewrite remains here.
     assert [c.args[0] for c in mock_write_content.call_args_list] == [".kickstart/scaffold.json"]
     assert mock_write_content.call_args.kwargs == {"replace": True}
     mock_create_python_structure.assert_called_once()
@@ -172,7 +166,6 @@ PYTHON_SAMPLE_TEMPLATE_CALLS = [
 def test_create_python_structure(mock_write_content, mock_write_template, mock_create_directories, service_generator):
     service_generator._create_python_structure()
 
-    # Empty __init__.py markers for packages the core plan doesn't render
     expected_python_packages = [
         "src", "src/model", "src/api", "src/handler", "src/clients",
         "tests", "tests/unit", "tests/unit/model", "tests/unit/api", "tests/unit/routes",
@@ -185,7 +178,6 @@ def test_create_python_structure(mock_write_content, mock_write_template, mock_c
     for package in ("src/routes", "src/config"):
         assert call(f"{package}/__init__.py", "") not in mock_write_content.call_args_list
 
-    # Verify key template files are written
     expected_template_calls = [
         call("src/main.py", "python/core/main.py.tpl", example=False),
         call("src/routes/__init__.py", "python/core/routes/__init__.py.tpl", example=False),
@@ -198,16 +190,13 @@ def test_create_python_structure(mock_write_content, mock_write_template, mock_c
     for expected_call in expected_template_calls:
         mock_write_template.assert_any_call(*expected_call.args, **expected_call.kwargs)
 
-    # Sample users code is opt-in (--example)
     written_templates = [c.args[0] for c in mock_write_template.call_args_list]
     for sample_call in PYTHON_SAMPLE_TEMPLATE_CALLS:
         assert sample_call.args[0] not in written_templates
 
-    # Dependencies live only in pyproject.toml; no requirements.txt is written.
     written = [c.args[0] for c in (*mock_write_template.call_args_list, *mock_write_content.call_args_list)]
     assert "requirements.txt" not in written
 
-    # No migrations directory without a migration to put in it
     mock_create_directories.assert_not_called()
 
 
@@ -234,22 +223,19 @@ def test_create_python_structure_with_example_writes_sample_users_code(
 def test_create_rust_structure(mock_write_content, mock_write_template, service_generator):
     generator = ServiceGenerator("test-service", "rust", False, {})
     generator._create_rust_structure()
-    
-    # Verify mod.rs files are created
+
     expected_mod_calls = [
         call("src/api/mod.rs", "// Module definitions\n"),
         call("src/model/mod.rs", "// Module definitions\n"),
         call("tests/api/mod.rs", "// Module definitions\n"),
         call("tests/model/mod.rs", "// Module definitions\n")
     ]
-    
-    # Verify main.rs is created
+
     expected_main_content = "use actix_web::{App, HttpResponse, HttpServer, web};\n\n#[actix_web::main]\nasync fn main() -> std::io::Result<()> {\n    HttpServer::new(|| {\n        App::new().route(\n            \"/\",\n            web::get().to(|| async { HttpResponse::Ok().json(\"Hello World\") }),\n        )\n    })\n    .bind(\"127.0.0.1:8080\")?\n    .run()\n    .await\n}\n"
     expected_main_call = call("src/main.rs", expected_main_content)
     
     mock_write_content.assert_has_calls(expected_mod_calls + [expected_main_call], any_order=True)
     mock_write_content.assert_any_call(".env.example", "EXAMPLE_ENV_VAR=value\n")
-    # Cargo.toml renders once, from the stack profile
     mock_write_template.assert_not_called()
 
 
@@ -325,8 +311,6 @@ def test_create_cpp_structure(mock_write_content, mock_write_template, service_g
     generator = ServiceGenerator("test-service", "cpp", False, {})
     generator._create_cpp_structure()
 
-    # The sources are clang-format-clean constants; assert against the
-    # single source of truth instead of duplicating the formatted text here.
     expected_calls = [
         call("src/api/routes.hpp", CPP_ROUTES_HEADER_CONTENT),
         call("src/model/user.hpp", CPP_USER_HEADER_CONTENT),
@@ -335,7 +319,6 @@ def test_create_cpp_structure(mock_write_content, mock_write_template, service_g
 
     mock_write_content.assert_has_calls(expected_calls, any_order=True)
     mock_write_content.assert_any_call(".env.example", "EXAMPLE_ENV_VAR=value\n")
-    # CMakeLists.txt renders once, from the stack profile
     mock_write_template.assert_not_called()
 
 
@@ -379,7 +362,6 @@ def test_go_mod_renders_once_from_profile(mock_write_template, mock_write_conten
     generator = ServiceGenerator("test-service", "go", False, {})
     generator._create_go_structure()
 
-    # go.mod comes from the stack profile; language setup must not render it again
     assert "go.mod" not in [c.args[0] for c in mock_write_template.call_args_list]
     assert generator._profile_extension_vars() == {}
 
@@ -392,11 +374,9 @@ def test_create_helm_chart(mock_create_directories, mock_write_template, mock_su
     generator.project = tmp_path
     
     generator._create_helm_chart()
-    
-    # Verify helm directory structure is created
+
     mock_create_directories.assert_called_once_with(["helm/test-service/templates"])
-    
-    # Verify helm template files are written
+
     expected_template_calls = [
         call("helm/test-service/Chart.yaml", "monorepo/helm/Chart.yaml"),
         call("helm/test-service/values.yaml", "monorepo/helm/values.yaml"),
@@ -423,7 +403,6 @@ def test_create_with_different_languages(
     mock_write_template, mock_create_architecture_docs, mock_write_content,
     mock_create_rust_structure, mock_create_repo, tmp_path
 ):
-    # Test rust language selection
     generator = ServiceGenerator("test-service", "rust", False, {})
     mock_create_project.return_value = True
     generator.lang_template_dir = tmp_path / "rust"

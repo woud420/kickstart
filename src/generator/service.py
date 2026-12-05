@@ -41,7 +41,6 @@ from src.utils.errors import LanguageNotSupportedError
 
 logger = logging.getLogger(__name__)
 
-# .env.example for languages whose setup adds no service-specific variables.
 DEFAULT_ENV_EXAMPLE = "EXAMPLE_ENV_VAR=value\n"
 
 
@@ -163,7 +162,6 @@ class ServiceGenerator(BaseGenerator):
             self._create_cloudflare_worker_project()
             return
 
-        # Check if templates exist for the language
         if not self.lang_template_dir.exists():
             raise LanguageNotSupportedError(f"No templates found for language: {self.lang}")
 
@@ -172,12 +170,10 @@ class ServiceGenerator(BaseGenerator):
 
         template_plan = TemplatePlan.from_templates(self._with_extension_vars(profile.templates))
 
-        # Configuration for the common create flow
         success_message: str = f"{self.lang.title()} service '{self.name}' created successfully in '{self.project}'!"
         def github_create_fn() -> bool | None:
             return create_repo(self.name) if self.gh else None
 
-        # Execute common create flow with service-specific setup
         self.execute_create_flow(
             directories=directories,
             template_plan=placement.template_plan(template_plan),
@@ -341,7 +337,6 @@ class ServiceGenerator(BaseGenerator):
             True if setup was successful, False otherwise
         """
         with safe_operation_context("Service-specific setup", log_errors=True):
-            # Language-specific files and structure
             if self.lang == "python":
                 self._create_python_structure()
             elif self.lang == "rust":
@@ -384,7 +379,6 @@ class ServiceGenerator(BaseGenerator):
         core_plan = python_service_core_template_plan(self.framework, example=self.example, database=self.database)
         core_targets = {template.target for template in core_plan.templates}
 
-        # Empty package markers only where the core plan doesn't render the module.
         self.write_content_files(
             [
                 init_file
@@ -394,8 +388,6 @@ class ServiceGenerator(BaseGenerator):
         )
         self.write_templates_from_plan(core_plan)
 
-        # Add extensions based on flags (only for FastAPI framework); their
-        # packages were already rendered into pyproject.toml.
         if self.framework != "minimal":
             self._add_python_extensions()
 
@@ -408,7 +400,6 @@ class ServiceGenerator(BaseGenerator):
         This method uses ExtensionManager to add database, cache, and authentication
         extensions based on the flags provided during initialization.
         """
-        # Apply extensions using the extension manager
         extensions_added = self.extension_manager.apply_extensions(
             writer=self,
             database=self.database,
@@ -416,7 +407,6 @@ class ServiceGenerator(BaseGenerator):
             auth=self.auth
         )
 
-        # Extension tests live in packages the base layout does not create.
         test_packages = []
         if self.auth == "jwt":
             test_packages.append("tests/unit/handler")
@@ -425,7 +415,6 @@ class ServiceGenerator(BaseGenerator):
         if test_packages:
             self.write_content_files(python_init_content_files(test_packages))
 
-        # Log what was added
         if extensions_added:
             success(f"Extensions added: {', '.join(extensions_added)}")
 

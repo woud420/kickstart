@@ -194,7 +194,6 @@ def test_system_roots_run_only_their_own_target(tmp_path: Path) -> None:
     from scripts.generated_make_test_eval import run_make_tests
 
     root = _component(tmp_path, "system", kind="system")
-    # The root target fails if it would recurse into its contained projects.
     (root / "Makefile").write_text('CHILDREN ?= services/leaf\ntest:\n\t@test -z "$(CHILDREN)"\n', encoding="utf-8")
     leaf = _component(tmp_path, "leaf", kind="service")
 

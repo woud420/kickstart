@@ -40,8 +40,6 @@ export const defaultProjectMeta: ProjectMeta = {
   releaseUrl: "https://github.com/woud420/kickstart/releases/tag/v0.4.6",
 };
 
-// Every example writes the same agent-facing files; the map names them so
-// the "for agents" claim has a node of its own.
 const agentContract: GeneratedComponent = {
   label: "Agent contract",
   detail: "AGENTS.md, CLAUDE.md, and .kickstart/scaffold.json describe layout, commands, and boundaries.",
@@ -334,8 +332,6 @@ export const releaseNotes: ReleaseNote[] = [
   },
 ];
 
-// Mirrors the README "Install" section; website/tests/content.test.ts fails
-// when these drift from it.
 export const installCommand =
   "curl -fsSL https://raw.githubusercontent.com/woud420/kickstart/master/scripts/install.sh | bash";
 

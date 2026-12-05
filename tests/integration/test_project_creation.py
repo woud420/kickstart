@@ -70,12 +70,10 @@ class TestServiceCreation:
         - Error handling for edge cases
         """
         service_name = "test-python-service"
-        
-        # Mock GitHub repo creation to avoid external API calls
+
         with patch('src.utils.github.create_repo') as mock_github:
             mock_github.return_value = True
-            
-            # Create service
+
             generator = ServiceGenerator(
                 name=service_name,
                 lang="python", 
@@ -87,12 +85,10 @@ class TestServiceCreation:
             generator.create()
         
         project_path = temp_project_dir / service_name
-        
-        # Verify project directory exists
+
         assert project_path.exists()
         assert project_path.is_dir()
-        
-        # Verify directory structure
+
         expected_dirs = [
             "src", "src/api", "src/model",
             "tests", "tests/unit/api", "tests/unit/model",
@@ -105,8 +101,7 @@ class TestServiceCreation:
         ]
         for expected_dir in expected_dirs:
             assert (project_path / expected_dir).exists(), f"Missing directory: {expected_dir}"
-        
-        # Verify Python-specific files
+
         python_files = [
             "src/__init__.py",
             "src/api/__init__.py", 
@@ -118,13 +113,11 @@ class TestServiceCreation:
         ]
         for py_file in python_files:
             assert (project_path / py_file).exists(), f"Missing Python file: {py_file}"
-        
-        # Verify main.py contains FastAPI code
+
         main_py_content = (project_path / "src/main.py").read_text()
         assert "FastAPI" in main_py_content
         assert "app = create_app()" in main_py_content
-        
-        # Verify architecture docs
+
         arch_readme = project_path / "docs/architecture/README.md"
         assert arch_readme.exists()
         assert service_name in arch_readme.read_text()
@@ -178,8 +171,7 @@ class TestServiceCreation:
         service_name = "test-rust-service"
         
         project_path = _generate_service(temp_project_dir, mock_config, service_name, "rust", helm=True)
-        
-        # Verify Rust-specific files
+
         rust_files = [
             "src/main.rs",
             "src/api/mod.rs",
@@ -187,13 +179,11 @@ class TestServiceCreation:
         ]
         for rust_file in rust_files:
             assert (project_path / rust_file).exists(), f"Missing Rust file: {rust_file}"
-        
-        # Verify main.rs contains Actix-web code
+
         main_rs_content = (project_path / "src/main.rs").read_text()
         assert "actix_web" in main_rs_content
         assert "HttpServer::new" in main_rs_content
-        
-        # Verify Helm chart structure
+
         helm_path = project_path / "helm" / service_name
         assert helm_path.exists()
         assert (helm_path / "Chart.yaml").exists()
@@ -353,8 +343,7 @@ class TestServiceCreation:
     def test_service_creation_error_handling(self, temp_project_dir: Path, mock_config: GeneratorConfig):
         """Test error handling during service creation."""
         service_name = "test-service-errors"
-        
-        # Test creating service in existing directory
+
         existing_dir = temp_project_dir / service_name
         existing_dir.mkdir()
         
@@ -365,12 +354,10 @@ class TestServiceCreation:
             config=mock_config,
             root=str(temp_project_dir)
         )
-        
-        # Should refuse loudly instead of overwriting the existing directory
+
         with pytest.raises(ProjectCreationError, match="was not created"):
             generator.create()
 
-        # Verify it doesn't overwrite (no src directory should be created)
         assert not (existing_dir / "src").exists()
 
 
@@ -551,9 +538,7 @@ class TestErrorRecovery:
             generator.create()
 
         assert not (tmp_path / "demo").exists()
-        
-        # The method should fail before creating the project directory.
-    
+
     def test_permission_error_handling(self, temp_project_dir: Path, mock_config: GeneratorConfig):
         """Permission failures surface as a specific error, never a quiet success.
 
@@ -565,10 +550,9 @@ class TestErrorRecovery:
 
         service_name = "test-permissions"
 
-        # Create read-only directory
         readonly_dir = temp_project_dir / "readonly"
         readonly_dir.mkdir()
-        readonly_dir.chmod(0o444)  # Read-only
+        readonly_dir.chmod(0o444)
 
         try:
             generator = ServiceGenerator(
@@ -579,12 +563,10 @@ class TestErrorRecovery:
                 root=str(readonly_dir)
             )
 
-            # The failure must be loud and typed so callers exit non-zero.
             with pytest.raises(ProjectCreationError):
                 generator.create()
 
         finally:
-            # Restore permissions for cleanup
             readonly_dir.chmod(0o755)
 
 
@@ -594,8 +576,7 @@ class TestTemplateRendering:
     def test_jinja2_template_features(self, temp_project_dir: Path):
         """Test advanced Jinja2 template features work correctly."""
         from src.utils.fs import write_file
-        
-        # Test template with conditionals and loops
+
         template_content = """
 Project: {{ name }}
 {% if description %}

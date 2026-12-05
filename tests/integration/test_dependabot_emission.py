@@ -14,7 +14,6 @@ import yaml
 
 DEPENDABOT_PATH = ".github/dependabot.yml"
 
-# Manifest globs Dependabot reads per ecosystem, relative to each update directory.
 ECOSYSTEM_MANIFESTS = {
     "pip": "pyproject.toml",
     "cargo": "Cargo.toml",

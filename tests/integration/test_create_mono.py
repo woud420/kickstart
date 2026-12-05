@@ -78,7 +78,6 @@ def test_create_monorepo_kustomize_with_root(_run_create_bun_turbo_system):
     with tempfile.TemporaryDirectory() as tmpdir:
         tmp = Path(tmpdir)
 
-        # Create a custom root directory
         custom_root = tmp / "custom-root"
         custom_root.mkdir()
 

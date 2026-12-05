@@ -134,9 +134,6 @@ def cli_directories(language: str | None = None) -> list[str]:
     ]
 
 
-# Purpose of each generated directory, keyed by the longest matching prefix.
-# This feeds the generated docs/architecture/README.md so humans can orient
-# in an agent-written repo without reverse-engineering the layout.
 DIRECTORY_PURPOSES: dict[str, str] = {
     "src/routes": "HTTP surface: one module per route group",
     "src/api": "service-level operations behind the routes",
@@ -202,7 +199,6 @@ def render_architecture_layout(directories: Sequence[str]) -> str:
         purpose = directory_purpose(directory)
         if purpose is None:
             continue
-        # Collapse nested entries onto their best-known prefix once.
         described.setdefault(directory, purpose)
 
     for directory in sorted(described):

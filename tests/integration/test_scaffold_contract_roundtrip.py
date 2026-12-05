@@ -31,7 +31,6 @@ ROUNDTRIP_CASES = (
     ("aws-kubernetes-system", ("create", "system", "platform", "--cloud", "aws", "--runtime", "kubernetes", "--knowledge", "none")),
 )
 
-# Combinations no other matrix generates.
 COVERAGE_CASES = (
     ("rust-lib", ("create", "lib", "core-lib", "--lang", "rust")),
     ("typescript-cli", ("create", "cli", "ts-tool", "--lang", "typescript")),
@@ -59,7 +58,6 @@ COVERAGE_CASES = (
     ),
 )
 
-# Recorded values no file distinguishes; the drift contract documents them as not checked.
 UNRULED_FACTS = frozenset(
     {("execution.platforms", "local"), ("execution.platforms", "none"), ("execution.platforms", "static-host")}
 )
