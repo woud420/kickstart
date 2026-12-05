@@ -33,14 +33,14 @@ def test_flags_mixed_import_exactly_like_pr_81() -> None:
 
 
 def test_flags_parenthesized_multiline_import() -> None:
-    source = BANNED_IMPORT + "(\n    ErrorCollector,\n    FileOperationError,\n)\n"
+    source = BANNED_IMPORT + "(\n    ErrorCollector,\n    DirectoryCreationError,\n)\n"
     issues = find_issues(source, FAKE_PATH)
-    assert [issue.name for issue in issues] == ["FileOperationError"]
+    assert [issue.name for issue in issues] == ["DirectoryCreationError"]
     assert issues[0].line_number == 1
 
 
 def test_allows_handling_api_imports() -> None:
-    source = BANNED_IMPORT + "ErrorCollector, safe_file_write\nfrom src.utils.errors import TemplateError\n"
+    source = BANNED_IMPORT + "ErrorCollector, batch_operation_wrapper\nfrom src.utils.errors import TemplateError\n"
     assert find_issues(source, FAKE_PATH) == ()
 
 

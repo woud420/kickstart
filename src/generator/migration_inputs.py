@@ -7,7 +7,7 @@ from typing import cast
 from src.generator.manifest_schema import validate_legacy_migration_source
 from src.generator.manifest_types import ParsedManifest, ScaffoldCompositionManifest
 from src.generator.scaffold_contract import ScaffoldContract
-from src.stack.profile import stack_registry
+from src.stack.registry import stack_registry
 from src.utils.errors import ManifestShapeError
 
 _NATIVE = {"python": "typer", "rust": "clap", "typescript": "oclif"}

@@ -13,7 +13,6 @@ from src.stack.types import TemplateConfig
 
 
 def frontend_template_plan() -> TemplatePlan:
-    """Return the template plan for frontend projects."""
     return TemplatePlan.from_templates(
         [
             TemplateConfig("index.html", "index.html.tpl"),
@@ -35,12 +34,10 @@ def frontend_template_plan() -> TemplatePlan:
 
 
 def library_template_plan(language: str) -> TemplatePlan:
-    """Return the template plan for library projects."""
     return _package_template_plan(language)
 
 
 def cli_template_plan(language: str) -> TemplatePlan:
-    """Return the template plan for CLI projects."""
     common = [
         TemplateConfig(".gitignore", f"{language}/gitignore.tpl"),
         TemplateConfig("Makefile", f"cli/{language}/Makefile.tpl"),

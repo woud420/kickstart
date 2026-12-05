@@ -1,6 +1,5 @@
 """Stack template mapping helpers."""
 
-from src.stack.agent_workflows import agent_workflow_template_configs
 from src.stack.types import KnowledgeProfile, RuntimeProfile, TemplateConfig, WorkspaceToolingProfile
 
 
@@ -44,7 +43,7 @@ def system_templates(
     templates = [
         TemplateConfig("infra/docker/docker-compose.yml", "docker-compose.yml"),
         TemplateConfig("docs/decisions/0001-stack-profile.md", "adr_stack_profile.md"),
-        *agent_workflow_template_configs(),
+        TemplateConfig("docs/agents/recommended-agents.md", "agents_recommended.md"),
         TemplateConfig("docs/architecture/context.md", "architecture_context.md"),
         TemplateConfig("docs/data/README.md", "data_readme.md"),
         TemplateConfig("docs/knowledge/README.md", "knowledge_readme.md"),
@@ -128,7 +127,6 @@ def _terraform_templates(environments: tuple[str, ...]) -> list[TemplateConfig]:
 
 
 def kustomize_template_configs() -> tuple[TemplateConfig, ...]:
-    """Return Kubernetes Kustomize template mappings."""
     return (
         TemplateConfig("infra/k8s/base/kustomization.yaml", "kustomize/kustomization.yaml"),
         TemplateConfig("infra/k8s/base/deployment.yaml", "kustomize/deployment.yaml"),
@@ -141,7 +139,6 @@ def kustomize_template_configs() -> tuple[TemplateConfig, ...]:
 
 
 def helm_template_configs() -> tuple[TemplateConfig, ...]:
-    """Return Helm chart template mappings."""
     return (
         TemplateConfig("infra/helm/example-service/Chart.yaml", "helm/Chart.yaml"),
         TemplateConfig("infra/helm/example-service/values.yaml", "helm/values.yaml"),

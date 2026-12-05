@@ -13,10 +13,6 @@ class ServiceExtensionSelection:
     cache: str | None = None
     auth: str | None = None
 
-    def has_extensions(self) -> bool:
-        """Return whether any extension option was selected."""
-        return self.database is not None or self.cache is not None or self.auth is not None
-
 
 @dataclass(frozen=True)
 class ServiceExtensionSupport:
@@ -141,7 +137,6 @@ def _validate_category(
     runtime: str,
     framework: str,
 ) -> None:
-    """Validate one extension category."""
     if selected is None:
         return
 

@@ -8,9 +8,10 @@ import pytest
 from src.model.dto.telemetry import TelemetryConsent, TelemetryEvent
 from src.telemetry.posthog import PostHogSink
 from src.telemetry.reporter import TelemetryReporter, default_telemetry_reporter
-from src.telemetry.sink import InMemoryTelemetrySink, NoOpTelemetrySink
+from src.telemetry.sink import NoOpTelemetrySink
 from src.telemetry.state import TelemetryStateStore
 from tests.unit.model.dto.test_posthog_dto import telemetry_envelope
+from tests.unit.telemetry.sink_helpers import InMemoryTelemetrySink
 
 
 EVENT_ID = UUID("33333333-3333-4333-8333-333333333333")

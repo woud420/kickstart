@@ -1,6 +1,5 @@
 """Provider-neutral telemetry sink interfaces."""
 
-from dataclasses import dataclass, field
 from typing import Protocol
 
 from src.model.dto.telemetry import TelemetryEnvelope
@@ -18,14 +17,3 @@ class NoOpTelemetrySink:
 
     def record(self, envelope: TelemetryEnvelope) -> None:
         """Intentionally discard the envelope."""
-
-
-@dataclass
-class InMemoryTelemetrySink:
-    """Record exact envelopes for tests without network access."""
-
-    envelopes: list[TelemetryEnvelope] = field(default_factory=list)
-
-    def record(self, envelope: TelemetryEnvelope) -> None:
-        """Append one envelope to the in-memory record."""
-        self.envelopes.append(envelope)

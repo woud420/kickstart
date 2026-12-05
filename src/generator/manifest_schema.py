@@ -5,8 +5,9 @@ from typing import Literal, NotRequired, Required, cast, get_args, get_origin, g
 
 from jsonschema import Draft202012Validator
 from src.generator.managed_artifacts import ALL_MANAGED_DOCS, OWNERSHIP_PATH_PATTERN, WORKFLOW_PATTERN
-from src.generator.manifest_types import JsonValue, ParsedManifest, ScaffoldManifestV4, SystemScaffoldManifest
+from src.generator.manifest_types import ParsedManifest, ScaffoldManifestV4, SystemScaffoldManifest
 from src.utils.errors import ManifestShapeError
+from src.utils.types import JsonValue
 
 
 def _shape(annotation: type) -> ParsedManifest:

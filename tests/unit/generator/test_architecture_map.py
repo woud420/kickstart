@@ -24,7 +24,7 @@ from src.generator.ownership_check import inspect_ownership
 from src.generator.region_rerender import apply_rerender, plan_rerender
 from src.generator.service import ServiceGenerator
 from src.generator.system import SystemGenerator
-from src.stack.profile import stack_registry
+from src.stack.registry import stack_registry
 
 ARCHITECTURE = "docs/architecture/README.md"
 END = end_marker("architecture-readme") + "\n"

@@ -12,7 +12,6 @@ from src.stack.types import (
     TemplateConfig,
 )
 from src.utils.errors import LanguageNotSupportedError
-from src.utils.types import TemplatePathConfig
 
 
 def _required_profile[P: Profile](profiles: Mapping[str, P], normalized: str, value: str, label: str) -> P:
@@ -33,7 +32,6 @@ class StackProfileRegistry:
         self.system_runtimes = dict(defaults.system_runtimes)
         self.clouds = dict(defaults.clouds)
         self.knowledge = dict(defaults.knowledge)
-        self.artifact_tools = dict(defaults.artifact_tools)
         self.workspace_tooling = dict(defaults.workspace_tooling)
 
     def normalize_language(self, language: str) -> str:
@@ -104,10 +102,6 @@ class StackProfileRegistry:
             smoke_commands=language_profile.smoke_commands.get(normalized_runtime, ()),
         )
 
-    def service_template_configs(self, language: str, runtime: str = "container") -> list[TemplatePathConfig]:
-        """Return template mappings for a service selection."""
-        return self.service_selection(language, runtime).template_configs()
-
     def system_selection(
         self,
         cloud: str = "multi",
@@ -160,11 +154,9 @@ class StackProfileRegistry:
         )
 
     def kustomize_template_configs(self) -> tuple[TemplateConfig, ...]:
-        """Return Kubernetes Kustomize template mappings."""
         return templates.kustomize_template_configs()
 
     def helm_template_configs(self) -> tuple[TemplateConfig, ...]:
-        """Return Helm chart template mappings."""
         return templates.helm_template_configs()
 
     def _local_only_cloud(self, runtime_profile: RuntimeProfile, normalized_cloud: str, *, helm: bool) -> str:

@@ -15,10 +15,8 @@ directory list is not a projection: it is seeded once below the fence and
 owned by the project (``docs/decisions/architecture-map-ownership.md``).
 
 ``DocsProjection`` deliberately parallels ``ContentFile``
-(``src/generator/file_plan.py``, the payload writes are converted into) and
-``AgentWorkflowArtifact`` (``src/stack/agent_workflows.py``, whose payload
-is a template reference instead of rendered content); it adds only the
-stable ``id`` tooling needs to enumerate managed docs.
+(``src/generator/file_plan.py``, the payload writes are converted into); it
+adds only the stable ``id`` tooling needs to enumerate managed docs.
 
 Each projection's file content is the rendered body wrapped in its ownership
 fence (``src/generator/markers.py``): kickstart owns the fenced region and

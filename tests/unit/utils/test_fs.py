@@ -7,7 +7,7 @@ from src.utils.fs import TemplateEngine, write_file
 
 def test_write_file_with_path_template(tmp_path):
     template_path = tmp_path / "template.txt"
-    template_path.write_text("Hello {{NAME}}")
+    template_path.write_text("Hello {{ name }}")
     
     output_path = tmp_path / "output.txt"
     write_file(output_path, template_path, name="World")
@@ -17,7 +17,7 @@ def test_write_file_with_path_template(tmp_path):
 
 def test_write_file_with_multiple_variables(tmp_path):
     output_path = tmp_path / "output.txt"
-    write_file(output_path, "Hello {{NAME}} from {{PLACE}}", name="World", place="Earth")
+    write_file(output_path, "Hello {{ name }} from {{ place }}", name="World", place="Earth")
     
     assert output_path.exists()
     assert output_path.read_text() == "Hello World from Earth"
@@ -42,10 +42,10 @@ def test_render_template_with_invalid_syntax_raises_kickstart_template_error(tmp
     template_path = tmp_path / "broken.txt"
     template_path.write_text("Hello {% if name %}")
 
-    engine = TemplateEngine()
+    engine = TemplateEngine([tmp_path])
 
     with pytest.raises(TemplateError) as exc_info:
-        engine.render_template(template_path, {"name": "World"})
+        engine.render_template("broken.txt", {"name": "World"})
 
     assert isinstance(exc_info.value, KickstartError)
     assert exc_info.value.__cause__ is not None

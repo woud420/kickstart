@@ -64,8 +64,6 @@ WORKFLOWS_PATH = ".github/workflows/"
 
 LEVEL2_ARTIFACTS: tuple[str, ...] = (MANIFEST_PATH,)
 
-STANDARD_ARTIFACTS: tuple[str, ...] = (*LEVEL2_ARTIFACTS, *LEVEL1_ARTIFACTS)
-
 FENCE_MANAGED_PATH = "managed docs fences"
 
 # Fence readiness is structural; recorded content drift is reported separately.

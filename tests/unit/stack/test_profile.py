@@ -1,6 +1,7 @@
 import pytest
 
-from src.stack.profile import stack_registry
+from src.stack.registry import stack_registry
+from src.stack.types import TemplateConfig
 from src.utils.errors import LanguageNotSupportedError
 
 
@@ -20,7 +21,8 @@ def test_container_service_selection_includes_templates_and_smoke_commands():
     assert selection.runtime == "container"
     assert selection.artifact_tool == "docker"
     assert "make check" in selection.smoke_commands
-    assert {"target": "package.json", "template": "typescript/package.json.tpl"} in selection.template_configs()
+    assert TemplateConfig("package.json", "typescript/package.json.tpl") in selection.templates
+    assert TemplateConfig("bunfig.toml", "typescript/bunfig.toml.tpl") in selection.templates
 
 
 def test_cloudflare_worker_service_selection_is_language_limited():
@@ -28,7 +30,7 @@ def test_cloudflare_worker_service_selection_is_language_limited():
 
     assert selection.artifact_tool == "wrangler"
     assert "make check" in selection.smoke_commands
-    assert {"target": "src/lib.rs", "template": "cloudflare-workers/rust/src/lib.rs.tpl"} in selection.template_configs()
+    assert TemplateConfig("src/lib.rs", "cloudflare-workers/rust/src/lib.rs.tpl") in selection.templates
 
     with pytest.raises(LanguageNotSupportedError):
         stack_registry.service_selection("cpp", "cloudflare-workers")

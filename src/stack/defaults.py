@@ -1,7 +1,6 @@
 """Default stack profile registry data."""
 
 from src.stack.types import (
-    ArtifactToolProfile,
     CloudProfile,
     KnowledgeProfile,
     LanguageProfile,
@@ -161,14 +160,6 @@ knowledge: dict[str, KnowledgeProfile] = {
         include_obsidian=True,
         include_backstage=True,
     ),
-}
-
-artifact_tools: dict[str, ArtifactToolProfile] = {
-    "docker": ArtifactToolProfile(id="docker", display_name="Docker"),
-    "kustomize": ArtifactToolProfile(id="kustomize", display_name="Kustomize"),
-    "helm": ArtifactToolProfile(id="helm", display_name="Helm"),
-    "wrangler": ArtifactToolProfile(id="wrangler", display_name="Wrangler"),
-    "compose": ArtifactToolProfile(id="compose", display_name="Docker Compose"),
 }
 
 workspace_tooling: dict[str, WorkspaceToolingProfile] = {

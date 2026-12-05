@@ -11,7 +11,6 @@ import src.generator.adoption as adoption
 from src.generator.adoption import (
     LEVEL1_ARTIFACTS,
     MANIFEST_PATH,
-    STANDARD_ARTIFACTS,
     AdoptionTargetError,
     inspect_repo,
 )
@@ -186,7 +185,6 @@ def test_report_json_is_machine_readable(tmp_path: Path) -> None:
     levels = {entry["path"]: entry["level"] for entry in payload["artifacts"]}
     assert levels["AGENTS.md"] == "conformant"
     assert levels[MANIFEST_PATH] == "managed"
-    assert set(STANDARD_ARTIFACTS) == set(LEVEL1_ARTIFACTS) | {MANIFEST_PATH}
 
 
 def test_empty_workflows_directory_is_not_conformant(tmp_path: Path) -> None:

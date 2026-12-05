@@ -537,14 +537,6 @@ def test_typescript_alias_normalizes_to_template_directory():
     assert generator.lang_template_dir == generator.template_dir / "typescript"
 
 
-def test_typescript_service_template_configs_include_bun_config():
-    generator = ServiceGenerator("test-service", "typescript", False, {})
-
-    configs = generator.template_registry.get_template_configs_for_service("typescript")
-
-    assert {"target": "bunfig.toml", "template": "typescript/bunfig.toml.tpl"} in configs
-
-
 def test_cloudflare_worker_runtime_alias_normalizes():
     generator = ServiceGenerator("test-service", "ts", False, {}, runtime="cf-worker")
 
@@ -552,14 +544,14 @@ def test_cloudflare_worker_runtime_alias_normalizes():
     assert generator.runtime == "cloudflare-workers"
 
 
-def test_cloudflare_worker_template_configs_for_rust():
+def test_cloudflare_worker_template_plan_for_rust():
     generator = ServiceGenerator("edge-rust", "rust", False, {}, runtime="cloudflare-workers")
 
-    configs = generator._cloudflare_worker_template_configs()
+    templates = generator._cloudflare_worker_template_plan().templates
 
-    assert {"target": "wrangler.toml", "template": "cloudflare-workers/rust/wrangler.toml.tpl"} in configs
-    assert {"target": "Cargo.toml", "template": "cloudflare-workers/rust/Cargo.toml.tpl"} in configs
-    assert {"target": "src/lib.rs", "template": "cloudflare-workers/rust/src/lib.rs.tpl"} in configs
+    assert TemplateConfig("wrangler.toml", "cloudflare-workers/rust/wrangler.toml.tpl") in templates
+    assert TemplateConfig("Cargo.toml", "cloudflare-workers/rust/Cargo.toml.tpl") in templates
+    assert TemplateConfig("src/lib.rs", "cloudflare-workers/rust/src/lib.rs.tpl") in templates
 
 
 @patch.object(ServiceGenerator, 'execute_create_flow')

@@ -28,7 +28,6 @@ from src.telemetry.events import (
     classify_scaffold_create_exception,
 )
 from src.telemetry.reporter import TelemetryReporter
-from src.telemetry.sink import InMemoryTelemetrySink
 from src.telemetry.state import TelemetryStateStore
 from src.utils.errors import (
     ExtensionError,
@@ -37,6 +36,7 @@ from src.utils.errors import (
     UnsupportedOptionError,
     UnsupportedProjectTypeError,
 )
+from tests.unit.telemetry.sink_helpers import InMemoryTelemetrySink
 
 
 def _service_context() -> ScaffoldCreateContext:

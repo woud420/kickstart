@@ -12,7 +12,3 @@ def success(msg: str) -> None:
 
 def warn(msg: str) -> None:
     print(Text(f"⚠ {msg}", style="yellow"))
-
-
-def error(msg: str) -> None:
-    print(Text(f"✖ {msg}", style="red"))

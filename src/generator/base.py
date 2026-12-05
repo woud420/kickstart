@@ -21,7 +21,6 @@ from src.stack.toolchain_versions import toolchain_vars
 from src.stack.types import TemplateConfig
 from src.utils.fs import get_template_engine, write_file
 from src.utils.logger import success, warn
-from src.utils.template_registry import get_template_registry, TemplateRegistry
 from src.utils.types import GeneratorConfig, TemplateValue, TemplateVars
 from src.utils.error_handling import (
     batch_operation_wrapper, handle_file_operations,
@@ -54,35 +53,19 @@ class BaseGenerator:
     
     Provides common functionality for creating projects including directory
     creation, template rendering, error handling, and project structure setup.
-    
-    Attributes:
-        name: Name of the project being created
-        config: Configuration dictionary with user preferences
-        project: Path to the project directory
-        template_dir: Path to the template directory
-        template_registry: Registry for managing templates
     """
-    
+
     name: str
     config: GeneratorConfig
     project: Path
     template_dir: Path
-    template_registry: TemplateRegistry
-    
+
     def __init__(self, name: str, config: GeneratorConfig, root: str | None = None) -> None:
-        """Initialize the base generator.
-        
-        Args:
-            name: Name of the project to create
-            config: Configuration dictionary with user preferences
-            root: Root directory for project creation (optional)
-        """
         self.name = validate_project_name(name)
         self.config = config
         self.project = Path(root) / name if root else Path(name)
         self.template_dir = Path(__file__).parent.parent / "templates"
         self._templates_root = self.template_dir
-        self.template_registry = get_template_registry(self.template_dir)
         self._generated_paths: set[str] = set()
         self._failed_writes: list[str] = []
 
@@ -102,16 +85,8 @@ class BaseGenerator:
         return True
 
     def create_directories(self, directories: Sequence[str]) -> bool:
-        """Create multiple directories under the project root.
-
-        Args:
-            directories: Directory paths relative to project root
-
-        Returns:
-            True if all directories were created successfully, False otherwise
-        """
+        """Create multiple directories under the project root."""
         def create_single_directory(directory: str) -> bool:
-            """Create a single directory with centralized error handling."""
             try:
                 ensure_directory_exists(self.project / directory)
                 return True
@@ -129,16 +104,6 @@ class BaseGenerator:
         return not collector.has_errors()
 
     def write_template(self, target: str, template_path: str, **vars: TemplateValue) -> bool:
-        """Write a template file to the project.
-
-        Args:
-            target: Target file path relative to project root
-            template_path: Path to template file
-            **vars: Template variables
-
-        Returns:
-            True if file was written successfully, False otherwise
-        """
         if not self._claim_target(target, replace=False):
             return False
         return self._record_write(target, self._render_template(target, template_path, **vars))
@@ -170,16 +135,7 @@ class BaseGenerator:
         return True
 
     def write_content(self, target: str, content: str, *, replace: bool = False) -> bool:
-        """Write direct content to a file in the project.
-
-        Args:
-            target: Target file path relative to project root
-            content: Content to write to the file
-            replace: Allow overwriting a file this generator already wrote
-
-        Returns:
-            True if file was written successfully, False otherwise
-        """
+        """Write direct content; ``replace`` allows overwriting a file this generator already wrote."""
         if not self._claim_target(target, replace):
             return False
         return self._record_write(target, self._write_content_file(target, content))
@@ -280,22 +236,9 @@ class BaseGenerator:
         return normalized or "app"
 
     def log_success(self, message: str) -> None:
-        """Log a success message."""
         success(message)
 
-    def get_common_vars(self) -> dict[str, str]:
-        """Get common template variables."""
-        return {"service_name": self.name}
-
     def init_basic_structure(self, dirs: Sequence[str]) -> bool:
-        """Create the base directory structure for a new project.
-        
-        Args:
-            dirs: Directories to create
-            
-        Returns:
-            True if all directories were created successfully, False otherwise
-        """
         return self.create_directories(dirs)
 
     def create_architecture_docs(self, directories: Sequence[str], contract: ScaffoldContract) -> bool:
@@ -304,9 +247,6 @@ class BaseGenerator:
         Args:
             directories: Generated directory layout, seeded once below the fence
             contract: Scaffold contract supplying the title, capabilities and entrypoint
-
-        Returns:
-            True if architecture docs were created successfully, False otherwise
         """
         if not self.create_directories(["docs/architecture"]):
             return False
@@ -362,16 +302,7 @@ class BaseGenerator:
         return PROFILE_DEFAULT
 
     def write_templates_from_plan(self, template_plan: TemplatePlan) -> bool:
-        """Write multiple template files from a typed plan.
-
-        Args:
-            template_plan: Typed template render plan
-
-        Returns:
-            True if all templates were written successfully, False otherwise
-        """
         def write_single_template(entry: TemplatePlanEntry) -> bool:
-            """Write a single template entry."""
             return self.write_template(entry.target, entry.template, **entry.vars)
 
         collector = batch_operation_wrapper(
@@ -384,12 +315,6 @@ class BaseGenerator:
         return not collector.has_errors()
 
     def create_with_github(self, success_message: str, create_repo_fn: Callable[[], bool | None] | None = None) -> None:
-        """Create project and optionally create GitHub repository.
-        
-        Args:
-            success_message: Message to log on successful creation
-            create_repo_fn: Function to call for GitHub repo creation
-        """
         self.log_success(success_message)
         if create_repo_fn:
             create_repo_fn()
@@ -402,20 +327,7 @@ class BaseGenerator:
                           language_setup_fn: Callable[[], bool] | None = None,
                           additional_setup_fn: Callable[[], bool] | None = None,
                           github_create_fn: Callable[[], bool | None] | None = None) -> bool:
-        """Execute the common create flow for generators.
-        
-        Args:
-            directories: Directories to create
-            template_plan: Typed template render plan
-            scaffold_contract: Agent and machine-readable scaffold metadata
-            success_message: Success message to log
-            language_setup_fn: Optional function for language-specific setup
-            additional_setup_fn: Optional function for additional setup
-            github_create_fn: Optional function for GitHub repo creation
-            
-        Returns:
-            True if project was created successfully, False otherwise
-        """
+        """Run the shared create steps; raise ``ProjectCreationError`` if the directory exists or a step fails."""
         if not self.create_project():
             raise ProjectCreationError(
                 f"Project '{self.name}' was not created: directory '{self.project}' "

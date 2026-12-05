@@ -2,7 +2,8 @@
 
 from collections.abc import Sequence
 
-from src.stack.profile import SystemSelection, stack_registry
+from src.stack.registry import stack_registry
+from src.stack.types import SystemSelection
 
 
 def scaffold_contract_directories() -> list[str]:

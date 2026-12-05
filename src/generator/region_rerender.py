@@ -31,7 +31,7 @@ from src.generator.guarded_write import FileSnapshot, check_snapshot, replace_sn
 from src.generator.layouts import ARCHITECTURE_LAYOUT_OWNERSHIP
 from src.generator.managed_artifacts import ARCHITECTURE_ARTIFACT
 from src.generator.manifest_amend import managed_scope, plan_region
-from src.generator.manifest_types import JsonValue
+from src.utils.types import JsonValue
 from src.generator.markers import find_fenced_region, replace_fenced_region
 from src.generator.projections import DocsProjection, ProjectionProfile, managed_docs_projections
 from src.generator.scaffold_contract import (

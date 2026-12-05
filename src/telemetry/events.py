@@ -18,12 +18,11 @@ from src.model.dto.telemetry import (
     TelemetryEventName,
 )
 from src.model.dto.upgrade import UpgradeResult, normalize_target_version
-from src.stack.profile import stack_registry
+from src.stack.registry import stack_registry
 from src.telemetry.reporter import TelemetryReporter, default_telemetry_reporter
 from src.utils.errors import (
     DirectoryCreationError,
     ExtensionError,
-    FileOperationError,
     InvalidProjectNameError,
     KickstartError,
     LanguageNotSupportedError,
@@ -50,7 +49,6 @@ _CONFIGURATION_ERRORS = (
 )
 _PROJECT_CREATION_ERRORS = (
     DirectoryCreationError,
-    FileOperationError,
     ManifestShapeError,
     MarkerError,
     ProjectCreationError,
