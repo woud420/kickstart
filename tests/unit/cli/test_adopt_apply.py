@@ -180,5 +180,10 @@ def test_help_describes_the_dry_run_apply_and_exit_codes(
     result = runner.invoke(app, ["adopt", "--help"], env={"COLUMNS": "200"})
     assert result.exit_code == 0
     plain = " ".join(unstyle(result.output).split())
-    for phrase in ("--apply", "dry run", "never creates a file", "1 = a managed doc is missing"):
+    for phrase in (
+        "--apply",
+        "dry run",
+        "The only files it creates are docs added to the standard",
+        "1 = a managed doc is missing",
+    ):
         assert phrase in plain

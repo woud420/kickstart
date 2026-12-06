@@ -13,6 +13,7 @@ import re
 
 import pytest
 
+from src.generator import region_rerender
 from src.generator.adoption import inspect_repo
 from src.generator.docs_plan import inspect_docs
 from src.generator.drift import inspect_drift
@@ -25,6 +26,7 @@ from src.generator.region_rerender import RerenderEntry, apply_rerender, carry_l
 from src.generator.scaffold_contract import ScaffoldArtifacts, ScaffoldContract
 from src.generator.service import ServiceGenerator
 from src.utils.errors import MarkerError, RegionRerenderError
+from tests.unit.cli.test_ideas_category_upgrade import DOCS_INDEX, IDEAS, pre_change_repo
 
 MANIFEST = ".kickstart/scaffold.json"
 ARCHITECTURE = "docs/architecture/README.md"
@@ -309,6 +311,128 @@ def test_an_interrupted_apply_converges_on_rerun(tmp_path: Path, monkeypatch: py
     monkeypatch.setattr(os, "replace", replace_file)
     assert apply_rerender(plan_rerender(root)).writes == (ARCHITECTURE,)
     assert all_clean(root)
+
+
+NEW_DOCS = f"{DOCS_INDEX}, {IDEAS}"
+
+
+def deny_manifest_replace(monkeypatch: pytest.MonkeyPatch, before: Callable[[], None] = lambda: None) -> None:
+    replace_file = os.replace
+
+    def deny(source: str, target: Path) -> None:
+        if str(target).endswith(MANIFEST):
+            before()
+            raise PermissionError("test denied")
+        replace_file(source, target)
+
+    monkeypatch.setattr(os, "replace", deny)
+
+
+def test_a_manifest_changed_after_planning_writes_nothing(tmp_path: Path) -> None:
+    root = pre_change_repo(tmp_path)
+    report = plan_rerender(root)
+    payload = manifest(root)
+    payload["ownership"]["notes.md"] = "seed"
+    save(root, payload)
+    before = tree(root)
+
+    with pytest.raises(RegionRerenderError) as raised:
+        apply_rerender(report)
+    assert str(raised.value) == (
+        f"cannot create {NEW_DOCS}: {MANIFEST} changed since planning; make a new plan; no file was changed"
+    )
+    assert tree(root) == before and not (root / "docs/ideas").exists()
+
+
+def test_a_doc_that_appears_after_planning_writes_nothing(tmp_path: Path) -> None:
+    root = pre_change_repo(tmp_path)
+    report = plan_rerender(root)
+    (root / "docs/ideas").mkdir()
+    (root / IDEAS).write_text("# Our ideas\n")
+    before = tree(root)
+
+    with pytest.raises(RegionRerenderError) as raised:
+        apply_rerender(report)
+    assert str(raised.value) == (
+        f"cannot create {NEW_DOCS}: {IDEAS} appeared since planning; make a new plan; no file was changed"
+    )
+    assert tree(root) == before
+
+
+def test_a_failed_manifest_write_removes_the_created_docs_and_directories(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    root = pre_change_repo(tmp_path, regions=False)
+    before = tree(root)
+    deny_manifest_replace(monkeypatch)
+
+    with pytest.raises(RegionRerenderError) as raised:
+        apply_rerender(plan_rerender(root))
+    assert str(raised.value) == (
+        f"cannot create {NEW_DOCS}: cannot replace {MANIFEST}: test denied; {MANIFEST} is unchanged; "
+        "no region was re-rendered; removed every doc and directory this run created, so rerun the command to finish"
+    )
+    assert tree(root) == before
+    assert not (root / "docs/ideas").exists() and not list(root.rglob(".kickstart-adopt-*"))
+
+
+def test_a_created_directory_that_is_no_longer_empty_is_kept_and_named(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    root = pre_change_repo(tmp_path, regions=False)
+    stray = root / "docs/ideas/stray.md"
+    deny_manifest_replace(monkeypatch, before=lambda: stray.write_text("Written meanwhile.\n"))
+
+    with pytest.raises(RegionRerenderError) as raised:
+        apply_rerender(plan_rerender(root))
+    assert str(raised.value).endswith(
+        "; could not remove docs/ideas, which this run created; remove it, then rerun the command"
+    )
+    assert not (root / DOCS_INDEX).exists() and not (root / IDEAS).exists() and stray.exists()
+    assert "docs/ideas/README.md" not in manifest(root)["ownership"]
+
+
+def test_a_manifest_changed_while_planning_is_refused(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    root = pre_change_repo(tmp_path)
+    render = region_rerender.managed_docs_projections
+
+    def render_then_edit(*args, **kwargs):
+        payload = manifest(root)
+        payload["ownership"]["notes.md"] = "seed"
+        save(root, payload)
+        return render(*args, **kwargs)
+
+    monkeypatch.setattr(region_rerender, "managed_docs_projections", render_then_edit)
+    with pytest.raises(RegionRerenderError, match=f"^{re.escape(MANIFEST)} changed while planning; make a new plan$"):
+        plan_rerender(root)
+
+
+def test_a_symlinked_manifest_is_never_planned_for_an_ownership_write(tmp_path: Path) -> None:
+    root = pre_change_repo(tmp_path)
+    shared = tmp_path / "scaffold.json"
+    shared.write_bytes((root / MANIFEST).read_bytes())
+    (root / MANIFEST).unlink()
+    (root / MANIFEST).symlink_to(shared)
+
+    with pytest.raises(RegionRerenderError, match="cannot record the created docs in .*symlinks are refused"):
+        plan_rerender(root)
+
+
+@pytest.mark.skipif(os.geteuid() == 0, reason="root ignores directory permissions")
+def test_a_path_that_cannot_be_inspected_blocks_creation(tmp_path: Path) -> None:
+    root = pre_change_repo(tmp_path)
+    docs = root / "docs"
+    docs.chmod(0o600)
+    try:
+        report = plan_rerender(root)
+    finally:
+        docs.chmod(0o755)
+
+    entries = {entry.target: entry for entry in report.entries}
+    assert entries[DOCS_INDEX].action == entries[IDEAS].action == "blocked"
+    assert entries[DOCS_INDEX].detail.startswith(f"cannot inspect {DOCS_INDEX}: [Errno 13]")
+    assert entries[IDEAS].detail.startswith("cannot inspect docs/ideas: [Errno 13]")
+    assert report.manifest is None and MANIFEST not in report.writes
 
 
 def test_a_missing_or_invalid_manifest_or_target_is_refused(tmp_path: Path) -> None:

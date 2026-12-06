@@ -9,28 +9,37 @@ whole inside the fence it already has. Without ``--apply`` it only plans.
 - Scope is the one ``kickstart amend`` and ``adopt --check`` use: with recorded
   ownership, only docs recorded as managed regions; with unrecorded ownership
   (a migrated manifest), every managed doc that predates ownership records.
-- A managed doc that is missing, unfenced, malformed or unreadable is left
-  alone and reported. Every other region is still re-rendered.
-- Nothing outside a fence is written, with one named exception,
-  ``carry_layout_over``: an architecture README whose fence still holds the
-  `## Layout` list kickstart wrote there before the list moved out of the fence.
+- A managed doc that is missing, unfenced, malformed or unreadable, or one
+  to create whose path is blocked, is left alone and reported. Every other
+  region is still re-rendered.
+- Nothing outside a fence is written, with two named exceptions:
+  ``carry_layout_over``, for an architecture README whose fence still holds the
+  `## Layout` list kickstart wrote there before the list moved out of the
+  fence; and a doc in ``DOCS_ADDED_AFTER_OWNERSHIP`` that a recorded ownership
+  map does not list and nothing occupies, which is created as generation writes
+  it and recorded in the map (``docs/decisions/adopt-creates-added-docs.md``).
+  The created docs and the manifest are written as one unit.
 - Writes use the snapshot-guarded replacement ``migrate`` and ``amend`` use.
 """
 
 from __future__ import annotations
 
+import copy
 from dataclasses import dataclass, field, replace
 import difflib
 import json
-from pathlib import Path
+import os
+from pathlib import Path, PurePosixPath
 import re
-from typing import Literal
+import stat
+from typing import Literal, cast
 
 from src.generator.docs_plan import DocsPlanTargetError, candidate_profiles
-from src.generator.guarded_write import FileSnapshot, check_snapshot, replace_snapshot
+from src.generator.guarded_write import FileSnapshot, check_snapshot, manifest_path, replace_snapshot, snapshot_file
 from src.generator.layouts import ARCHITECTURE_LAYOUT_OWNERSHIP
-from src.generator.managed_artifacts import ARCHITECTURE_ARTIFACT
+from src.generator.managed_artifacts import ARCHITECTURE_ARTIFACT, DOCS_ADDED_AFTER_OWNERSHIP
 from src.generator.manifest_amend import managed_scope, plan_region
+from src.generator.manifest_types import ParsedManifest
 from src.utils.types import JsonValue
 from src.generator.markers import find_fenced_region, replace_fenced_region
 from src.generator.projections import DocsProjection, ProjectionProfile, managed_docs_projections
@@ -43,9 +52,22 @@ from src.generator.scaffold_contract import (
 from src.utils.errors import GuardedWriteError, ManifestShapeError, MarkerError, RegionRerenderError
 
 RerenderAction = Literal[
-    "rerender", "rerendered", "current", "not-managed", "missing", "unfenced", "malformed-markers", "unreadable"
+    "rerender",
+    "rerendered",
+    "create",
+    "created",
+    "current",
+    "not-managed",
+    "missing",
+    "unfenced",
+    "malformed-markers",
+    "unreadable",
+    "blocked",
 ]
-FINDING_ACTIONS: frozenset[RerenderAction] = frozenset({"missing", "unfenced", "malformed-markers", "unreadable"})
+FINDING_ACTIONS: frozenset[RerenderAction] = frozenset(
+    {"missing", "unfenced", "malformed-markers", "unreadable", "blocked"}
+)
+WRITE_ACTIONS: frozenset[RerenderAction] = frozenset({"rerender", "rerendered", "create", "created"})
 
 LAYOUT_HEADING = "## Layout"
 _SECTION_HEADING = re.compile(r"#{1,2}[ \t]")
@@ -85,22 +107,35 @@ class RerenderEntry:
 
     @property
     def finding(self) -> bool:
-        """A managed doc this command leaves for the project: missing, unfenced, malformed or unreadable."""
+        """A managed doc this command leaves for the project: missing, unfenced, malformed, unreadable or blocked."""
         return self.action in FINDING_ACTIONS
 
 
 @dataclass(frozen=True)
+class ManifestUpdate:
+    """The manifest as planned, and its new bytes with an ownership entry for every doc the run creates."""
+
+    snapshot: FileSnapshot
+    content: bytes
+
+
+@dataclass(frozen=True)
 class RerenderReport:
-    """One entry per managed doc, planned (dry run) or after ``apply_rerender``."""
+    """One entry per managed doc, planned (dry run) or after ``apply_rerender``.
+
+    ``manifest`` is set when the run creates docs and records them.
+    """
 
     root: Path
     entries: tuple[RerenderEntry, ...]
     applied: bool = False
+    manifest: ManifestUpdate | None = field(default=None, repr=False)
 
     @property
     def writes(self) -> tuple[str, ...]:
-        """Files the dry run would write, or the apply wrote."""
-        return tuple(entry.target for entry in self.entries if entry.action in ("rerender", "rerendered"))
+        """Files the dry run would write, or the apply wrote: docs in report order, then the manifest."""
+        docs = tuple(entry.target for entry in self.entries if entry.action in WRITE_ACTIONS)
+        return docs if self.manifest is None else (*docs, MANIFEST_PATH)
 
     @property
     def findings(self) -> tuple[RerenderEntry, ...]:
@@ -136,21 +171,31 @@ def plan_rerender(root: Path) -> RerenderReport:
     if not root.is_dir():
         raise RegionRerenderError(f"adopt target '{root}' is not an existing directory")
     resolved = root.resolve()
-    contract, project_name = _manifest_inputs(resolved)
+    manifest, contract, project_name = _manifest_inputs(resolved)
     scope = managed_scope(contract)
+    recorded = None if contract.ownership is None else frozenset(record.path for record in contract.ownership)
     projections = managed_docs_projections(contract, project_name, _docs_profile(contract))
-    return RerenderReport(resolved, tuple(_plan_entry(resolved, projection, scope) for projection in projections))
+    entries = tuple(_plan_entry(resolved, projection, scope, recorded) for projection in projections)
+    created = tuple(entry for entry in entries if entry.action == "create")
+    update = _record_created(resolved, manifest, created) if created else None
+    return RerenderReport(resolved, entries, manifest=update)
 
 
 def apply_rerender(report: RerenderReport) -> RerenderReport:
-    """Write every planned region and return the report with what was written.
+    """Write every planned region, then create and record the planned docs, and return what was written.
 
-    Every snapshot is checked before the first write, so a file changed since
-    planning writes nothing. If a replacement still fails partway, the regions
-    already written hold the standard render and rerunning finishes the rest.
+    Every snapshot and every path to create is checked before the first write,
+    so a file changed or added since planning writes nothing. If a region
+    replacement still fails partway, the regions already written hold the
+    standard render and rerunning finishes the rest. The created docs and the
+    manifest that records them are one unit, written after the regions: when
+    any part fails, the docs and directories this run created are removed.
     """
+    created = tuple(entry for entry in report.entries if entry.action == "create")
     pending = tuple(_pending_write(entry) for entry in report.entries if entry.action == "rerender")
     results: dict[str, Literal["applied", "unchanged"]] = {}
+    if report.manifest is not None:
+        _check_creation(report.root, report.manifest, created)
     try:
         for snapshot, content in pending:
             if snapshot.path.read_bytes() != content:
@@ -165,6 +210,9 @@ def apply_rerender(report: RerenderReport) -> RerenderReport:
             else "; no file was changed"
         )
         raise RegionRerenderError(f"cannot re-render managed regions: {error}{state}") from error
+    if report.manifest is not None:
+        rerendered = [target for target, result in results.items() if result == "applied"]
+        _create_and_record(report.root, report.manifest, created, rerendered)
     entries = tuple(_applied(entry, results.get(entry.target)) for entry in report.entries)
     return replace(report, entries=entries, applied=True)
 
@@ -208,7 +256,7 @@ def _fenced_layout_entries(inner: str) -> str | None:
     return f"{section}\n" if section.strip() else None
 
 
-def _manifest_inputs(root: Path) -> tuple[ScaffoldContract, str]:
+def _manifest_inputs(root: Path) -> tuple[ParsedManifest, ScaffoldContract, str]:
     path = root / MANIFEST_PATH
     if not path.is_file():
         raise RegionRerenderError(
@@ -217,7 +265,7 @@ def _manifest_inputs(root: Path) -> tuple[ScaffoldContract, str]:
         )
     try:
         parsed = load_parsed_manifest(path)
-        return ScaffoldContract.from_manifest(parsed), manifest_project_name(parsed)
+        return parsed, ScaffoldContract.from_manifest(parsed), manifest_project_name(parsed)
     except ManifestShapeError as error:
         raise RegionRerenderError(f"re-rendering managed regions needs a valid {MANIFEST_PATH}: {error}") from error
 
@@ -235,7 +283,13 @@ def _docs_profile(contract: ScaffoldContract) -> ProjectionProfile:
     return profiles[0]
 
 
-def _plan_entry(root: Path, projection: DocsProjection, scope: frozenset[str]) -> RerenderEntry:
+def _plan_entry(
+    root: Path, projection: DocsProjection, scope: frozenset[str], recorded: frozenset[str] | None
+) -> RerenderEntry:
+    if recorded is not None and projection.id in DOCS_ADDED_AFTER_OWNERSHIP and projection.target not in recorded:
+        creation = _plan_creation(root, projection)
+        if creation is not None:
+            return creation
     region = plan_region(root, projection, scope)
     if region.status == "current":
         return RerenderEntry(projection.id, projection.target, "current")
@@ -251,6 +305,125 @@ def _plan_entry(root: Path, projection: DocsProjection, scope: frozenset[str]) -
     return RerenderEntry(projection.id, projection.target, "rerender", detail, diff, region.snapshot, content)
 
 
+def _plan_creation(root: Path, projection: DocsProjection) -> RerenderEntry | None:
+    """Plan creating a doc the ownership map does not list; None when something already occupies its path."""
+    blocker = _blocker(root, projection.target)
+    if blocker is not None:
+        return RerenderEntry(projection.id, projection.target, "blocked", blocker)
+    if os.path.lexists(root / projection.target):
+        return None
+    content = projection.content.encode("utf-8")
+    detail = f"new to the standard; --apply also records it as {projection.id} in {MANIFEST_PATH}"
+    diff = _diff(projection.target, b"", content)
+    return RerenderEntry(projection.id, projection.target, "create", detail, diff, content=content)
+
+
+def _blocker(root: Path, target: str) -> str | None:
+    """Why ``target`` cannot be checked or created: a parent is a symlink or not a directory, or a lookup failed.
+
+    Parents are checked from the root down, so nothing is looked up through a
+    symlinked directory.
+    """
+    for parent in reversed(PurePosixPath(target).parents[:-1]):
+        try:
+            mode = (root / parent).lstat().st_mode
+        except FileNotFoundError:
+            return None
+        except OSError as error:
+            return f"cannot inspect {parent}: {error}"
+        if stat.S_ISLNK(mode):
+            return f"{parent} is a symlink; this command never creates a file through one"
+        if not stat.S_ISDIR(mode):
+            return f"{parent} exists and is not a directory"
+    try:
+        (root / target).lstat()
+    except FileNotFoundError:
+        pass
+    except OSError as error:
+        return f"cannot inspect {target}: {error}"
+    return None
+
+
+def _record_created(root: Path, planned: ParsedManifest, created: tuple[RerenderEntry, ...]) -> ManifestUpdate:
+    """Plan the manifest with an ownership entry for each created doc and nothing else changed."""
+    amended = copy.deepcopy(planned)
+    cast(ParsedManifest, amended["ownership"]).update({entry.target: entry.artifact_id for entry in created})
+    try:
+        snapshot = snapshot_file(manifest_path(root), MANIFEST_PATH)
+        current = json.loads(snapshot.content)
+        ScaffoldContract.from_manifest(amended)
+    except (GuardedWriteError, ManifestShapeError, ValueError) as error:
+        raise RegionRerenderError(f"cannot record the created docs in {MANIFEST_PATH}: {error}") from error
+    if current != planned:
+        raise RegionRerenderError(f"{MANIFEST_PATH} changed while planning; make a new plan")
+    return ManifestUpdate(snapshot, (json.dumps(amended, indent=2, sort_keys=True) + "\n").encode("utf-8"))
+
+
+def _check_creatable(root: Path, target: str) -> None:
+    blocker = _blocker(root, target)
+    if blocker is None and os.path.lexists(root / target):
+        blocker = f"{target} appeared since planning; make a new plan"
+    if blocker is not None:
+        raise GuardedWriteError(blocker)
+
+
+def _check_creation(root: Path, manifest: ManifestUpdate, created: tuple[RerenderEntry, ...]) -> None:
+    """Fail before the first write unless the manifest is unchanged and every doc to create is still absent."""
+    try:
+        check_snapshot(manifest.snapshot)
+        for entry in created:
+            _check_creatable(root, entry.target)
+    except GuardedWriteError as error:
+        targets = ", ".join(entry.target for entry in created)
+        raise RegionRerenderError(f"cannot create {targets}: {error}; no file was changed") from error
+
+
+def _create_and_record(
+    root: Path, manifest: ManifestUpdate, created: tuple[RerenderEntry, ...], rerendered: list[str]
+) -> None:
+    """Create every planned doc, then write the manifest that records them; on failure undo what this created."""
+    files: list[Path] = []
+    directories: list[Path] = []
+    try:
+        for entry in created:
+            assert entry.content is not None
+            _check_creatable(root, entry.target)
+            for parent in reversed(PurePosixPath(entry.target).parents[:-1]):
+                if not os.path.lexists(root / parent):
+                    (root / parent).mkdir()
+                    directories.append(root / parent)
+            with (root / entry.target).open("xb") as handle:
+                files.append(root / entry.target)
+                handle.write(entry.content)
+        replace_snapshot(manifest.snapshot, manifest.content, temp_prefix=_TEMP_PREFIX)
+    except (GuardedWriteError, OSError) as error:
+        left = _undo(root, files, directories)
+        targets = ", ".join(entry.target for entry in created)
+        regions = f"already re-rendered {', '.join(rerendered)}" if rerendered else "no region was re-rendered"
+        undone = (
+            f"could not remove {', '.join(left)}, which this run created; remove it, then rerun the command"
+            if left
+            else "removed every doc and directory this run created, so rerun the command to finish"
+        )
+        raise RegionRerenderError(
+            f"cannot create {targets}: {error}; {MANIFEST_PATH} is unchanged; {regions}; {undone}"
+        ) from error
+
+
+def _undo(root: Path, files: list[Path], directories: list[Path]) -> list[str]:
+    """Remove the files, then the directories while empty, that this run created; return what is left."""
+    left: list[str] = []
+    for path in (*reversed(files), *reversed(directories)):
+        try:
+            if path in directories:
+                path.rmdir()
+            else:
+                path.unlink()
+        except OSError:
+            left.append(path.relative_to(root).as_posix())
+    return left
+
+
 def _pending_write(entry: RerenderEntry) -> tuple[FileSnapshot, bytes]:
     if entry.snapshot is None or entry.content is None:
         raise RegionRerenderError(f"{entry.target} has no planned content to write")
@@ -258,6 +431,8 @@ def _pending_write(entry: RerenderEntry) -> tuple[FileSnapshot, bytes]:
 
 
 def _applied(entry: RerenderEntry, result: Literal["applied", "unchanged"] | None) -> RerenderEntry:
+    if entry.action == "create":
+        return replace(entry, action="created", detail=f"recorded as {entry.artifact_id} in {MANIFEST_PATH}")
     if result == "applied":
         return replace(entry, action="rerendered")
     if result == "unchanged":
