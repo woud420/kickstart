@@ -42,13 +42,13 @@ a usage error. The decision and its boundaries are recorded in
   to the standard is told apart from one a project removed, and how a project
   declines one: record its path as `seed`.
 - Apart from creating those docs, the one write outside a fence is the
-  architecture README's Layout carry-over: when `docs/architecture/README.md` still holds its `## Layout`
-  list inside the fence, as kickstart wrote it before the
-  [list moved out](../decisions/architecture-map-ownership.md), the section's
-  content moves, unchanged and in order, to directly below the `kickstart:end`
-  marker under the project-owned note generation writes. If a `## Layout`
-  section already exists below the fence, none is added and the fenced copy is
-  dropped. The entry's detail says which.
+  architecture README's Layout carry-over: when `docs/architecture/README.md`
+  still holds its `## Layout` list inside the fence, as kickstart wrote it
+  before the [list moved out](../decisions/architecture-map-ownership.md), the
+  section's content moves, unchanged and in order, to directly below the
+  `kickstart:end` marker under the project-owned note generation writes. If a
+  `## Layout` section already exists below the fence, none is added and the
+  fenced copy is dropped. The entry's detail says which.
 - Seeds, Makefiles, workflows and every other file are never written. The
   manifest is written only to record the docs created above, no other file is
   created, and no fence is inserted.

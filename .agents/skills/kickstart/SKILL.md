@@ -42,7 +42,7 @@ Use `create frontend NAME --root ...` for frontends and `create lib NAME --lang 
 - For Rust CLIs, keep `src/main.rs` as the only Rust file directly under `src/`.
 - Generated Python projects declare dependencies only in `pyproject.toml`: runtime packages in the Poetry main group, test and lint tools in the dev group (`poetry add --group dev`). Service images install the main group only.
 - When a generated project stops matching a recorded fact (for example it removed its JWT auth), run `kickstart amend REPO --unset extensions.auth`, review the diff, then rerun with `--apply`; never hand-edit `.kickstart/scaffold.json` or a fenced region.
-- When `kickstart plan` or `kickstart drift` reports `content-drift` on a managed doc (for example after upgrading kickstart), run `kickstart adopt REPO`, review the diff, then rerun with `--apply`. It rewrites only kickstart's fenced regions and keeps an old fenced architecture Layout list below the fence; a doc it reports missing or unfenced is left for you.
+- When `kickstart plan` or `kickstart drift` reports `content-drift` on a managed doc (for example after upgrading kickstart), run `kickstart adopt REPO`, review the diff, then rerun with `--apply`. It rewrites kickstart's fenced regions, keeps an old fenced architecture Layout list below the fence, and creates and records `docs/README.md` and `docs/ideas/README.md` in a repository generated before they existed; a doc it reports missing, unfenced or blocked is left for you.
 
 ## Report Back
 
