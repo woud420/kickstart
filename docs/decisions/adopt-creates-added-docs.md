@@ -77,6 +77,10 @@ then never creates it, and `plan --ownership`, `drift` and `adopt` never check
 it. A project that already keeps its own `docs/README.md` needs to do nothing:
 an existing file is never written or recorded.
 
+An explicitly empty ownership map lists neither path, so a repository that
+claims no managed regions is offered both docs too. The dry run shows them
+before anything is written, and `seed` declines them.
+
 ## Consequences
 
 - `adopt --apply` writes the manifest, and only to add these ownership entries.
