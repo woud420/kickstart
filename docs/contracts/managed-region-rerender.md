@@ -3,8 +3,9 @@
 `kickstart adopt [repo]` without `--check` is a dry run. It re-renders every
 managed doc in scope from `.kickstart/scaffold.json`, the same render
 `kickstart plan` compares against, and prints each managed doc's action and,
-for each region that differs from the current standard, the diff `--apply`
-would write. It writes nothing. `--apply` writes those regions.
+for each region that differs from the current standard and each doc it would
+create, the diff `--apply` would write. It writes nothing. `--apply` writes
+those regions and creates those docs.
 
 ```bash
 kickstart plan ./api                  # what the new standard changes
@@ -24,42 +25,63 @@ a usage error. The decision and its boundaries are recorded in
 - Each managed region in scope is replaced whole inside the fence it already
   has; bytes outside the fence are preserved.
 - Scope follows recorded ownership: only docs the `ownership` map records as
-  managed regions. A doc recorded as `seed`, or not recorded, is `not-managed`
-  and never written. A manifest without ownership (a migrated one) keeps the
-  legacy scope `adopt --check` uses, in which every managed doc except
-  `docs/README.md` and `docs/ideas/README.md` is in scope.
-- The one write outside a fence is the architecture README's Layout
-  carry-over: when `docs/architecture/README.md` still holds its `## Layout`
+  managed regions. A doc recorded as `seed`, or not recorded and present, is
+  `not-managed` and never written. A manifest without ownership (a migrated
+  one) keeps the legacy scope `adopt --check` uses, in which every managed doc
+  except `docs/README.md` and `docs/ideas/README.md` is in scope.
+- The docs added to the standard after ownership recording began,
+  `docs/README.md` and `docs/ideas/README.md`, are created when the manifest
+  records ownership, the `ownership` map does not list the path, and nothing (a
+  file, a directory or a symlink) is at the path. Each is written as
+  generation writes it, with any missing parent directory, and
+  `"<path>": "<artifact id>"` is added to the map. Nothing else in the manifest
+  changes; it is rewritten in the serialisation generation uses. A parent that
+  is a symlink or not a directory, or a path that cannot be inspected, makes
+  the doc `blocked`. The
+  [decision](../decisions/adopt-creates-added-docs.md) explains how a doc new
+  to the standard is told apart from one a project removed, and how a project
+  declines one: record its path as `seed`.
+- Apart from creating those docs, the one write outside a fence is the
+  architecture README's Layout carry-over: when `docs/architecture/README.md` still holds its `## Layout`
   list inside the fence, as kickstart wrote it before the
   [list moved out](../decisions/architecture-map-ownership.md), the section's
   content moves, unchanged and in order, to directly below the `kickstart:end`
   marker under the project-owned note generation writes. If a `## Layout`
   section already exists below the fence, none is added and the fenced copy is
   dropped. The entry's detail says which.
-- The manifest, seeds, Makefiles, workflows and every other file are never
-  written. No file is created and no fence is inserted.
+- Seeds, Makefiles, workflows and every other file are never written. The
+  manifest is written only to record the docs created above, no other file is
+  created, and no fence is inserted.
 
 ## Repositories generated before `docs/ideas/`
 
 kickstart 0.4.6 and older generate neither `docs/README.md` nor `docs/ideas/`,
-and their manifests do not record them. To bring such a repository to the
-current standard:
+and their manifests do not record them. When the manifest records ownership,
+`kickstart adopt REPO` shows both docs as `create`, with their full content,
+next to the `AGENTS.md`, `docs/decisions/README.md` and
+`docs/architecture/README.md` regions it re-renders. `kickstart adopt REPO --apply`
+writes all of it and records both docs in the ownership map. For a repository
+nobody edited, `adopt --check`, `plan`, `plan --ownership`, `drift` and `adopt`
+then exit 0, and the manifest is byte-identical to a fresh generation's.
 
-1. Run `kickstart adopt REPO`, review the diffs, then `kickstart adopt REPO --apply`.
-   It re-renders the `AGENTS.md`, `docs/decisions/README.md` and
-   `docs/architecture/README.md` regions and reports the two new docs `not-managed`.
-2. Create `docs/ideas/README.md` and `docs/README.md` by hand. `adopt --check`
+A `docs/README.md` the project already wrote stays the project's: it is
+`not-managed`, never written and not recorded, while `docs/ideas/README.md` is
+still created and recorded. `kickstart plan`, which compares against the full
+standard, reports the project's own file `unfenced`.
+
+Two steps remain manual:
+
+1. A manifest without ownership records (a migrated one) gets neither doc.
+   Create `docs/ideas/README.md` and `docs/README.md` by hand: `adopt --check`
    requires `docs/ideas/` at [Level 1](adoption-tiers.md#level-1--conformant),
-   and the re-rendered `AGENTS.md` points to both. No command writes them or
-   prints their content; a project freshly generated by the same kickstart has
-   both to copy.
-3. Optionally add a `docs/ideas/` line to the project-owned `## Layout` list in
-   `docs/architecture/README.md`.
-
-Both new docs stay project-owned: `plan --ownership`, `drift` and `adopt` never
-check or write them. `kickstart plan`, which compares against the full
-standard, reports each one `would-create` while it is missing, `unfenced` when
-it is hand-written, and `in-sync` when it is copied with its fence.
+   and the re-rendered `AGENTS.md` points to both. A project freshly generated
+   by the same kickstart has both to copy. They stay project-owned:
+   `plan --ownership`, `drift` and `adopt` never check or write them, and
+   `kickstart plan` reports each one `would-create` while it is missing,
+   `unfenced` when it is hand-written, and `in-sync` when it is copied with its
+   fence.
+2. Optionally add a `docs/ideas/` line to the project-owned `## Layout` list in
+   `docs/architecture/README.md`. `adopt` never touches that list.
 
 ## Actions
 
@@ -69,12 +91,15 @@ Every report has one entry per managed doc.
 | --- | --- | --- |
 | `rerender` | no | Dry run: `--apply` will replace the region. The entry carries the diff. |
 | `rerendered` | no | `--apply` replaced the region. |
+| `create` | no | Dry run: `--apply` will create the doc and record it in the ownership map. The entry carries the whole doc as added lines. |
+| `created` | no | `--apply` created the doc and recorded it. |
 | `current` | no | The region already holds the current standard's render. |
-| `not-managed` | no | Ownership records the file as a seed or does not record it; never written. |
-| `missing` | yes | The managed file does not exist. Never created. |
+| `not-managed` | no | Ownership records the file as a seed, or does not record it and something is at its path; never written. |
+| `missing` | yes | A managed file in scope does not exist. Never re-created. |
 | `unfenced` | yes | The file has no fence for this region. A fence is never inserted. |
 | `malformed-markers` | yes | Fail-closed marker parsing rejected the file. |
 | `unreadable` | yes | The file is not UTF-8, not a regular file, or reached through a symlink. |
+| `blocked` | yes | A doc to create has a parent that is a symlink or not a directory, or a path that cannot be inspected. Nothing is created. |
 
 Findings do not stop the other regions from being written.
 
@@ -84,7 +109,7 @@ Findings do not stop the other regions from being written.
 | --- | --- |
 | 0 | No finding: after the run (or, for a dry run, after `--apply`) nothing is left for the managed docs. Includes nothing to do. |
 | 1 | At least one finding remains; this command does not fix it. Every other region was written (`--apply`) or would be (dry run). |
-| 2 | Usage error, no report: `--check` with `--apply`, a missing target, a missing or invalid manifest (this command needs a valid one), a Worker manifest without `project.language` (record it with `kickstart migrate --language`), or a failed write. |
+| 2 | Usage error, no report: `--check` with `--apply`, a missing target, a missing or invalid manifest (this command needs a valid one), a Worker manifest without `project.language` (record it with `kickstart migrate --language`), a manifest that cannot record created docs (a symlink, or changed while planning), or a failed write. |
 
 ## Apply contract
 
@@ -97,10 +122,23 @@ partway, the regions already written hold the standard render; the error says
 which, and rerunning the command finishes the rest. A second `--apply` writes
 nothing.
 
+The created docs and the manifest that records them are one unit, written
+after the regions. Before the first write, the manifest snapshot is checked
+and every doc to create is checked to be still absent below plain directories,
+so a doc that appeared since planning writes nothing. Each doc is created
+exclusively, so a file that appears meanwhile is never overwritten. The new
+manifest is validated against schema 4.0 and written last, through the
+snapshot guard. If any part of the unit fails, the docs and directories the
+run created are removed again, directories only while empty; the error says
+that the manifest is unchanged, which regions were re-rendered, and anything
+that could not be removed. The regions stay independent of the unit.
+
 ## JSON
 
 `--json` emits `{"root", "mode", "complete", "writes", "entries"}`: `mode` is
 `dry-run` or `apply`, `complete` is false when a finding remains, `writes`
-lists the files the dry run would write or the apply wrote, and each entry has
-`artifact`, `target`, `action`, `detail` and `diff` (a unified diff from
-`current/<target>` to `standard/<target>`, empty when nothing is written).
+lists the files the dry run would write or the apply wrote (docs in report
+order, then `.kickstart/scaffold.json` when docs are created), and each entry
+has `artifact`, `target`, `action`, `detail` and `diff` (a unified diff from
+`current/<target>` to `standard/<target>`, empty when nothing is written; for
+`create` and `created`, the whole doc as added lines).
