@@ -31,6 +31,7 @@ from src.generator.guarded_write import (
     replace_snapshot,
     snapshot_file,
 )
+from src.generator.managed_artifacts import UNRECORDED_OWNERSHIP_SCOPE
 from src.generator.manifest_types import ParsedManifest
 from src.generator.markers import find_fenced_region, replace_fenced_region
 from src.generator.projections import DocsProjection, ProjectionProfile, managed_docs_projections
@@ -414,13 +415,13 @@ def _dependent_regions(
     )
 
 
-def managed_scope(contract: ScaffoldContract) -> frozenset[str] | None:
-    """Managed region ids the manifest records; ``None`` keeps the legacy full fence scope.
+def managed_scope(contract: ScaffoldContract) -> frozenset[str]:
+    """Managed region ids the manifest records; without ownership records, the legacy fence scope.
 
     Shared with ``kickstart adopt --apply`` (``src/generator/region_rerender.py``).
     """
     if contract.ownership is None:
-        return None
+        return UNRECORDED_OWNERSHIP_SCOPE
     return frozenset(
         record.artifact_id
         for record in contract.ownership
@@ -428,7 +429,7 @@ def managed_scope(contract: ScaffoldContract) -> frozenset[str] | None:
     )
 
 
-def plan_region(root: Path, projection: DocsProjection, scope: frozenset[str] | None) -> RegionPlan:
+def plan_region(root: Path, projection: DocsProjection, scope: frozenset[str]) -> RegionPlan:
     """Plan replacing one managed region with ``projection.body`` inside the fence it already has.
 
     Shared with ``kickstart adopt --apply``, which adds the architecture README's
@@ -437,7 +438,7 @@ def plan_region(root: Path, projection: DocsProjection, scope: frozenset[str] | 
     def entry(status: RegionStatus, detail: str) -> RegionPlan:
         return RegionPlan(projection.id, projection.target, status, detail)
 
-    if scope is not None and projection.id not in scope:
+    if projection.id not in scope:
         return entry("not-managed", "ownership records this file as a seed or does not record it; not re-rendered")
     path = root / projection.target
     try:

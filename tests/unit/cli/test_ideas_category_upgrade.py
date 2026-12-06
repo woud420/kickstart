@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 import shutil
 
+import pytest
 from typer.testing import CliRunner
 
 from src.cli.main import app
@@ -23,13 +24,15 @@ def swap(path: Path, old: str, new: str) -> None:
     path.write_text(text.replace(old, new))
 
 
-def pre_change_repo(tmp_path: Path) -> Path:
+def pre_change_repo(tmp_path: Path, *, ownership: bool = True) -> Path:
     ServiceGenerator("api", "python", False, {}, root=str(tmp_path)).create()
     root = tmp_path / "api"
     (root / DOCS_INDEX).unlink()
     shutil.rmtree(root / "docs/ideas")
     payload = json.loads((root / MANIFEST).read_text())
     del payload["ownership"][DOCS_INDEX], payload["ownership"][IDEAS]
+    if not ownership:
+        del payload["ownership"]
     (root / MANIFEST).write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n")
     swap(
         root / "AGENTS.md",
@@ -106,8 +109,9 @@ def test_read_only_commands_report_the_new_standard(tmp_path: Path) -> None:
     assert tree(root) == before
 
 
-def test_apply_rerenders_the_changed_regions_and_never_creates_the_new_docs(tmp_path: Path) -> None:
-    root = pre_change_repo(tmp_path)
+@pytest.mark.parametrize("ownership", [True, False], ids=["recorded", "unrecorded"])
+def test_apply_rerenders_the_changed_regions_and_never_creates_the_new_docs(tmp_path: Path, ownership: bool) -> None:
+    root = pre_change_repo(tmp_path, ownership=ownership)
     before = tree(root)
 
     code, applied = run("adopt", str(root), "--apply")

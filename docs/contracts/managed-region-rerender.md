@@ -26,7 +26,8 @@ a usage error. The decision and its boundaries are recorded in
 - Scope follows recorded ownership: only docs the `ownership` map records as
   managed regions. A doc recorded as `seed`, or not recorded, is `not-managed`
   and never written. A manifest without ownership (a migrated one) keeps the
-  legacy scope `adopt --check` uses, in which every managed doc is in scope.
+  legacy scope `adopt --check` uses, in which every managed doc except
+  `docs/README.md` and `docs/ideas/README.md` is in scope.
 - The one write outside a fence is the architecture README's Layout
   carry-over: when `docs/architecture/README.md` still holds its `## Layout`
   list inside the fence, as kickstart wrote it before the

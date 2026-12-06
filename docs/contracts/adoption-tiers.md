@@ -89,8 +89,11 @@ managed doc is fixed by `adopt --apply`; the drift detail says so.
 For schema-4 manifests with an explicit ownership map, fence readiness checks
 only recorded managed regions. Seed and unlisted files remain user-owned and
 do not require fences. An explicitly empty map claims no managed regions.
-Manifests without ownership records retain the full registered projection fence
-check, including the architecture README's fence. All Level 1 requirements still apply.
+Manifests without ownership records retain the registered projection fence
+check, including the architecture README's fence, for every managed doc except
+`docs/README.md` and `docs/ideas/README.md`: kickstart recorded ownership before
+it first generated those two, so such a repository never had them. All Level 1
+requirements still apply.
 
 A passing check proves only these bounded checks for the declared scope at the
 claimed level. It does not certify the contents of user-owned prose, or prove
