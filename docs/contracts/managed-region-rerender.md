@@ -38,6 +38,24 @@ a usage error. The decision and its boundaries are recorded in
 - The manifest, seeds, Makefiles, workflows and every other file are never
   written. No file is created and no fence is inserted.
 
+## Repositories generated before `docs/ideas/`
+
+kickstart 0.4.6 and older generate neither `docs/README.md` nor `docs/ideas/`,
+and their manifests do not record them. To bring such a repository to the
+current standard:
+
+1. Run `kickstart adopt REPO`, review the diffs, then `kickstart adopt REPO --apply`.
+   It re-renders the `AGENTS.md`, `docs/decisions/README.md` and
+   `docs/architecture/README.md` regions and reports the two new docs `not-managed`.
+2. Create `docs/ideas/README.md` by hand: `adopt --check` requires `docs/ideas/`
+   at [Level 1](adoption-tiers.md#level-1--conformant).
+3. Optionally add `docs/README.md`, and a `docs/ideas/` line to the project-owned
+   `## Layout` list in `docs/architecture/README.md`.
+
+Both new docs stay project-owned: `plan --ownership`, `drift` and `adopt` never
+check or write them, and `kickstart plan`, which compares against the full
+standard, keeps reporting them `would-create` or `unfenced`.
+
 ## Actions
 
 Every report has one entry per managed doc.
