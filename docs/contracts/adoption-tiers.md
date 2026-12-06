@@ -7,12 +7,22 @@ manifest → judged at Level 1; manifest present → judged at Level 2.
 ## Level 1 — conformant
 
 The vendor-neutral interface any repo can adopt with any tooling, and the
-level the standard evangelizes: `AGENTS.md`, `README.md`, a Makefile exposing
-the canonical `check` verb, `.agents/skills/`, the
-`docs/{architecture,contracts,operations,decisions}/` skeleton, and
-`.github/workflows/`. `.kickstart/scaffold.json` is deliberately not part of
-this level — a repo without it can be fully conformant (exit 0). Directory
-checks do not validate category README content or workflow execution.
+level the standard evangelizes:
+
+- `AGENTS.md`
+- `README.md`
+- `Makefile`, which must expose the canonical `check` verb
+- `.agents/skills/`
+- `docs/architecture/`
+- `docs/contracts/`
+- `docs/operations/`
+- `docs/decisions/`
+- `docs/ideas/`
+- `.github/workflows/`
+
+`.kickstart/scaffold.json` is deliberately not part of this level — a repo
+without it can be fully conformant (exit 0). Directory checks do not validate
+category README content or workflow execution.
 
 The one manifest-aware Level 1 rule: GitHub runs workflows only from the
 repository root, so a project whose manifest records

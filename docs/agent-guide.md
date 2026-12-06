@@ -21,10 +21,12 @@ Outputs:
 - `AGENTS.md`
 - `CLAUDE.md` (thin pointer to `AGENTS.md`)
 - `.agents/skills/README.md` and the `.claude/skills` symlink
+- `docs/README.md` (the docs index)
 - `docs/architecture/`
 - `docs/contracts/`
 - `docs/operations/`
 - `docs/decisions/`
+- `docs/ideas/`
 - `.kickstart/scaffold.json`
 - optional GitHub repository creation
 
