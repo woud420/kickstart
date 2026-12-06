@@ -21,7 +21,8 @@ MANAGED_DOCS = (
 )
 ARCHITECTURE_ARTIFACT = ManagedArtifact("architecture-readme", "docs/architecture/README.md")
 ALL_MANAGED_DOCS = (*MANAGED_DOCS, ARCHITECTURE_ARTIFACT)
-# Ownership was recorded before either doc was first generated, so a manifest without it never had them.
-UNRECORDED_OWNERSHIP_SCOPE = frozenset(artifact.id for artifact in ALL_MANAGED_DOCS) - {"docs-index", "ideas-readme"}
+# Ownership was recorded before these docs were first generated, so a manifest without it never had them.
+DOCS_ADDED_AFTER_OWNERSHIP = frozenset({"docs-index", "ideas-readme"})
+UNRECORDED_OWNERSHIP_SCOPE = frozenset(artifact.id for artifact in ALL_MANAGED_DOCS) - DOCS_ADDED_AFTER_OWNERSHIP
 WORKFLOW_PATTERN = r"^\.github/workflows/[A-Za-z0-9_.-]+\.(?:yml|yaml)$"
 OWNERSHIP_PATH_PATTERN = r"^(?!\.{1,2}(?:/|$))(?!.*\/\.{1,2}(?:/|$))[A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+)*$"
