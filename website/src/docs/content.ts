@@ -179,7 +179,7 @@ export const documentationPages: readonly DocPage[] = [
           ["AGENTS.md", "Agent orientation: layout, commands, and boundaries"],
           ["CLAUDE.md", "Claude-specific discovery bridge"],
           ["Makefile", "The project's install, verification, and development targets"],
-          ["docs/", "Architecture, contracts, decisions, and operational guidance"],
+          ["docs/", "Architecture, contracts, operations, decisions, and ideas; docs/README.md defines each category"],
           [".kickstart/scaffold.json", "Machine-readable scaffold choices and provenance"],
           [".agents/skills/", "Reusable project workflow guidance"],
         ]),
