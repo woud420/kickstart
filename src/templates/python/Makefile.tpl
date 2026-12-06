@@ -11,7 +11,6 @@ install:
 	@$(call log,Installing Python dependencies)
 	@mkdir -p $(PY_CACHE_DIR)/pypoetry $(PY_CACHE_DIR)/pip
 	@$(POETRY_ENV) install
-	@if [ -f requirements.txt ]; then $(POETRY_RUN) python -m pip install -r requirements.txt; fi
 
 dev: install
 	@$(call log,Running Python service)

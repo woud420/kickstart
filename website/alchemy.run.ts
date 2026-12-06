@@ -1,5 +1,5 @@
 import * as Alchemy from "alchemy";
-import * as Cloudflare from "alchemy/Cloudflare";
+import * as Cloudflare from "@alchemy.run/cloudflare";
 import { Stack } from "alchemy/Stack";
 import { localState } from "alchemy/State";
 import * as Effect from "effect/Effect";
@@ -21,11 +21,7 @@ function workerNameForStage(serviceName: string, stage: string): string {
   return `${serviceName}-${suffix || "dev"}`;
 }
 
-// Deploying a site whose hero and release-notes links point at a
-// nonexistent GitHub release publishes 404s (exactly the stranded-v0.4.3
-// failure mode). Make "the release URL resolves" a deploy precondition
-// instead of a timing coincidence. A Stack may only fail with config errors,
-// so a missing release aborts the deploy as a defect.
+// A deploy whose release links 404 is a defect, so a missing GitHub release aborts it.
 const releaseUrlResolves = (releaseUrl: string) =>
   Effect.tryPromise(() => fetch(releaseUrl, { method: "HEAD", redirect: "follow" })).pipe(
     Effect.flatMap((response) =>
@@ -45,9 +41,7 @@ export default Alchemy.Stack(
   "kickstart-site",
   {
     providers: Cloudflare.providers(),
-    // CI runners start empty, so state is a local file and every release
-    // deploy adopts the existing Worker and custom domains by name
-    // (`alchemy deploy --adopt`).
+    // CI runners start empty: state is a local file and each deploy adopts the existing Worker and domains by name.
     state: localState(),
   },
   Effect.gen(function* () {
@@ -63,8 +57,7 @@ export default Alchemy.Stack(
       main: "./src/index.ts",
       compatibility: { date: "2026-05-02" },
       workersDev: { enabled: true, previewsEnabled: false },
-      // www is bound to the same Worker so Cloudflare creates its DNS record;
-      // the Worker answers it with a permanent redirect to the apex.
+      // www is bound so Cloudflare creates its DNS record; the Worker redirects it to the apex.
       domain:
         isProd && config.domain !== ""
           ? { name: config.domain, aliases: [`www.${config.domain}`] }

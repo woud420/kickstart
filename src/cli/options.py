@@ -22,6 +22,7 @@ class CreateCommandOptions:
     knowledge: str = "none"
     runtime: str | None = None
     workspace_tooling: str | None = None
+    example: bool = False
 
 
 @dataclass(frozen=True)
@@ -42,6 +43,7 @@ class CreateOptions:
     knowledge: str = "none"
     runtime: str | None = None
     workspace_tooling: str | None = None
+    example: bool = False
 
 
 class ServiceCreateKwargs(TypedDict, total=False):
@@ -54,6 +56,7 @@ class ServiceCreateKwargs(TypedDict, total=False):
     auth: str
     framework: str
     runtime: str
+    example: bool
 
 
 class SystemCreateKwargs(TypedDict, total=False):
@@ -65,6 +68,3 @@ class SystemCreateKwargs(TypedDict, total=False):
     knowledge: str
     runtime: str
     workspace_tooling: str
-
-
-MonorepoCreateKwargs = SystemCreateKwargs

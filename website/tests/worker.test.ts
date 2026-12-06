@@ -7,9 +7,6 @@ const defaultEnv = {
   SERVICE_NAME: "kickstart-site",
 };
 
-// The current version comes from content.ts (itself test-pinned to
-// pyproject.toml), so a release bump updates these assertions for free
-// instead of requiring four hand-edited version strings.
 const latestVersion = defaultProjectMeta.latestVersion;
 
 describe("kickstart website worker", () => {
@@ -140,32 +137,6 @@ describe("kickstart website worker", () => {
     expect(html).toContain("https://github.com/example/kickstart/releases/tag/v0.5.0");
   });
 
-  it("renders the first-screen example", async () => {
-    const request = new Request("https://example.test/examples") as Parameters<typeof worker.fetch>[0];
-
-    const response = await worker.fetch(request, defaultEnv);
-
-    const html = await response.text();
-
-    expect(response.status).toBe(200);
-    expect(html).toContain("Starter repos for humans and agents");
-    expect(html).toContain("python service");
-    expect(html).toContain("component map");
-  });
-
-  it("states what kickstart is and is not", async () => {
-    const request = new Request("https://example.test/positioning") as Parameters<typeof worker.fetch>[0];
-
-    const response = await worker.fetch(request, defaultEnv);
-
-    const html = await response.text();
-
-    expect(response.status).toBe(200);
-    expect(html).toContain("Useful setup. Not architecture");
-    expect(html).toContain("Scaffold factory");
-    expect(html).toContain("Product architect");
-  });
-
   it("serves stylesheet assets", async () => {
     const request = new Request("https://example.test/assets/site.css") as Parameters<typeof worker.fetch>[0];
 
@@ -216,7 +187,7 @@ describe("kickstart website worker", () => {
     const html = await response.text();
 
     expect(response.status).toBe(200);
-    expect(html).toContain('├── src/ <span class="tree-count">(7 files)</span>');
+    expect(html).toContain('├── src/ <span class="tree-count">(5 files)</span>');
     expect(html).toContain("src/clients/cache.py");
     expect(html).toContain("Redis client");
     expect(html).toContain("services are explicit");

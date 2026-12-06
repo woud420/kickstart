@@ -31,6 +31,7 @@ from src.generator.artifact_checks import has_check_target
 from src.generator.drift import DriftReport, inspect_drift
 from src.generator.docs_plan import DocsPlanTargetError, inspect_docs
 from src.generator.scaffold_contract import MANIFEST_PATH, ScaffoldContract, load_parsed_manifest
+from src.generator.system_membership import recorded_member_system, records_system_member
 from src.utils.errors import DriftTargetError, KickstartError, ManifestShapeError
 
 
@@ -63,13 +64,10 @@ WORKFLOWS_PATH = ".github/workflows/"
 
 LEVEL2_ARTIFACTS: tuple[str, ...] = (MANIFEST_PATH,)
 
-# The full artifact vocabulary, kept for consumers that enumerate it.
-STANDARD_ARTIFACTS: tuple[str, ...] = (*LEVEL2_ARTIFACTS, *LEVEL1_ARTIFACTS)
-
 FENCE_MANAGED_PATH = "managed docs fences"
 
 # Fence readiness is structural; recorded content drift is reported separately.
-_FENCE_READY_STATUSES = frozenset({"in-sync", "presence-only", "content-drift"})
+_FENCE_READY_STATUSES = frozenset({"in-sync", "content-drift"})
 
 
 @dataclass(frozen=True)
@@ -99,7 +97,7 @@ class AdoptionReport:
     @property
     def complete(self) -> bool:
         conformant = self.achieved_level == self.claimed_level != LEVEL_BELOW_STANDARD
-        drift_ok = self.drift is None or not self.drift.recorded or self.drift.in_sync
+        drift_ok = self.drift is None or (self.drift.in_sync if self.drift.recorded else self.drift.facts_ok)
         return conformant and drift_ok
 
     @property
@@ -170,8 +168,6 @@ def _artifact_status(root: Path, artifact: str, level: AdoptionLevel = LEVEL_CON
     if artifact.endswith("/"):
         present = target.is_dir()
         issue = "" if present else "missing directory"
-        # The CI requirement is a workflow, not a directory: an empty
-        # .github/workflows/ must not certify a repo as having CI.
         if present and artifact == WORKFLOWS_PATH and not _has_workflow_file(target):
             present = False
             issue = "no workflow file (*.yml or *.yaml) in .github/workflows/"
@@ -186,6 +182,23 @@ def _artifact_status(root: Path, artifact: str, level: AdoptionLevel = LEVEL_CON
     if artifact == "Makefile":
         issue = _makefile_issue(target)
     return ArtifactStatus(path=artifact, present=True, issue=issue, level=level)
+
+
+def _level1_status(root: Path, artifact: str) -> ArtifactStatus:
+    """A recorded system member's CI lives in its system root; other artifacts are local."""
+    if artifact != WORKFLOWS_PATH or not records_system_member(root):
+        return _artifact_status(root, artifact)
+    system = recorded_member_system(root)
+    if system is None:
+        return ArtifactStatus(
+            path=artifact,
+            present=False,
+            issue="repo_layout is system-member, but no enclosing system lists this directory in its child_manifest_globs",
+        )
+    root_ci = _artifact_status(system.root, WORKFLOWS_PATH)
+    if root_ci.ok:
+        return ArtifactStatus(path=artifact, present=True)
+    return ArtifactStatus(path=artifact, present=False, issue=f"system root '{system.name}': {root_ci.issue}")
 
 
 def _fence_readiness_status(resolved: Path) -> ArtifactStatus:
@@ -232,12 +245,10 @@ def inspect_repo(root: Path) -> AdoptionReport:
         raise AdoptionTargetError(root)
 
     resolved = root.resolve()
-    level1 = tuple(_artifact_status(resolved, artifact) for artifact in LEVEL1_ARTIFACTS)
+    level1 = tuple(_level1_status(resolved, artifact) for artifact in LEVEL1_ARTIFACTS)
 
     manifest_path = resolved / MANIFEST_PATH
-    # Anything occupying the manifest path is a managed claim — including a
-    # directory or broken symlink, which must fail the claim rather than
-    # silently demote the repo to a passing Level 1.
+    # is_symlink() catches a broken symlink, which must fail the claim rather than pass as Level 1.
     manifest_claimed = manifest_path.exists() or manifest_path.is_symlink()
     claimed_level: AdoptionLevel = LEVEL_MANAGED if manifest_claimed else LEVEL_CONFORMANT
 
@@ -247,8 +258,6 @@ def inspect_repo(root: Path) -> AdoptionReport:
         manifest_status = _artifact_status(resolved, MANIFEST_PATH, level=LEVEL_MANAGED)
         level2 = (manifest_status,)
         if manifest_status.ok:
-            # A broken manifest is one gap, not two: fence readiness re-parses
-            # the same file, so only report it when the manifest itself is fine.
             level2 = (manifest_status, _fence_readiness_status(resolved))
             try:
                 drift = inspect_drift(resolved)

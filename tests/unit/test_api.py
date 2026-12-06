@@ -2,7 +2,7 @@ from copy import deepcopy
 
 import pytest
 from unittest.mock import patch, MagicMock
-from src.api import create_service, create_frontend, create_lib, create_cli, create_system, create_monorepo
+from src.api import create_service, create_frontend, create_lib, create_cli, create_system
 
 
 @patch("src.api.ServiceGenerator")
@@ -24,6 +24,7 @@ def test_create_service_basic(mock_service_generator):
         auth=None,
         framework=None,
         runtime="container",
+        example=False,
     )
     mock_generator_instance.create.assert_called_once()
 
@@ -47,21 +48,19 @@ def test_create_service_with_helm_and_root(mock_service_generator):
         auth=None,
         framework=None,
         runtime="container",
+        example=False,
     )
     mock_generator_instance.create.assert_called_once()
 
 
-@patch("src.api.ServiceGenerator")
-def test_create_service_with_keyword_only_args(mock_service_generator):
-    mock_generator_instance = MagicMock()
-    mock_service_generator.return_value = mock_generator_instance
+def test_create_service_rejects_positional_helm_and_root():
+    with patch("src.api.ServiceGenerator") as generator:
+        with pytest.raises(TypeError):
+            create_service("demo", "go", False, {}, True)
+        with pytest.raises(TypeError):
+            create_service("demo", "go", False, {}, True, "output")
 
-    # Test that helm and root are keyword-only arguments
-    create_service("test", "go", True, {}, helm=True)
-    create_service("test", "go", True, {}, root="/path")
-    create_service("test", "go", True, {}, helm=False, root="/path")
-
-    assert mock_service_generator.call_count == 3
+    generator.assert_not_called()
 
 
 @pytest.mark.parametrize(
@@ -88,27 +87,6 @@ def test_create_forwards_constructor(create, generator_name, arguments, root):
     generator.return_value.create.assert_called_once()
 
 
-@patch("src.api.MonorepoGenerator")
-def test_create_monorepo_basic(mock_monorepo_generator):
-    mock_generator_instance = MagicMock()
-    mock_monorepo_generator.return_value = mock_generator_instance
-
-    create_monorepo("test-monorepo", True, {"infrastructure": "k8s"})
-
-    mock_monorepo_generator.assert_called_once_with(
-        "test-monorepo",
-        True,
-        {"infrastructure": "k8s"},
-        helm=False,
-        root=None,
-        cloud="multi",
-        knowledge="none",
-        runtime="kubernetes",
-        workspace_tooling="bun-turbo",
-    )
-    mock_generator_instance.create.assert_called_once()
-
-
 @patch("src.api.SystemGenerator")
 def test_create_system_basic(mock_system_generator):
     mock_generator_instance = MagicMock()
@@ -130,42 +108,42 @@ def test_create_system_basic(mock_system_generator):
     mock_generator_instance.create.assert_called_once()
 
 
-@patch("src.api.MonorepoGenerator")
-def test_create_monorepo_with_helm_and_root(mock_monorepo_generator):
+@patch("src.api.SystemGenerator")
+def test_create_system_with_helm_and_root(mock_system_generator):
     mock_generator_instance = MagicMock()
-    mock_monorepo_generator.return_value = mock_generator_instance
+    mock_system_generator.return_value = mock_generator_instance
 
-    create_monorepo("test-monorepo", False, {"config": "test"}, helm=True, root="/monorepo/path")
+    create_system("test-system", False, {"config": "test"}, helm=True, root="/system/path")
 
-    mock_monorepo_generator.assert_called_once_with(
-        "test-monorepo",
+    mock_system_generator.assert_called_once_with(
+        "test-system",
         False,
         {"config": "test"},
         helm=True,
-        root="/monorepo/path",
+        root="/system/path",
         cloud="multi",
         knowledge="none",
         runtime="kubernetes",
-        workspace_tooling="bun-turbo",
+        workspace_tooling="none",
     )
     mock_generator_instance.create.assert_called_once()
 
 
-@patch("src.api.MonorepoGenerator")
-def test_create_monorepo_with_cloud_and_knowledge(mock_monorepo_generator):
+@patch("src.api.SystemGenerator")
+def test_create_system_with_cloud_and_knowledge(mock_system_generator):
     mock_generator_instance = MagicMock()
-    mock_monorepo_generator.return_value = mock_generator_instance
+    mock_system_generator.return_value = mock_generator_instance
 
-    create_monorepo(
-        "test-monorepo",
+    create_system(
+        "test-system",
         False,
         {"config": "test"},
         cloud="gcp",
         knowledge="obsidian",
     )
 
-    mock_monorepo_generator.assert_called_once_with(
-        "test-monorepo",
+    mock_system_generator.assert_called_once_with(
+        "test-system",
         False,
         {"config": "test"},
         helm=False,
@@ -173,7 +151,7 @@ def test_create_monorepo_with_cloud_and_knowledge(mock_monorepo_generator):
         cloud="gcp",
         knowledge="obsidian",
         runtime="kubernetes",
-        workspace_tooling="bun-turbo",
+        workspace_tooling="none",
     )
     mock_generator_instance.create.assert_called_once()
 
@@ -197,18 +175,27 @@ def test_create_service_with_runtime(mock_service_generator):
         auth=None,
         framework=None,
         runtime="cloudflare-workers",
+        example=False,
     )
     mock_generator_instance.create.assert_called_once()
 
 
-@patch("src.api.MonorepoGenerator")
-def test_create_monorepo_with_runtime(mock_monorepo_generator):
+@patch("src.api.ServiceGenerator")
+def test_create_service_forwards_example(mock_service_generator):
+    create_service("api", "python", False, {}, example=True)
+
+    assert mock_service_generator.call_args.kwargs["example"] is True
+    mock_service_generator.return_value.create.assert_called_once()
+
+
+@patch("src.api.SystemGenerator")
+def test_create_system_with_runtime(mock_system_generator):
     mock_generator_instance = MagicMock()
-    mock_monorepo_generator.return_value = mock_generator_instance
+    mock_system_generator.return_value = mock_generator_instance
 
-    create_monorepo("edge-stack", False, {}, cloud="cloudflare", runtime="cloudflare-workers")
+    create_system("edge-stack", False, {}, cloud="cloudflare", runtime="cloudflare-workers")
 
-    mock_monorepo_generator.assert_called_once_with(
+    mock_system_generator.assert_called_once_with(
         "edge-stack",
         False,
         {},
@@ -217,7 +204,7 @@ def test_create_monorepo_with_runtime(mock_monorepo_generator):
         cloud="cloudflare",
         knowledge="none",
         runtime="cloudflare-workers",
-        workspace_tooling="bun-turbo",
+        workspace_tooling="none",
     )
     mock_generator_instance.create.assert_called_once()
 
@@ -229,9 +216,9 @@ def test_create_monorepo_with_runtime(mock_monorepo_generator):
         (create_frontend, "FrontendGenerator", ("test", True, {}), RuntimeError, "Frontend error"),
         (create_lib, "LibraryGenerator", ("test", "python", True, {}), OSError, "File system error"),
         (create_cli, "CLIGenerator", ("test", "go", False, {}), KeyError, "Missing key"),
-        (create_monorepo, "MonorepoGenerator", ("test", True, {}), ImportError, "Module not found"),
+        (create_system, "SystemGenerator", ("test", True, {}), ImportError, "Module not found"),
     ],
-    ids=["service", "frontend", "lib", "cli", "monorepo"],
+    ids=["service", "frontend", "lib", "cli", "system"],
 )
 def test_create_generator_error(create, generator_name, arguments, error_type, message):
     with patch(f"src.api.{generator_name}") as generator:
@@ -250,102 +237,6 @@ def test_api_exports():
         "create_lib",
         "create_cli",
         "create_system",
-        "create_monorepo",
     ]
 
     assert set(__all__) == set(expected_exports)
-
-
-def test_parameter_validation_types():
-    """Test that functions accept correct parameter types."""
-    # These should not raise type errors during runtime
-    # (static type checking would catch these at development time)
-
-    with patch("src.api.ServiceGenerator") as mock_gen:
-        mock_gen.return_value.create = MagicMock()
-
-        # Test string parameters
-        create_service("test", "python", True, {"key": "value"})
-
-        # Test boolean parameters
-        create_service("test", "python", False, {})
-
-        # Test dict parameter (empty)
-        create_service("test", "python", True, {})
-
-        # Test dict parameter (with content)
-        create_service("test", "python", True, {"complex": {"nested": "value"}})
-
-
-def test_optional_parameters_default_behavior():
-    """Test that optional parameters have correct default behavior."""
-
-    with (
-        patch("src.api.ServiceGenerator") as mock_service_gen,
-        patch("src.api.FrontendGenerator") as mock_frontend_gen,
-        patch("src.api.LibraryGenerator") as mock_lib_gen,
-        patch("src.api.CLIGenerator") as mock_cli_gen,
-        patch("src.api.SystemGenerator") as mock_system_gen,
-        patch("src.api.MonorepoGenerator") as mock_monorepo_gen,
-    ):
-        # Setup mocks
-        for mock_gen in [
-            mock_service_gen,
-            mock_frontend_gen,
-            mock_lib_gen,
-            mock_cli_gen,
-            mock_system_gen,
-            mock_monorepo_gen,
-        ]:
-            mock_gen.return_value.create = MagicMock()
-
-        # Test default values
-        create_service("test", "python", True, {})
-        mock_service_gen.assert_called_with(
-            "test",
-            "python",
-            True,
-            {},
-            helm=False,
-            root=None,
-            database=None,
-            cache=None,
-            auth=None,
-            framework=None,
-            runtime="container",
-        )
-
-        create_frontend("test", True, {})
-        mock_frontend_gen.assert_called_with("test", True, {}, None)
-
-        create_lib("test", "python", True, {})
-        mock_lib_gen.assert_called_with("test", "python", True, {}, None)
-
-        create_cli("test", "python", True, {})
-        mock_cli_gen.assert_called_with("test", "python", True, {}, None)
-
-        create_system("test", True, {})
-        mock_system_gen.assert_called_with(
-            "test",
-            True,
-            {},
-            helm=False,
-            root=None,
-            cloud="multi",
-            knowledge="none",
-            runtime="kubernetes",
-            workspace_tooling="none",
-        )
-
-        create_monorepo("test", True, {})
-        mock_monorepo_gen.assert_called_with(
-            "test",
-            True,
-            {},
-            helm=False,
-            root=None,
-            cloud="multi",
-            knowledge="none",
-            runtime="kubernetes",
-            workspace_tooling="bun-turbo",
-        )

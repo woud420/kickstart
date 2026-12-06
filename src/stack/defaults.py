@@ -1,7 +1,6 @@
 """Default stack profile registry data."""
 
 from src.stack.types import (
-    ArtifactToolProfile,
     CloudProfile,
     KnowledgeProfile,
     LanguageProfile,
@@ -113,9 +112,15 @@ system_runtimes: dict[str, RuntimeProfile] = {
         uses_kubernetes=True,
         uses_cloudflare_workers=True,
     ),
+    "local": RuntimeProfile(
+        id="local",
+        display_name="Local (Docker Compose)",
+        aliases=("compose", "docker-compose", "local-only"),
+        artifact_tools=("compose",),
+        smoke_commands=("make install", "make test", "make check"),
+        local_only=True,
+    ),
 }
-
-monorepo_runtimes = system_runtimes
 
 clouds: dict[str, CloudProfile] = {
     "aws": CloudProfile(id="aws", display_name="AWS", providers=("aws",)),
@@ -155,13 +160,6 @@ knowledge: dict[str, KnowledgeProfile] = {
         include_obsidian=True,
         include_backstage=True,
     ),
-}
-
-artifact_tools: dict[str, ArtifactToolProfile] = {
-    "docker": ArtifactToolProfile(id="docker", display_name="Docker"),
-    "kustomize": ArtifactToolProfile(id="kustomize", display_name="Kustomize"),
-    "helm": ArtifactToolProfile(id="helm", display_name="Helm"),
-    "wrangler": ArtifactToolProfile(id="wrangler", display_name="Wrangler"),
 }
 
 workspace_tooling: dict[str, WorkspaceToolingProfile] = {

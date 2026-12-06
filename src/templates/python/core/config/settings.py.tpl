@@ -16,7 +16,7 @@ class Settings(BaseSettings):
     service_name: str = "{{ service_name }}"
     environment: str = "local"
     host: str = "0.0.0.0"
-    port: int = 8000
+    port: int = 8080
 {% if database|default('') == 'sqlite' %}
     sqlite_path: Path = Path("data/app.sqlite3")
 {% endif %}

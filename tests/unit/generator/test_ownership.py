@@ -40,6 +40,17 @@ def test_existing_plan_command_exercises_recorded_ownership(tmp_path: Path) -> N
     assert report["seeds_excluded"] > 0
 
 
+@pytest.mark.parametrize("command", [["plan", "--ownership"], ["adopt", "--check"]])
+def test_fresh_schema_4_compares_the_architecture_fence(tmp_path: Path, command: list[str]) -> None:
+    root = generate(tmp_path)
+    result = CliRunner().invoke(app, [command[0], str(root), *command[1:], "--json"])
+    assert result.exit_code == 0, result.output
+    payload = json.loads(result.output)
+    entries = payload["entries"] if command[0] == "plan" else payload["drift"]["entries"]
+    entry = next(e for e in entries if e["target"] == "docs/architecture/README.md")
+    assert (entry["check"], entry["status"], entry["detail"]) == ("fenced-content", "in-sync", "")
+
+
 def snapshot(root: Path) -> dict[str, bytes]:
     return {str(p.relative_to(root)): p.read_bytes() for p in root.rglob("*") if p.is_file()}
 
@@ -236,13 +247,13 @@ def test_ownership_finalize_failure_prevents_success_or_github(tmp_path: Path, m
     write = generator.write_content
     metadata_writes = 0
 
-    def fail_final_metadata(target, content):
+    def fail_final_metadata(target, content, **kwargs):
         nonlocal metadata_writes
         if target == ".kickstart/scaffold.json":
             metadata_writes += 1
             if metadata_writes == 2:
                 return False
-        return write(target, content)
+        return write(target, content, **kwargs)
 
     github = Mock()
     monkeypatch.setattr(generator, "write_content", fail_final_metadata)

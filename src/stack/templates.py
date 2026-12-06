@@ -1,6 +1,5 @@
 """Stack template mapping helpers."""
 
-from src.stack.agent_workflows import agent_workflow_template_configs
 from src.stack.types import KnowledgeProfile, RuntimeProfile, TemplateConfig, WorkspaceToolingProfile
 
 
@@ -15,25 +14,19 @@ def service_templates(language: str, runtime: str) -> tuple[TemplateConfig, ...]
         TemplateConfig("Dockerfile", f"{language}/Dockerfile.tpl"),
         TemplateConfig("Makefile", f"{language}/Makefile.tpl", {"has_docker": True}),
         *language_ci_workflow(language),
+        *dependabot_config(*language_package_ecosystems(language), docker=True),
     )
     language_specific = {
-        "python": (
-            TemplateConfig("requirements.txt", "python/requirements.txt.tpl"),
-            TemplateConfig("pyproject.toml", "python/pyproject.toml.tpl", {"has_async": True}),
-        ),
+        "python": (TemplateConfig("pyproject.toml", "python/pyproject.toml.tpl", {"has_async": True}),),
         "rust": (
             TemplateConfig("Cargo.toml", "rust/Cargo.toml.tpl"),
-            TemplateConfig("rust-toolchain.toml", "rust/rust-toolchain.toml.tpl"),
+            rust_toolchain_template(),
         ),
         "go": (TemplateConfig("go.mod", "go/go.mod.tpl"),),
         "typescript": (
             TemplateConfig("package.json", "typescript/package.json.tpl"),
             TemplateConfig("tsconfig.json", "typescript/tsconfig.json.tpl"),
-            TemplateConfig("tsconfig.build.json", "typescript/tsconfig.build.json.tpl"),
-            TemplateConfig("bunfig.toml", "typescript/bunfig.toml.tpl"),
-            TemplateConfig("eslint.config.mjs", "_shared/typescript/eslint.config.mjs.tpl"),
-            TemplateConfig(".prettierrc.json", "_shared/typescript/prettierrc.json.tpl"),
-            TemplateConfig(".prettierignore", "_shared/typescript/prettierignore.tpl"),
+            *typescript_tooling_templates(),
         ),
         "cpp": (TemplateConfig("CMakeLists.txt", "cpp/CMakeLists.txt.tpl"),),
     }
@@ -49,12 +42,8 @@ def system_templates(
     """Return system template mappings for selected stack profiles."""
     templates = [
         TemplateConfig("infra/docker/docker-compose.yml", "docker-compose.yml"),
-        TemplateConfig("infra/terraform/versions.tf", "terraform_versions.tf"),
-        TemplateConfig("infra/terraform/providers.tf", "terraform_providers.tf"),
-        TemplateConfig("infra/terraform/modules/service_runtime/main.tf", "terraform_module_service_runtime.tf"),
-        TemplateConfig("data/postgres/schema.sql", "postgres_schema.sql"),
         TemplateConfig("docs/decisions/0001-stack-profile.md", "adr_stack_profile.md"),
-        *agent_workflow_template_configs(),
+        TemplateConfig("docs/agents/recommended-agents.md", "agents_recommended.md"),
         TemplateConfig("docs/architecture/context.md", "architecture_context.md"),
         TemplateConfig("docs/data/README.md", "data_readme.md"),
         TemplateConfig("docs/knowledge/README.md", "knowledge_readme.md"),
@@ -71,30 +60,18 @@ def system_templates(
             ]
         )
 
-    for env in environments:
-        templates.extend(
-            [
-                TemplateConfig(f"infra/terraform/env/{env}/main.tf", "terraform_env_main.tf", {"environment": env}),
-                TemplateConfig(
-                    f"infra/terraform/env/{env}/variables.tf",
-                    "variables.tf",
-                    {"environment": env},
-                ),
-                TemplateConfig(
-                    f"infra/terraform/env/{env}/terraform.tfvars.example",
-                    "terraform.tfvars.example",
-                    {"environment": env},
-                ),
-            ]
-        )
+    if not runtime_profile.local_only:
+        templates.extend(_terraform_templates(environments))
 
     templates.extend(
         [
             TemplateConfig(".github/workflows/build.yml", "build.yml"),
             TemplateConfig(".github/workflows/test.yml", "test.yml"),
-            TemplateConfig(".github/workflows/deploy.yml", "deploy.yml"),
         ]
     )
+    if not runtime_profile.local_only:
+        templates.append(TemplateConfig(".github/workflows/deploy.yml", "deploy.yml"))
+    templates.append(TemplateConfig(".github/dependabot.yml", "dependabot.yml"))
 
     if knowledge_profile.include_backstage:
         templates.extend(
@@ -123,11 +100,33 @@ def system_templates(
     return tuple(templates)
 
 
-monorepo_templates = system_templates
+def _terraform_templates(environments: tuple[str, ...]) -> list[TemplateConfig]:
+    """Return the Terraform root module and per-environment entrypoints of a system."""
+    templates = [
+        TemplateConfig("infra/terraform/versions.tf", "terraform_versions.tf"),
+        TemplateConfig("infra/terraform/providers.tf", "terraform_providers.tf"),
+        TemplateConfig("infra/terraform/modules/service_runtime/main.tf", "terraform_module_service_runtime.tf"),
+    ]
+    for env in environments:
+        templates.extend(
+            [
+                TemplateConfig(f"infra/terraform/env/{env}/main.tf", "terraform_env_main.tf", {"environment": env}),
+                TemplateConfig(
+                    f"infra/terraform/env/{env}/variables.tf",
+                    "variables.tf",
+                    {"environment": env},
+                ),
+                TemplateConfig(
+                    f"infra/terraform/env/{env}/terraform.tfvars.example",
+                    "terraform.tfvars.example",
+                    {"environment": env},
+                ),
+            ]
+        )
+    return templates
 
 
 def kustomize_template_configs() -> tuple[TemplateConfig, ...]:
-    """Return Kubernetes Kustomize template mappings."""
     return (
         TemplateConfig("infra/k8s/base/kustomization.yaml", "kustomize/kustomization.yaml"),
         TemplateConfig("infra/k8s/base/deployment.yaml", "kustomize/deployment.yaml"),
@@ -140,7 +139,6 @@ def kustomize_template_configs() -> tuple[TemplateConfig, ...]:
 
 
 def helm_template_configs() -> tuple[TemplateConfig, ...]:
-    """Return Helm chart template mappings."""
     return (
         TemplateConfig("infra/helm/example-service/Chart.yaml", "helm/Chart.yaml"),
         TemplateConfig("infra/helm/example-service/values.yaml", "helm/values.yaml"),
@@ -170,6 +168,60 @@ def language_ci_workflow(language: str) -> tuple[TemplateConfig, ...]:
     )
 
 
+# C++ (CMake) has no Dependabot ecosystem.
+_PACKAGE_ECOSYSTEMS: dict[str, tuple[str, ...]] = {
+    "python": ("pip",),
+    "rust": ("cargo",),
+    "typescript": ("bun",),
+    "go": ("gomod",),
+}
+
+
+def language_package_ecosystems(language: str) -> tuple[str, ...]:
+    """Return the Dependabot package ecosystems for a scaffold language."""
+    return _PACKAGE_ECOSYSTEMS.get(language, ())
+
+
+def dependabot_config(*package_ecosystems: str, docker: bool = False) -> tuple[TemplateConfig, ...]:
+    """Return the Dependabot config for a single-project scaffold.
+
+    Every config also updates GitHub Actions, since every scaffold ships a CI
+    workflow; ``docker`` adds Dockerfile base-image updates.
+    """
+    return (
+        TemplateConfig(
+            ".github/dependabot.yml",
+            "_shared/github/dependabot.yml.tpl",
+            {"dependabot_package_ecosystems": list(package_ecosystems), "dependabot_docker": docker},
+        ),
+    )
+
+
+def typescript_tooling_templates() -> tuple[TemplateConfig, ...]:
+    """Return the build, Bun, lint and format templates shared by TypeScript services and CLIs."""
+    return (
+        TemplateConfig("tsconfig.build.json", "typescript/tsconfig.build.json.tpl"),
+        TemplateConfig("bunfig.toml", "typescript/bunfig.toml.tpl"),
+        *typescript_lint_format_templates(),
+    )
+
+
+def typescript_lint_format_templates(
+    eslint_template: str = "_shared/typescript/eslint.config.mjs.tpl",
+) -> tuple[TemplateConfig, ...]:
+    """Return the ESLint and Prettier templates every TypeScript scaffold ships."""
+    return (
+        TemplateConfig("eslint.config.mjs", eslint_template),
+        TemplateConfig(".prettierrc.json", "_shared/typescript/prettierrc.json.tpl"),
+        TemplateConfig(".prettierignore", "_shared/typescript/prettierignore.tpl"),
+    )
+
+
+def rust_toolchain_template() -> TemplateConfig:
+    """Return the rust-toolchain.toml template every Rust scaffold ships."""
+    return TemplateConfig("rust-toolchain.toml", "rust/rust-toolchain.toml.tpl")
+
+
 def _cloudflare_worker_service_templates(language: str) -> tuple[TemplateConfig, ...]:
     base = f"cloudflare-workers/{language}"
     common = (
@@ -186,15 +238,17 @@ def _cloudflare_worker_service_templates(language: str) -> tuple[TemplateConfig,
             TemplateConfig("tsconfig.json", f"{base}/tsconfig.json.tpl"),
             TemplateConfig("src/index.ts", f"{base}/src/index.ts.tpl"),
             TemplateConfig("tests/worker.test.ts", f"{base}/tests/worker.test.ts.tpl"),
-            TemplateConfig("eslint.config.mjs", "_shared/typescript/eslint.config.mjs.tpl"),
-            TemplateConfig(".prettierrc.json", "_shared/typescript/prettierrc.json.tpl"),
-            TemplateConfig(".prettierignore", "_shared/typescript/prettierignore.tpl"),
+            *typescript_lint_format_templates(),
+            *dependabot_config("bun"),
         ),
         "rust": (
             TemplateConfig("Cargo.toml", f"{base}/Cargo.toml.tpl"),
+            rust_toolchain_template(),
             TemplateConfig("package.json", f"{base}/package.json.tpl"),
             TemplateConfig("src/lib.rs", f"{base}/src/lib.rs.tpl"),
             TemplateConfig("tests/README.md", f"{base}/tests/README.md.tpl"),
+            # Wrangler tooling lives in package.json and is installed with Bun.
+            *dependabot_config("cargo", "bun"),
         ),
     }
     return common + worker_specific[language]

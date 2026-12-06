@@ -2,10 +2,10 @@
 
 Scope wall (documented in ``docs/contracts/plan-drift-scope.md``): this module
 covers exactly the registry-rendered markdown projections inside their
-ownership fences. Broader envelope drift — Makefile targets, CI workflows,
-artifact files — belongs to the schema-4.0 drift check; inserting fences into
-pre-fence repos belongs to the adopt write path. Nothing here mutates the
-repository.
+ownership fences, the architecture README included. Broader envelope drift —
+Makefile targets, CI workflows, artifact files — belongs to the schema-4.0
+drift check; inserting fences into pre-fence repos belongs to the adopt write
+path. Nothing here mutates the repository.
 
 Statuses per managed artifact:
 
@@ -17,10 +17,10 @@ Statuses per managed artifact:
   hand-written file; reported as a structural fact, content never compared.
 - ``malformed-markers``: fail-closed marker parsing rejected the file.
 - ``unreadable``: the file could not be read as UTF-8 text.
-- ``presence-only``: the architecture README, whose content needs
-  generation-time inputs (title, directory list) a schema-3.0 manifest never
-  recorded; its ownership fence is still parsed and verified, only the byte
-  comparison is skipped.
+
+Every render input comes from the manifest: the contract plus the recorded
+project name. The architecture README's layout list sits outside its fence,
+is project-owned and is never read.
 
 A worker-kind manifest with recorded language selects exactly one docs profile.
 Legacy manifests without language match either the TypeScript Worker profile or
@@ -35,23 +35,25 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
 
-from src.generator.artifact_checks import owned_target
+from src.generator.artifact_checks import WORKING_TREE, ContentReader, owned_target
 from src.generator.markers import FencedRegion, find_fenced_region
 from src.generator.projections import (
-    ARCHITECTURE_README_ID,
-    ARCHITECTURE_README_TARGET,
     PROFILE_DEFAULT,
     PROFILE_TYPESCRIPT_CLOUDFLARE_WORKER,
     DocsProjection,
     ProjectionProfile,
-    scaffold_docs_projections,
+    managed_docs_projections,
 )
-from src.generator.scaffold_contract import MANIFEST_PATH, ScaffoldContract, load_parsed_manifest
+from src.generator.scaffold_contract import (
+    MANIFEST_PATH,
+    ScaffoldContract,
+    load_parsed_manifest,
+    manifest_project_name,
+)
 from src.utils.errors import KickstartError, ManifestShapeError, MarkerError
 
 PlanStatus = Literal[
     "in-sync",
-    "presence-only",
     "would-create",
     "content-drift",
     "unfenced",
@@ -79,7 +81,7 @@ class DocsPlanEntry:
 
     @property
     def ok(self) -> bool:
-        return self.status in ("in-sync", "presence-only")
+        return self.status == "in-sync"
 
 
 @dataclass(frozen=True)
@@ -113,37 +115,37 @@ class DocsPlanReport:
         return json.dumps(payload, indent=2) + "\n"
 
 
-def inspect_docs(root: Path, *, artifact_ids: frozenset[str] | None = None) -> DocsPlanReport:
+def inspect_docs(
+    root: Path, *, artifact_ids: frozenset[str] | None = None, reader: ContentReader = WORKING_TREE
+) -> DocsPlanReport:
     """Plan the managed docs of an existing repository, read-only."""
     if not root.is_dir():
         raise DocsPlanTargetError(f"plan target '{root}' is not an existing directory")
     resolved = root.resolve()
 
-    contract = _contract_from_repo(resolved)
-    profiles = _candidate_profiles(contract)
-    renders = tuple(scaffold_docs_projections(contract, profile) for profile in profiles)
+    contract, project_name = _contract_from_repo(resolved, reader)
+    profiles = candidate_profiles(contract)
+    renders = tuple(managed_docs_projections(contract, project_name, profile) for profile in profiles)
 
-    entries = [
-        _plan_entry(resolved, profiles, variants)
+    entries = tuple(
+        _plan_entry(resolved, profiles, variants, reader)
         for variants in zip(*renders, strict=True)
         if artifact_ids is None or variants[0].id in artifact_ids
-    ]
-    if artifact_ids is None or ARCHITECTURE_README_ID in artifact_ids:
-        entries.append(_architecture_entry(resolved))
-    return DocsPlanReport(root=resolved, entries=tuple(entries))
+    )
+    return DocsPlanReport(root=resolved, entries=entries)
 
 
-def _contract_from_repo(resolved: Path) -> ScaffoldContract:
+def _contract_from_repo(resolved: Path, reader: ContentReader) -> tuple[ScaffoldContract, str]:
     try:
-        parsed = load_parsed_manifest(resolved / MANIFEST_PATH)
-        return ScaffoldContract.from_manifest(parsed)
+        parsed = load_parsed_manifest(resolved / MANIFEST_PATH, reader)
+        return ScaffoldContract.from_manifest(parsed), manifest_project_name(parsed)
     except ManifestShapeError as error:
         raise DocsPlanTargetError(f"cannot plan against {MANIFEST_PATH}: {error}") from error
 
 
-def _candidate_profiles(contract: ScaffoldContract) -> tuple[ProjectionProfile, ...]:
+def candidate_profiles(contract: ScaffoldContract) -> tuple[ProjectionProfile, ...]:
+    """Return the docs profiles a manifest can select; more than one means it cannot choose."""
     if contract.is_worker:
-        # Legacy manifests lack the datum needed to select one profile.
         if contract.language is None:
             return (PROFILE_TYPESCRIPT_CLOUDFLARE_WORKER, PROFILE_DEFAULT)
         if contract.language == "typescript":
@@ -154,18 +156,20 @@ def _candidate_profiles(contract: ScaffoldContract) -> tuple[ProjectionProfile, 
     return (PROFILE_DEFAULT,)
 
 
-def _owned_region_or_entry(resolved: Path, artifact_id: str, target: str) -> FencedRegion | DocsPlanEntry:
+def _owned_region_or_entry(
+    resolved: Path, artifact_id: str, target: str, reader: ContentReader
+) -> FencedRegion | DocsPlanEntry:
     """Resolve a managed file to its owned region, or the entry explaining why not."""
     path = owned_target(resolved, target)
     if path is None:
         return DocsPlanEntry(
             artifact_id, target, "unreadable", detail="owned target resolves outside the project or cannot be resolved"
         )
-    if not path.is_file():
+    if not reader.is_file(path):
         return DocsPlanEntry(artifact_id, target, "would-create", detail=_MISSING_DETAIL)
 
     try:
-        text = path.read_text(encoding="utf-8")
+        text = reader.read_text(path)
     except (OSError, UnicodeDecodeError) as error:
         return DocsPlanEntry(artifact_id, target, "unreadable", detail=str(error))
 
@@ -187,9 +191,10 @@ def _plan_entry(
     resolved: Path,
     profiles: tuple[ProjectionProfile, ...],
     variants: tuple[DocsProjection, ...],
+    reader: ContentReader,
 ) -> DocsPlanEntry:
     projection = variants[0]
-    resolution = _owned_region_or_entry(resolved, projection.id, projection.target)
+    resolution = _owned_region_or_entry(resolved, projection.id, projection.target, reader)
     if isinstance(resolution, DocsPlanEntry):
         return resolution
     region = resolution
@@ -198,8 +203,6 @@ def _plan_entry(
         if region.inner == variant.body:
             return DocsPlanEntry(projection.id, projection.target, "in-sync", profile=profile)
 
-    # Diff against the closest candidate so the report shows the real drift
-    # instead of a wholesale replacement against an arbitrary profile.
     candidate_diffs = [
         (_unified_diff(variant.body, region.inner, projection.target), profile)
         for profile, variant in zip(profiles, variants, strict=True)
@@ -219,21 +222,4 @@ def _unified_diff(expected: str, actual: str, target: str) -> str:
             fromfile=f"expected/{target}",
             tofile=f"actual/{target}",
         )
-    )
-
-
-def _architecture_entry(resolved: Path) -> DocsPlanEntry:
-    # presence-only skips the byte comparison, never the ownership parsing:
-    # an unfenced or malformed architecture README must not read as managed.
-    resolution = _owned_region_or_entry(resolved, ARCHITECTURE_README_ID, ARCHITECTURE_README_TARGET)
-    if isinstance(resolution, DocsPlanEntry):
-        return resolution
-    return DocsPlanEntry(
-        ARCHITECTURE_README_ID,
-        ARCHITECTURE_README_TARGET,
-        "presence-only",
-        detail=(
-            "fence verified; content needs generation-time inputs (title, directory list) "
-            "a schema-3.0 manifest does not record, so bytes are not compared"
-        ),
     )

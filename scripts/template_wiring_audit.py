@@ -18,7 +18,7 @@ from src.generator.template_plans import (
     library_template_plan,
     python_service_core_template_plan,
 )
-from src.stack.profile import stack_registry
+from src.stack.registry import stack_registry
 from src.utils.extension_manager import ExtensionManager
 
 
@@ -49,35 +49,7 @@ class TemplateFamilySummary:
     total: int
 
 
-KNOWN_BLUEPRINT_SETS = (
-    BlueprintTemplateSet(
-        name="shared-reference",
-        files=(
-            "_shared/base_gitignore.tpl",
-            "_shared/lang_config.py",
-            "_shared/project_structure.md",
-            "_shared/service_readme.tpl",
-        ),
-    ),
-    BlueprintTemplateSet(
-        name="python-rich-service-reference",
-        prefixes=(
-            "python/base/",
-            "python/core/api/",
-            "python/core/infrastructure/",
-            "python/core/model/dto/",
-            "python/core/model/entities/",
-            "python/core/services/",
-            "python/core/validators/",
-            "python/dao/",
-            "python/repository/",
-        ),
-        files=(
-            "python/core/__init__.py.tpl",
-            "python/core/model/schemas.py.tpl",
-        ),
-    ),
-)
+KNOWN_BLUEPRINT_SETS: tuple[BlueprintTemplateSet, ...] = ()
 
 
 def main() -> None:
@@ -89,7 +61,7 @@ def main() -> None:
     files = _template_files()
     active = _active_templates()
     active.update(_referenced_templates(active))
-    blueprints = {path for path in files if _is_known_blueprint(path)}
+    blueprints = {path for path in files - active if _is_known_blueprint(path)}
     unknown = sorted(files - active - blueprints)
 
     print(f"template files: {len(files)}")
@@ -131,10 +103,13 @@ def _active_templates() -> set[str]:
 
     for cloud in stack_registry.clouds:
         for knowledge in stack_registry.knowledge:
-            for runtime in stack_registry.monorepo_runtimes:
+            for runtime in stack_registry.system_runtimes:
                 for helm in (False, True):
                     try:
-                        system_selection = stack_registry.monorepo_selection(cloud, knowledge, runtime, helm=helm)
+                        # bun-turbo renders the superset of system root templates.
+                        system_selection = stack_registry.system_selection(
+                            cloud, knowledge, runtime, "bun-turbo", helm=helm
+                        )
                     except Exception:
                         continue
                     active.update(f"monorepo/{template.template}" for template in system_selection.templates)
@@ -168,6 +143,9 @@ def _active_templates() -> set[str]:
 
     for framework in (None, "minimal"):
         active.update(entry.template for entry in python_service_core_template_plan(framework).entries())
+    for database in (None, "postgres"):
+        example_plan = python_service_core_template_plan(None, example=True, database=database)
+        active.update(entry.template for entry in example_plan.entries())
 
     active.update(template.template for template in go_service_content_templates())
     for include_redis_cache in (False, True):
@@ -186,12 +164,9 @@ def _active_templates() -> set[str]:
     for extension_group in extension_manager._extensions.values():
         for extension in extension_group.values():
             active.update(template.template for template in extension.config.templates)
-            active.add(extension.config.requirements_file)
 
     active.update(
         {
-            "python/core/env.example.tpl",
-            "python/core/migrations/001_initial.sql.tpl",
             "typescript/extensions/database/migrations.sql.tpl",
             "typescript/src/clients/database.ts.tpl",
             "rust/extensions/cache/redis.rs.tpl",

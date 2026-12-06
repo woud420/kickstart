@@ -6,12 +6,14 @@ import typer
 from rich import print
 
 from src import __version__
+from src.cli.amend import AMEND_EPILOG, amend
 from src.cli.create import CREATE_EPILOG, create
 from src.cli.drift import drift
 from src.cli.exports import export_app
 from src.cli.inspection import adopt, plan
 from src.cli.installation import install, uninstall
 from src.cli.migrate import migrate
+from src.cli.ownership import ownership
 from src.cli.telemetry import telemetry_app
 from src.cli.updates import managed_layout_handoff, upgrade
 from src.utils.handoff import HANDOFF_COMMAND
@@ -20,6 +22,7 @@ from src.utils.handoff import HANDOFF_COMMAND
 app: typer.Typer = typer.Typer(help="kickstart: Full-stack project scaffolding CLI")
 app.add_typer(telemetry_app, name="telemetry")
 app.command()(migrate)
+app.command(epilog=AMEND_EPILOG)(amend)
 app.command()(drift)
 
 
@@ -52,6 +55,7 @@ app.command()(upgrade)
 app.command(HANDOFF_COMMAND, hidden=True)(managed_layout_handoff)
 app.add_typer(export_app, name="export")
 app.command()(plan)
+app.command()(ownership)
 app.command()(adopt)
 app.command()(install)
 app.command()(uninstall)

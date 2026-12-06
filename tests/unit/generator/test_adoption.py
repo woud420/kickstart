@@ -11,10 +11,10 @@ import src.generator.adoption as adoption
 from src.generator.adoption import (
     LEVEL1_ARTIFACTS,
     MANIFEST_PATH,
-    STANDARD_ARTIFACTS,
     AdoptionTargetError,
     inspect_repo,
 )
+from src.generator.manifest_types import RepoLayout
 from src.generator.markers import fence
 from src.generator.projections import scaffold_docs_projections
 from src.generator.scaffold_contract import ScaffoldArtifacts, ScaffoldContract
@@ -185,7 +185,6 @@ def test_report_json_is_machine_readable(tmp_path: Path) -> None:
     levels = {entry["path"]: entry["level"] for entry in payload["artifacts"]}
     assert levels["AGENTS.md"] == "conformant"
     assert levels[MANIFEST_PATH] == "managed"
-    assert set(STANDARD_ARTIFACTS) == set(LEVEL1_ARTIFACTS) | {MANIFEST_PATH}
 
 
 def test_empty_workflows_directory_is_not_conformant(tmp_path: Path) -> None:
@@ -290,3 +289,88 @@ def test_manifest_changed_before_fence_check_fails_closed(tmp_path: Path, monkey
     assert not report.complete
     assert report.achieved_level == "conformant"
     assert any(s.path == "managed docs fences" and "manifest cannot drive" in s.issue for s in report.missing)
+
+
+WORKFLOWS = ".github/workflows/"
+
+
+def scaffold_system_root(root: Path, *, workflow: bool = True) -> None:
+    """Write the system manifest (and optionally a workflow) a member resolves its CI through."""
+    contract = ScaffoldContract(
+        project_kind="system",
+        execution_models=("container",),
+        runtime_platforms=("local",),
+        artifacts=ScaffoldArtifacts(local="compose", ci="github-actions"),
+        repo_layout="monorepo",
+    )
+    (root / ".kickstart").mkdir(parents=True)
+    (root / MANIFEST_PATH).write_text(contract.manifest_json("platform"), encoding="utf-8")
+    if workflow:
+        (root / WORKFLOWS).mkdir(parents=True)
+        (root / WORKFLOWS / "test.yml").write_text("name: test\n", encoding="utf-8")
+
+
+def scaffold_member_repo(root: Path, *, layout: RepoLayout = "system-member") -> None:
+    """Write a managed repo whose manifest records the layout, without its own workflows."""
+    root.mkdir(parents=True)
+    scaffold_managed_repo(root)
+    contract = replace(_cli_contract(), repo_layout=layout)
+    (root / MANIFEST_PATH).write_text(contract.manifest_json("demo"), encoding="utf-8")
+    for projection in scaffold_docs_projections(contract):
+        (root / projection.target).write_text(projection.content, encoding="utf-8")
+    for workflow in (root / WORKFLOWS).iterdir():
+        workflow.unlink()
+    (root / WORKFLOWS).rmdir()
+
+
+def _workflow_status(root: Path) -> adoption.ArtifactStatus:
+    return next(status for status in inspect_repo(root).artifacts if status.path == WORKFLOWS)
+
+
+def test_system_member_satisfies_the_workflow_requirement_through_its_root(tmp_path: Path) -> None:
+    scaffold_system_root(tmp_path)
+    scaffold_member_repo(tmp_path / "tools" / "demo")
+
+    report = inspect_repo(tmp_path / "tools" / "demo")
+
+    assert report.complete
+    assert report.achieved_level == "managed"
+    assert _workflow_status(tmp_path / "tools" / "demo").ok
+
+
+def test_system_member_needs_a_workflow_in_its_system_root(tmp_path: Path) -> None:
+    scaffold_system_root(tmp_path, workflow=False)
+    member = tmp_path / "tools" / "demo"
+    scaffold_member_repo(member)
+    (member / WORKFLOWS).mkdir(parents=True)
+    (member / WORKFLOWS / "ci.yml").write_text("name: ci\n", encoding="utf-8")
+
+    status = _workflow_status(member)
+
+    assert not status.present
+    assert status.issue == "system root 'platform': missing directory"
+    assert not inspect_repo(member).complete
+
+
+@pytest.mark.parametrize("member_path", ["demo", "packages/demo"])
+def test_system_member_outside_any_system_slot_is_a_gap(tmp_path: Path, member_path: str) -> None:
+    if member_path != "demo":
+        scaffold_system_root(tmp_path)
+    member = tmp_path / member_path
+    scaffold_member_repo(member)
+
+    status = _workflow_status(member)
+
+    assert not status.present
+    assert "no enclosing system lists this directory" in status.issue
+
+
+def test_standalone_project_inside_a_system_slot_still_needs_its_own_workflow(tmp_path: Path) -> None:
+    scaffold_system_root(tmp_path)
+    project = tmp_path / "services" / "demo"
+    scaffold_member_repo(project, layout="single-project")
+
+    status = _workflow_status(project)
+
+    assert not status.present
+    assert status.issue == "missing directory"

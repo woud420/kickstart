@@ -40,8 +40,6 @@ export const defaultProjectMeta: ProjectMeta = {
   releaseUrl: "https://github.com/woud420/kickstart/releases/tag/v0.4.6",
 };
 
-// Every example writes the same agent-facing files; the map names them so
-// the "for agents" claim has a node of its own.
 const agentContract: GeneratedComponent = {
   label: "Agent contract",
   detail: "AGENTS.md, CLAUDE.md, and .kickstart/scaffold.json describe layout, commands, and boundaries.",
@@ -54,21 +52,17 @@ export const commandExamples: CommandExample[] = [
     label: "python service",
     title: "python service",
     command: "kickstart create service api --lang python --database postgres --cache redis --auth jwt",
-    summary: "Writes a Python API with Dockerfile, Postgres/Redis clients, JWT hook, migrations, docs, and tests.",
+    summary: "Writes a Python API with Dockerfile, Postgres/Redis clients, JWT hook, docs, and tests. --example adds sample users code.",
     output: [
       "Dockerfile",
       "Makefile",
       "pyproject.toml",
-      "requirements.txt",
       ".env.example",
       "src/main.py",
       "src/routes/health.py",
-      "src/routes/users.py",
       "src/clients/database.py",
       "src/clients/cache.py",
       "src/handler/auth.py",
-      "src/model/repository.py",
-      "migrations/001_initial.sql",
       "tests/test_smoke.py",
       ".kickstart/scaffold.json",
       "AGENTS.md",
@@ -82,11 +76,11 @@ export const commandExamples: CommandExample[] = [
     components: [
       {
         label: "API process",
-        detail: "src/main.py and generated routes.",
+        detail: "src/main.py and the health route.",
       },
       {
         label: "Postgres client",
-        detail: "src/clients/database.py plus migration SQL.",
+        detail: "src/clients/database.py and its test.",
       },
       {
         label: "Redis client",
@@ -162,7 +156,6 @@ export const commandExamples: CommandExample[] = [
       ".github/workflows/build.yml",
       ".github/workflows/test.yml",
       ".github/workflows/deploy.yml",
-      "data/postgres/schema.sql",
       ".kickstart/scaffold.json",
       "AGENTS.md",
       "CLAUDE.md",
@@ -339,16 +332,15 @@ export const releaseNotes: ReleaseNote[] = [
   },
 ];
 
-// Mirrors the README "Install" section; website/tests/content.test.ts fails
-// when these drift from it.
 export const installCommand =
   "curl -fsSL https://raw.githubusercontent.com/woud420/kickstart/master/scripts/install.sh | bash";
 
 export const installPlatforms = "Linux x64/arm64 · macOS arm64";
 
 export const installNotes: string[] = [
+  "Homebrew on the same platforms: `brew install woud420/tap/kickstart`. Update with `brew upgrade woud420/tap/kickstart`; remove with `brew uninstall woud420/tap/kickstart`.",
   "Verifies the release archive's SHA-256 checksum, puts the launcher at `~/.local/bin/kickstart`, and offers to add it to your `PATH`.",
   "Other platforms, including Intel macOS: `pipx install git+https://github.com/woud420/kickstart`. The PyPI name `kickstart` belongs to an unrelated project.",
   "Release builds send pseudonymous usage telemetry by default; `kickstart telemetry disable` opts out.",
-  "Update in place with `kickstart upgrade`.",
+  "Update standalone installations with `kickstart upgrade`.",
 ];

@@ -7,6 +7,7 @@ from typing import cast
 
 from src import __version__
 from src.utils.errors import ManifestShapeError
+from src.generator.artifact_checks import WORKING_TREE, ContentReader
 from src.generator.manifest_types import (
     JsonValue,
     MANIFEST_PATH as MANIFEST_PATH,
@@ -29,17 +30,21 @@ from src.generator.manifest_types import (
 from src.generator.manifest_schema import validate_v4_manifest
 from src.generator.ownership_plan import OwnershipRecord, ownership_from_manifest
 
-# Field meanings live in one place instead of being duplicated into every
-# generated repo; the manifest carries this pointer so agents can resolve the
-# vocabulary without kickstart re-emitting it per project. Pinned to the
-# generating version's tag so the referenced semantics cannot drift under a
-# manifest that has already been written.
+# Pinned to the generating version's tag so the semantics cannot change under a manifest already written.
 SEMANTICS_REFERENCE = f"https://github.com/woud420/kickstart/blob/v{__version__}/docs/scaffold-contract.md"
 
 _PROJECT_KINDS: frozenset[str] = frozenset({"service", "worker", "frontend", "library", "cli", "system"})
-_REPO_LAYOUTS: frozenset[str] = frozenset({"single-project", "monorepo"})
+_REPO_LAYOUTS: frozenset[str] = frozenset({"single-project", "monorepo", "system-member"})
 
-def load_parsed_manifest(manifest_file: "Path") -> ParsedManifest:
+SYSTEM_COMPONENT_SLOTS: tuple[str, ...] = ("apps", "services", "libs", "tools")
+SYSTEM_CHILD_MANIFEST_GLOBS: tuple[str, ...] = tuple(f"{slot}/*/{MANIFEST_PATH}" for slot in SYSTEM_COMPONENT_SLOTS)
+SYSTEM_VALIDATION = (
+    "Root make install, test, check and build run that target in each contained project matched "
+    "by child_manifest_globs when the command runs; test and check run the root's scaffold checks "
+    "first, build runs only where a child's lifecycle declares it, and nested systems are skipped."
+)
+
+def load_parsed_manifest(manifest_file: "Path", reader: ContentReader = WORKING_TREE) -> ParsedManifest:
     """Read and parse an on-disk scaffold manifest, fail-closed.
 
     The single loader both `adopt --check` and `plan` sit on, so the two
@@ -47,7 +52,7 @@ def load_parsed_manifest(manifest_file: "Path") -> ParsedManifest:
     Raises ``ManifestShapeError`` with a human-readable reason.
     """
     try:
-        parsed = json.loads(manifest_file.read_text(encoding="utf-8"))
+        parsed = json.loads(reader.read_text(manifest_file))
     except (OSError, UnicodeDecodeError) as error:
         raise ManifestShapeError(f"unreadable manifest: {error}") from error
     except json.JSONDecodeError as error:
@@ -55,6 +60,18 @@ def load_parsed_manifest(manifest_file: "Path") -> ParsedManifest:
     if not isinstance(parsed, dict):
         raise ManifestShapeError("manifest is not a JSON object")
     return parsed
+
+
+def manifest_project_name(manifest: ParsedManifest) -> str:
+    """Return the recorded ``project.name``, the one docs render input the contract does not carry.
+
+    Every kickstart-written manifest records it and every supported schema
+    declares it required, so a missing or empty name is a shape error.
+    """
+    name = _require_mapping(manifest.get("project"), "project").get("name")
+    if not isinstance(name, str) or not name:
+        raise ManifestShapeError("manifest field 'project.name' is not a non-empty string")
+    return name
 
 
 def _require_mapping(value: "JsonValue | None", description: str) -> ParsedManifest:
@@ -250,17 +267,9 @@ class ScaffoldContract:
                 composition=self.recorded_composition or {
                     "status": "experimental",
                     "workspace_tooling": self.workspace_tooling,
-                    "component_slots": ["apps", "services", "libs", "tools"],
-                    "child_manifest_globs": [
-                        "apps/*/.kickstart/scaffold.json",
-                        "services/*/.kickstart/scaffold.json",
-                        "libs/*/.kickstart/scaffold.json",
-                        "tools/*/.kickstart/scaffold.json",
-                    ],
-                    "validation": (
-                        "System roots validate scaffold files only. Validate contained projects "
-                        "by reading child manifests and running their lifecycle commands."
-                    ),
+                    "component_slots": list(SYSTEM_COMPONENT_SLOTS),
+                    "child_manifest_globs": list(SYSTEM_CHILD_MANIFEST_GLOBS),
+                    "validation": SYSTEM_VALIDATION,
                 },
             )
             manifest = system_manifest
@@ -340,9 +349,9 @@ class ScaffoldContract:
 
         Inverse of ``manifest()`` for supported schema 3.x and 4.0, written defensively because
         the input is an on-disk file: required keys and shapes raise
-        ``ManifestShapeError`` instead of guessing. Generation-time inputs the
-        manifest never recorded (docs projection profile, architecture title
-        and directories) cannot be recovered here; consumers own that gap.
+        ``ManifestShapeError`` instead of guessing. The project name is read
+        separately (``manifest_project_name``). A legacy Worker manifest without
+        language cannot select one docs projection profile; consumers own that gap.
         """
         schema_version = manifest.get("schema_version")
         if not isinstance(schema_version, str) or schema_version not in {"3.0", "3.1", "3.2", "4.0"}:

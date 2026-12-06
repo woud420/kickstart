@@ -30,7 +30,7 @@ authorizes its described publication steps; do not ask again for that same scope
    the top of the GitHub Release page (`ci/release_notes.py`). Keep the
    website entry to at most three highlights.
 3. Regenerate the committed golden fixture (procedure in
-   `docs/contributing.md`). The version bump changes the `semantics` URL
+   `docs/contributing.md`). The version bump changes `generated_by`
    inside the fixture's `.kickstart/scaffold.json`, so `make check` fails
    with a golden-fixture diff until the fixture is regenerated — this is
    expected, not a template bug.

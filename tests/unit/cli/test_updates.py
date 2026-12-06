@@ -106,8 +106,6 @@ def test_handoff_activate_phase_repairs_layout_then_execs_finalize(runner, tmp_p
                 app, [HANDOFF_COMMAND, "--stage-dir", str(stage_dir), "--phase", "activate"], catch_exceptions=False
             )
 
-    # The activate hop hands off before its telemetry boundary; only the finalize hop (run
-    # in-process by the chain fixture) produced the single terminal result.
     capture.assert_not_called()
     assert replaced.value.result.outcome is CliUpgradeOutcome.REPAIRED
     assert [call.phase.value for call in handoff_chain.calls] == ["finalize"]

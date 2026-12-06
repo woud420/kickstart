@@ -1,7 +1,5 @@
 # Adoption Tiers
 
-Checked: 2026-07-15
-
 `kickstart adopt --check [--json]` reports a repository against the scaffold
 standard at two levels. A repo is judged at the highest level it claims: no
 manifest → judged at Level 1; manifest present → judged at Level 2.
@@ -13,7 +11,17 @@ level the standard evangelizes: `AGENTS.md`, `README.md`, a Makefile exposing
 the canonical `check` verb, `.agents/skills/`, the
 `docs/{architecture,contracts,operations,decisions}/` skeleton, and
 `.github/workflows/`. `.kickstart/scaffold.json` is deliberately not part of
-this level — a repo without it can be fully conformant (exit 0).
+this level — a repo without it can be fully conformant (exit 0). Directory
+checks do not validate category README content or workflow execution.
+
+The one manifest-aware Level 1 rule: GitHub runs workflows only from the
+repository root, so a project whose manifest records
+`project.repo_layout: system-member` meets the workflow requirement through the
+nearest enclosing system root whose `composition.child_manifest_globs` list it,
+and only when that root has a workflow file. The `.github/workflows/` entry then
+reports the root's result; a nested workflow in the member does not count. Every
+other project, including `single-project` projects generated inside a system
+before members existed, still needs its own workflow.
 
 ## Level 2 — managed
 
@@ -22,13 +30,16 @@ Level 1 plus kickstart state that makes the repo verifiable and reconcilable:
 - a valid `.kickstart/scaffold.json` (parseable, schema-shaped, able to drive
   the docs projections), and
 - fence-managed docs: every managed projection target exists with its
-  ownership fence (`kickstart plan` statuses `in-sync`, `presence-only`, or
-  `content-drift`; content drift does not change the achieved conformance level).
+  ownership fence (`kickstart plan` statuses `in-sync` or `content-drift`;
+  content drift does not change the achieved conformance level).
 
-The manifest is adoption payoff — it enables `kickstart plan` today and the
-roadmapped drift/reconcile — never a precondition for conformance. The write
-path that promotes Level 1 → Level 2 (insert fences, infer the manifest)
-belongs to `kickstart adopt`'s future apply mode.
+The manifest is adoption payoff — it enables `kickstart plan`, `drift`, `amend`
+and `adopt --apply` — never a precondition for conformance. A managed
+repo whose fenced content has drifted from the current standard, for example
+after upgrading kickstart, is brought back by `kickstart adopt REPO --apply`
+([contract](managed-region-rerender.md)), which re-renders only the fences it
+already has. No command promotes Level 1 → Level 2 (insert fences, infer the
+manifest).
 
 ## Recorded drift
 
@@ -38,10 +49,15 @@ conformance level. Without ownership, adoption preserves its conformance result
 and explicitly reports unavailable drift coverage. Use `kickstart drift` when CI
 requires a recorded scope. This check does not infer ownership or write files.
 
+The same report checks each recorded `extensions.*`, `artifacts.*` and
+`execution.platforms` value for existence-only evidence. An unsupported fact
+makes `complete` false and exits 1 whether or not ownership is recorded, because
+facts do not depend on the ownership index.
+
 ## Exit codes and JSON
 
-Exit 0 when the claimed level is fully satisfied and no recorded drift exists;
-1 when recorded drift or any gap exists at
+Exit 0 when the claimed level is fully satisfied, no recorded drift exists and no
+recorded fact is unsupported; 1 when recorded drift, an unsupported fact or any gap exists at
 the claimed level (including a repo whose manifest claims managed but whose
 docs are pre-fence); 2 for usage errors. Anything occupying the manifest path
 — including a directory or broken symlink — counts as a managed claim.
@@ -54,8 +70,9 @@ readiness, consume `kickstart plan --json` — adoption deliberately summarizes
 it.
 
 Pre-fence scaffolds without recorded ownership report `not fence-managed`
-gaps by design: re-render the managed
-docs with a current kickstart or wait for the adopt write path.
+gaps by design. No command inserts a fence: `adopt --apply` reports these docs
+`unfenced` and leaves them alone. Recorded `content-drift` on a fenced
+managed doc is fixed by `adopt --apply`; the drift detail says so.
 
 ## Recorded ownership scope
 
@@ -63,12 +80,9 @@ For schema-4 manifests with an explicit ownership map, fence readiness checks
 only recorded managed regions. Seed and unlisted files remain user-owned and
 do not require fences. An explicitly empty map claims no managed regions.
 Manifests without ownership records retain the full registered projection fence
-check, including architecture presence. All Level 1 requirements still apply.
+check, including the architecture README's fence. All Level 1 requirements still apply.
 
-Ownership records describe the actual adoption boundary; fresh generators
-continue to record their managed docs. A successful check covers that declared
-scope, without certifying the contents of user-owned prose.
-
-Kickstart's own manually adopted manifest records authored documentation as
-seeds and its manifest/Makefile as structural checks. See
-[the self-adoption decision](../decisions/kickstart-self-adoption.md).
+A passing check proves only these bounded checks for the declared scope at the
+claimed level. It does not certify the contents of user-owned prose, or prove
+that every generated seed remains present, that application behavior matches
+metadata, or that a CI job will execute.

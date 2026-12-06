@@ -14,17 +14,18 @@ jobs:
 
       - name: Validate expected docs
         run: make docs-check
-
 {% if uses_kubernetes %}
+
       - name: Render Kubernetes manifests
         run: make k8s-render ENV=dev
-
 {% endif %}
 {% if uses_cloudflare_workers %}
+
       - name: Validate Cloudflare Worker notes
         run: make cf-worker-notes
-
 {% endif %}
+{% if not local_only %}
+
       - name: Validate Terraform syntax
         uses: hashicorp/setup-terraform@v3
         with:
@@ -32,3 +33,62 @@ jobs:
 
       - run: make tf-init ENV=dev
       - run: make tf-validate ENV=dev
+{% endif %}
+
+  # Contained projects are listed when the workflow runs, so creating one needs no edit here.
+  discover-children:
+    runs-on: ubuntu-latest
+    outputs:
+      children: ${{ "{{" }} steps.children.outputs.children {{ "}}" }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: List contained projects and their languages
+        id: children
+        # Each assignment fails the step under the default bash -e if make or jq fails.
+        run: |
+          projects=$(make -s children)
+          children='[]'
+          for child in $projects; do
+            entry=$(jq -c --arg path "$child" '{path: $path, language: (.project.language // "none")}' "$child/.kickstart/scaffold.json")
+            children=$(jq -c --argjson entry "$entry" '. + [$entry]' <<< "$children")
+          done
+          echo "children=$children" >> "$GITHUB_OUTPUT"
+
+  child-check:
+    needs: discover-children
+    if: needs.discover-children.outputs.children != '[]'
+    name: check ${{ "{{" }} matrix.path {{ "}}" }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ "{{" }} fromJSON(needs.discover-children.outputs.children) {{ "}}" }}
+    steps:
+      - uses: actions/checkout@v4
+
+      # Toolchain setup shared with each language's standalone ci.yml; only the matching one runs.
+{% with setup_if = "matrix.language == 'python'", setup_python_version = '"' ~ python_matrix[0] ~ '"' %}
+{% include "_shared/github/setup-python.yml.tpl" %}
+{% endwith %}
+
+{% with setup_if = "matrix.language == 'typescript'" %}
+{% include "_shared/github/setup-typescript.yml.tpl" %}
+{% endwith %}
+
+{% with setup_if = "matrix.language == 'rust'" %}
+{% include "_shared/github/setup-rust.yml.tpl" %}
+{% endwith %}
+
+{% with setup_if = "matrix.language == 'go'" %}
+{% include "_shared/github/setup-go.yml.tpl" %}
+{% endwith %}
+
+{% with setup_if = "matrix.language == 'cpp'" %}
+{% include "_shared/github/setup-cpp.yml.tpl" %}
+{% endwith %}
+
+      - name: Run make check in the contained project
+        env:
+          CHILD: ${{ "{{" }} matrix.path {{ "}}" }}
+        run: make -C "$CHILD" check

@@ -1,4 +1,4 @@
-"""Classed, read-only drift reporting within persisted scaffold ownership."""
+"""Classed, read-only drift reporting within persisted scaffold ownership and recorded facts."""
 
 from dataclasses import dataclass
 import json
@@ -6,9 +6,11 @@ from pathlib import Path
 from typing import Literal, TypedDict
 
 from src.generator.artifact_checks import owned_target
+from src.generator.fact_check import FactFinding, FactPayload, inspect_facts
 from src.generator.ownership_check import OwnershipEntry, inspect_ownership
+from src.generator.scaffold_contract import MANIFEST_PATH, ScaffoldContract, load_parsed_manifest
 from src.generator.workflow_check import inspect_workflow
-from src.utils.errors import DriftTargetError, OwnershipPlanTargetError
+from src.utils.errors import DriftTargetError, ManifestShapeError, OwnershipPlanTargetError
 
 
 ArtifactClass = Literal["scaffold", "docs", "ci", "artifact"]
@@ -27,6 +29,7 @@ class DriftPayload(TypedDict):
     seeds_excluded: int
     detail: str
     entries: list[DriftEntryPayload]
+    facts: list[FactPayload]
 
 
 @dataclass(frozen=True)
@@ -59,10 +62,16 @@ class DriftReport:
     recorded: bool
     entries: tuple[DriftEntry, ...] = ()
     seeds_excluded: int = 0
+    facts: tuple[FactFinding, ...] = ()
+
+    @property
+    def facts_ok(self) -> bool:
+        """Recorded facts need no ownership index, so they are judged on their own."""
+        return all(fact.ok for fact in self.facts)
 
     @property
     def in_sync(self) -> bool:
-        return self.recorded and all(entry.ok for entry in self.entries)
+        return self.recorded and self.facts_ok and all(entry.ok for entry in self.entries)
 
     def payload(self) -> DriftPayload:
         return {
@@ -72,6 +81,7 @@ class DriftReport:
             "seeds_excluded": self.seeds_excluded,
             "detail": "" if self.recorded else "Ownership is unrecorded; drift coverage is unavailable.",
             "entries": [entry.payload() for entry in self.entries],
+            "facts": [fact.payload() for fact in self.facts],
         }
 
     def to_json(self) -> str:
@@ -121,8 +131,18 @@ def _drift_entry(root: Path, entry: OwnershipEntry) -> DriftEntry:
     return DriftEntry("ci", entry.target, "presence-only" if workflow.ok else "stale", "workflow-jobs", workflow.detail)
 
 
+def _recorded_contract(root: Path) -> ScaffoldContract:
+    manifest_path = owned_target(root, MANIFEST_PATH)
+    if manifest_path is None:
+        raise DriftTargetError("manifest target resolves outside the project or cannot be resolved")
+    try:
+        return ScaffoldContract.from_manifest(load_parsed_manifest(manifest_path))
+    except ManifestShapeError as error:
+        raise DriftTargetError(f"cannot inspect recorded facts: {error}") from error
+
+
 def inspect_drift(root: Path) -> DriftReport:
-    """Compare recorded regions with current renders and co-owned structural facts."""
+    """Compare recorded regions with current renders, co-owned structural facts and recorded-fact evidence."""
     try:
         ownership = inspect_ownership(root)
     except OwnershipPlanTargetError as error:
@@ -132,4 +152,5 @@ def inspect_drift(root: Path) -> DriftReport:
         ownership.recorded,
         tuple(_drift_entry(ownership.root, entry) for entry in ownership.entries),
         ownership.seeds_excluded,
+        inspect_facts(ownership.root, _recorded_contract(ownership.root)),
     )

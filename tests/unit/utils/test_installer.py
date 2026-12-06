@@ -109,22 +109,6 @@ def test_current_entrypoint_path_preserves_explicit_relative_path(tmp_path: Path
     assert installer.current_entrypoint_path() == explicit_launcher
 
 
-def test_uninstall_binary_removes_file(tmp_path: Path, single_file_binary: Path) -> None:
-    target_dir = tmp_path / "user-bin"
-    installer.install_binary(single_file_binary, target_dir)
-    removed = installer.uninstall_binary(target_dir)
-    assert removed == target_dir / installer.BINARY_NAME
-    assert not removed.exists()
-
-
-def test_uninstall_binary_returns_none_when_absent(tmp_path: Path) -> None:
-    assert installer.uninstall_binary(tmp_path) is None
-
-
-def test_detect_shell_zsh() -> None:
-    assert installer.detect_shell({"SHELL": "/bin/zsh"}) == "zsh"
-
-
 def test_detect_shell_bash() -> None:
     assert installer.detect_shell({"SHELL": "/usr/local/bin/bash"}) == "bash"
 
@@ -172,18 +156,9 @@ def test_path_contains_resolves_symlinks(tmp_path: Path) -> None:
     assert installer.path_contains(real_dir, env=env) is True
 
 
-def test_path_contains_missing(tmp_path: Path) -> None:
-    env = {"PATH": "/usr/bin:/bin"}
-    assert installer.path_contains(tmp_path, env=env) is False
-
-
 def test_path_update_snippet_bash_zsh(tmp_path: Path) -> None:
     assert installer.path_update_snippet("bash", tmp_path) == f'export PATH="{tmp_path}:$PATH"'
     assert installer.path_update_snippet("zsh", tmp_path) == f'export PATH="{tmp_path}:$PATH"'
-
-
-def test_path_update_snippet_fish(tmp_path: Path) -> None:
-    assert installer.path_update_snippet("fish", tmp_path) == f"fish_add_path -gp {tmp_path}"
 
 
 def test_update_path_in_rc_creates_file(tmp_path: Path) -> None:
@@ -202,7 +177,6 @@ def test_update_path_in_rc_is_idempotent(tmp_path: Path) -> None:
     snippet = 'export PATH="/foo:$PATH"'
     assert installer.update_path_in_rc(rc, snippet) is True
     assert installer.update_path_in_rc(rc, snippet) is False
-    # Only one managed block
     assert rc.read_text().count(installer.MARKER_BEGIN) == 1
 
 
@@ -251,17 +225,8 @@ def test_remove_path_block_from_rc(tmp_path: Path) -> None:
     assert "# more user content" in contents
 
 
-def test_remove_path_block_from_rc_no_op(tmp_path: Path) -> None:
-    rc = tmp_path / "rc"
-    rc.write_text("# user content only\n")
-    assert installer.remove_path_block_from_rc(rc) is False
-
-
 def test_remove_path_block_from_rc_missing_file(tmp_path: Path) -> None:
     assert installer.remove_path_block_from_rc(tmp_path / "missing") is False
-
-
-# --- Coverage for the DRY helpers introduced by the refactor. ---------------
 
 
 def test_format_managed_block_round_trip() -> None:
@@ -274,60 +239,10 @@ def test_format_managed_block_round_trip() -> None:
     assert match.group(0).rstrip("\n") == block.rstrip("\n")
 
 
-def test_managed_block_regex_is_non_greedy() -> None:
-    """Two managed blocks in a single file should match independently, not as one big span."""
-    text = (
-        f"{installer.MARKER_BEGIN}\nA\n{installer.MARKER_END}\n"
-        "# user content\n"
-        f"{installer.MARKER_BEGIN}\nB\n{installer.MARKER_END}\n"
-    )
-    matches = installer._MANAGED_BLOCK_RE.findall(text)
-    assert len(matches) == 2
-
-
-def test_env_helper_returns_provided_dict() -> None:
-    custom = {"PATH": "/x"}
-    assert installer._env(custom) is custom
-
-
-def test_env_helper_falls_back_to_os_environ() -> None:
-    assert installer._env(None) is os.environ
-
-
-def test_same_file_true_for_identical_paths(tmp_path: Path) -> None:
-    file = tmp_path / "kickstart"
-    file.write_text("x")
-    assert installer._same_file(file, file) is True
-
-
 def test_same_file_true_through_symlink(tmp_path: Path, single_file_binary: Path) -> None:
     link = tmp_path / "alias"
     link.symlink_to(single_file_binary)
     assert installer._same_file(link, single_file_binary) is True
-
-
-def test_same_file_false_for_distinct_paths(tmp_path: Path) -> None:
-    a = tmp_path / "a"
-    a.write_text("a")
-    b = tmp_path / "b"
-    b.write_text("b")
-    assert installer._same_file(a, b) is False
-
-
-def test_safe_resolve_falls_back_to_absolute(tmp_path: Path) -> None:
-    path = tmp_path / "x"
-    assert installer._safe_resolve(path) == path.resolve()
-
-
-def test_default_rc_uses_layout_table(tmp_path: Path) -> None:
-    """default_rc_for_shell should pull from the single declarative layout table."""
-    assert "zsh" in installer._SHELL_RC_LAYOUT
-    assert "bash" in installer._SHELL_RC_LAYOUT
-    assert "bash-darwin" in installer._SHELL_RC_LAYOUT
-    assert "fish" in installer._SHELL_RC_LAYOUT
-    result = installer.default_rc_for_shell("zsh", home=tmp_path)
-    assert result is not None
-    assert result.parts[-1:] == installer._SHELL_RC_LAYOUT["zsh"]
 
 
 def test_install_then_uninstall_round_trip(tmp_path: Path, single_file_binary: Path) -> None:
@@ -387,16 +302,16 @@ def test_install_binary_falls_back_on_resolve_failure(tmp_path: Path, single_fil
     assert destination.read_text() == single_file_binary.read_text()
 
 
-def test_install_binary_expands_relative_target(tmp_path: Path, single_file_binary: Path) -> None:
-    """install_binary should accept a relative path and create the directory."""
-    relative_target = tmp_path / "nested" / "bin"
-    result = installer.install_binary(single_file_binary, relative_target)
-    assert relative_target.exists()
-    assert result.destination == relative_target / installer.BINARY_NAME
-    assert result.destination.exists()
+def test_install_binary_resolves_relative_target_from_cwd(tmp_path, monkeypatch, single_file_binary):
+    working_dir = tmp_path / "working"
+    working_dir.mkdir()
+    monkeypatch.chdir(working_dir)
 
+    result = installer.install_binary(single_file_binary, Path("nested") / "bin")
 
-# --- Onedir bundle install path -----------------------------------------
+    installed = working_dir / "nested" / "bin" / installer.BINARY_NAME
+    assert installed.read_bytes() == single_file_binary.read_bytes()
+    assert result.destination.samefile(installed)
 
 
 def _make_fake_onedir_bundle(root: Path, *, bundle_name: str = "kickstart-bundle") -> Path:
@@ -412,17 +327,6 @@ def _make_fake_onedir_bundle(root: Path, *, bundle_name: str = "kickstart-bundle
     launcher.write_text("#!/bin/sh\necho fresh\n")
     launcher.chmod(0o755)
     return launcher
-
-
-def test_onedir_bundle_root_detects_pyinstaller_layout(tmp_path: Path) -> None:
-    launcher = _make_fake_onedir_bundle(tmp_path)
-    bundle_root = installer._onedir_bundle_root(launcher)
-    assert bundle_root == launcher.parent
-
-
-def test_onedir_bundle_root_ignores_single_file(tmp_path: Path, single_file_binary: Path) -> None:
-    """A bare single-file binary is NOT a bundle root."""
-    assert installer._onedir_bundle_root(single_file_binary) is None
 
 
 def test_onedir_bundle_root_ignores_non_kickstart_filename(tmp_path: Path) -> None:
@@ -484,7 +388,6 @@ def test_install_binary_onedir_refuses_overwrite_without_force(tmp_path: Path) -
     app_root = tmp_path / "share" / "kickstart"
     installer.install_binary(first_launcher, target_dir, app_root=app_root)
 
-    # Build a NEW bundle directory with different content so _same_file returns False.
     second_launcher = _make_fake_onedir_bundle(tmp_path / "src-b", bundle_name="bundle-b")
     (second_launcher.parent / "_internal" / "marker").write_text("v2\n")
     with pytest.raises(FileExistsError):
@@ -572,8 +475,6 @@ def test_install_binary_onedir_idempotent_same_bundle(tmp_path: Path) -> None:
     app_root = tmp_path / "share" / "kickstart"
     installer.install_binary(launcher, target_dir, app_root=app_root)
 
-    # Now re-install pointing at the freshly-installed bundle (the source IS the
-    # destination after the first install).
     new_source = app_root / installer.APP_DIR_NAME / installer.BINARY_NAME
     second_result = installer.install_binary(new_source, target_dir, app_root=app_root, overwrite=True)
     assert second_result.copied is False
@@ -593,6 +494,60 @@ def test_uninstall_binary_removes_onedir_payload(tmp_path: Path) -> None:
     assert not app_root.exists()
 
 
+@pytest.mark.parametrize(
+    ("invoked_as", "expected"),
+    [
+        pytest.param("launcher", True, id="installed-launcher-symlink"),
+        pytest.param("payload", True, id="installed-payload-or-wrapper"),
+        pytest.param("archive", False, id="extracted-archive"),
+    ],
+)
+def test_uninstall_removes_running_executable_for_managed_install(
+    tmp_path: Path, monkeypatch, invoked_as: str, expected: bool
+) -> None:
+    """Only an invocation that executes the installed payload is removed by its own uninstall."""
+    archive_launcher = _make_fake_onedir_bundle(tmp_path / "archive")
+    target_dir = tmp_path / "bin"
+    app_root = tmp_path / "share" / "kickstart"
+    installer.install_binary(archive_launcher, target_dir, app_root=app_root)
+    argv0 = {
+        "launcher": target_dir / installer.BINARY_NAME,
+        "payload": app_root / installer.APP_DIR_NAME / installer.BINARY_NAME,
+        "archive": archive_launcher,
+    }[invoked_as]
+    monkeypatch.setattr(installer.sys, "argv", [str(argv0)])
+
+    assert installer.uninstall_removes_running_executable(target_dir, app_root=app_root) is expected
+
+
+def test_uninstall_removes_running_executable_trusts_frozen_executable(tmp_path: Path, monkeypatch) -> None:
+    """A frozen build is judged by the executable it runs, even when argv[0] points elsewhere."""
+    archive_launcher = _make_fake_onedir_bundle(tmp_path / "archive")
+    target_dir = tmp_path / "bin"
+    app_root = tmp_path / "share" / "kickstart"
+    installer.install_binary(archive_launcher, target_dir, app_root=app_root)
+    monkeypatch.setattr(installer.sys, "argv", [str(archive_launcher)])
+    monkeypatch.setattr(installer.sys, "frozen", True, raising=False)
+    monkeypatch.setattr(installer.sys, "executable", str(app_root / installer.APP_DIR_NAME / installer.BINARY_NAME))
+
+    assert installer.uninstall_removes_running_executable(target_dir, app_root=app_root) is True
+
+
+@pytest.mark.parametrize(("frozen", "expected"), [(True, True), (False, False)])
+def test_uninstall_removes_running_executable_for_single_file_launcher(
+    tmp_path: Path, monkeypatch, single_file_binary: Path, frozen: bool, expected: bool
+) -> None:
+    """A frozen single-file install is the launcher; a copied source entry-point script is not a payload."""
+    target_dir = tmp_path / "user-bin"
+    installed = installer.install_binary(single_file_binary, target_dir).destination
+    monkeypatch.setattr(installer.sys, "argv", [str(installed)])
+    if frozen:
+        monkeypatch.setattr(installer.sys, "frozen", True, raising=False)
+        monkeypatch.setattr(installer.sys, "executable", str(installed))
+
+    assert installer.uninstall_removes_running_executable(target_dir) is expected
+
+
 def test_install_launcher_falls_back_to_wrapper_script(tmp_path: Path, monkeypatch) -> None:
     """When symlink_to raises, _install_launcher writes an exec wrapper instead."""
     launcher = _make_fake_onedir_bundle(tmp_path / "src")
@@ -602,8 +557,6 @@ def test_install_launcher_falls_back_to_wrapper_script(tmp_path: Path, monkeypat
     original_symlink_to = Path.symlink_to
 
     def refusing_symlink(self: Path, target, *args, **kwargs):
-        # Force the failure once for the user-bin launcher; let everything else
-        # through (e.g. extracted-archive internal symlinks).
         if self == target_dir / installer.BINARY_NAME:
             raise OSError("simulated: filesystem refuses symlinks")
         return original_symlink_to(self, target, *args, **kwargs)

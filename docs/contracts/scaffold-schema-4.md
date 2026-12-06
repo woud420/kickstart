@@ -9,10 +9,9 @@ follow the [official specification reference](https://json-schema.org/understand
 
 ## Compatibility and cutover
 
-Readers accept exactly 3.0, 3.1, 3.2 and 4.0. Fresh generation emits 4.0 after
-the explicit, tested [manifest migration path](manifest-migration.md) is available.
-Existing repositories migrate only through an explicit command; this does not
-release a CLI or implement broader reconciliation.
+Readers accept exactly 3.0, 3.1, 3.2 and 4.0. Fresh generation emits 4.0.
+Existing repositories move to 4.0 only through the explicit
+[`kickstart migrate`](manifest-migration.md) command.
 
 Schema 4.0 removes `semantics`, `docs` and `capabilities`. `generated_by` preserves
 the recorded producer; an explicitly unversioned `kickstart` marker remains
@@ -24,6 +23,13 @@ The compatible CLI `cli_framework` field may remain, but must match `framework`.
 `extensions.{database,cache,auth}` replaces the legacy
 `capabilities.service_extensions` nesting. Backstage tags and generated extension
 coverage checks understand both formats. No runtime semantics are added.
+
+`project.repo_layout` is `single-project`, `monorepo` or `system-member`. The
+`system-member` value was added to the 4.0 enum without a schema version bump,
+because it is additive: every manifest that was valid stays valid. Readers that
+predate it (kickstart 0.4.6 and older) reject a manifest that records it. A
+system never records `system-member`. The member's system root is derived from
+its location, not recorded.
 
 A Cloudflare Worker is `project.kind: service` with the single execution model
 `cloudflare-worker`, platform `cloudflare-workers`, the `wrangler` artifact and a
@@ -58,6 +64,10 @@ the versioned format. A manifest-only Worker conversion can make the existing
 contracts README's legacy `worker` label differ from the schema-4 `service` label;
 docs planning reports that as content drift inside the owned fence. It does not
 rewrite the README. User content outside ownership fences remains excluded.
+
+Recorded facts are fixed after generation or migration, except the closed list of
+[amendable facts](manifest-amendment.md#amendable-facts) that `kickstart amend`
+may change in a valid 4.0 manifest. The amended manifest must pass this schema.
 
 Regenerate the schema artifact with:
 

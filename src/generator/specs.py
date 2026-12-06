@@ -2,7 +2,7 @@
 
 from dataclasses import dataclass
 
-from src.stack.profile import stack_registry
+from src.stack.registry import stack_registry
 from src.utils.types import GeneratorConfig
 
 
@@ -26,6 +26,7 @@ class ServiceSpec:
     auth: str | None = None
     framework: str | None = None
     runtime: str = "container"
+    example: bool = False
 
     @classmethod
     def from_options(
@@ -42,6 +43,7 @@ class ServiceSpec:
         auth: str | None = None,
         framework: str | None = None,
         runtime: str = "container",
+        example: bool = False,
     ) -> "ServiceSpec":
         """Create a service spec from public constructor options."""
         return cls(
@@ -56,6 +58,7 @@ class ServiceSpec:
             auth=auth,
             framework=framework,
             runtime=stack_registry.normalize_service_runtime(runtime),
+            example=example,
         )
 
 
@@ -99,9 +102,6 @@ class SystemSpec:
             runtime=stack_registry.normalize_system_runtime(runtime),
             workspace_tooling=stack_registry.normalize_workspace_tooling(workspace_tooling),
         )
-
-
-MonorepoSpec = SystemSpec
 
 
 @dataclass(frozen=True)

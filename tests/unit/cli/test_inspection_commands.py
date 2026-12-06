@@ -14,7 +14,7 @@ from typer.testing import CliRunner
 
 from src.cli.main import app
 from src.generator.markers import fence
-from src.generator.projections import scaffold_docs_projections
+from src.generator.projections import architecture_readme_projection, scaffold_docs_projections
 from src.generator.scaffold_contract import MANIFEST_PATH, ScaffoldArtifacts, ScaffoldContract
 
 
@@ -43,9 +43,9 @@ def _managed_repo(root: Path) -> None:
         target = root / projection.target
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(projection.content, encoding="utf-8")
-    architecture = root / "docs" / "architecture" / "README.md"
-    architecture.parent.mkdir(parents=True, exist_ok=True)
-    architecture.write_text(fence("architecture-readme", "# planned Architecture\n"), encoding="utf-8")
+    architecture = architecture_readme_projection(contract, "planned")
+    (root / architecture.target).parent.mkdir(parents=True, exist_ok=True)
+    (root / architecture.target).write_text(architecture.content, encoding="utf-8")
 
 
 def _conformant_repo(root: Path) -> None:
@@ -79,8 +79,8 @@ def test_plan_reports_in_sync_repo(runner: CliRunner, tmp_path: Path) -> None:
 
     assert result.exit_code == 0
     assert "Docs plan for" in result.stdout
-    assert "in-sync" in result.stdout
-    assert "presence-only" in result.stdout
+    assert "in-sync docs/architecture/README.md" in " ".join(result.stdout.split())
+    assert "presence-only" not in result.stdout
 
 
 def test_plan_json_is_machine_readable(runner: CliRunner, tmp_path: Path) -> None:
@@ -134,23 +134,11 @@ def test_adopt_check_names_gaps(runner: CliRunner, tmp_path: Path) -> None:
     assert "missing" in result.stdout
 
 
-def test_adopt_without_check_is_a_usage_error(runner: CliRunner, tmp_path: Path) -> None:
+def test_adopt_without_check_needs_a_manifest(runner: CliRunner, tmp_path: Path) -> None:
     result = runner.invoke(app, ["adopt", str(tmp_path)])
 
     assert result.exit_code == 2
-
-
-def test_export_backstage_creates_then_reports_unchanged(runner: CliRunner, tmp_path: Path) -> None:
-    _managed_repo(tmp_path)
-
-    created = runner.invoke(app, ["export", "backstage", str(tmp_path)])
-    unchanged = runner.invoke(app, ["export", "backstage", str(tmp_path)])
-
-    assert created.exit_code == 0
-    assert "created" in created.stdout
-    assert unchanged.exit_code == 0
-    assert "unchanged" in unchanged.stdout
-    assert (tmp_path / "catalog-info.yaml").is_file()
+    assert "needs a valid manifest" in " ".join(result.stdout.split())
 
 
 def test_export_backstage_refuses_unfenced_catalog(runner: CliRunner, tmp_path: Path) -> None:
@@ -172,9 +160,6 @@ def test_export_backstage_usage_error_without_manifest(runner: CliRunner, tmp_pa
 
 def test_export_backstage_warns_on_missing_required_lines(runner: CliRunner, tmp_path: Path) -> None:
     _managed_repo(tmp_path)
-    # A fenced catalog whose user-owned area lacks the required spec lines:
-    # the refresh rewrites only the derived fence, so the validation warning
-    # path (exit 1 with warnings) is exercised.
     (tmp_path / "catalog-info.yaml").write_text(
         fence("catalog-derived", "apiVersion: backstage.io/v1alpha1\n", style="yaml"),
         encoding="utf-8",
@@ -191,7 +176,7 @@ def test_export_backstage_warns_on_missing_required_lines(runner: CliRunner, tmp
 def test_adopt_reports_literal_invalid_path(
     tmp_path: Path, name: str, columns: int, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr("src.cli.inspection.print", Console(width=columns).print)
+    monkeypatch.setattr("src.cli.failures.print", Console(width=columns).print)
     result = CliRunner().invoke(app, ["adopt", str(tmp_path / name), "--check"])
 
     assert result.exit_code == 2

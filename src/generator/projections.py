@@ -4,20 +4,19 @@ Every artifact here belongs to the managed envelope (see
 ``docs/decisions/scaffold-metadata-architecture-review.md``): the docs
 kickstart keeps aligned with the current standard. Each render is a pure
 function of its explicit inputs — the scaffold contract, a projection
-profile, and (for the architecture README) the generation-time title and
-directory list — with no timestamps or environment reads, so the same
-inputs always produce the same bytes.
+profile, and (for the architecture README) the recorded project name — with
+no timestamps or environment reads, so the same inputs always produce the
+same bytes. ``managed_docs_projections`` therefore re-renders every managed
+doc from a manifest alone.
 
 Worker projection profiles are recoverable from recorded project language;
-legacy manifests without language remain ambiguous. Architecture titles and
-directory lists still require generation-time inputs that the manifest does
-not record, so the architecture README remains presence-checked by planning.
+legacy manifests without language remain ambiguous. The architecture README's
+directory list is not a projection: it is seeded once below the fence and
+owned by the project (``docs/decisions/architecture-map-ownership.md``).
 
 ``DocsProjection`` deliberately parallels ``ContentFile``
-(``src/generator/file_plan.py``, the payload writes are converted into) and
-``AgentWorkflowArtifact`` (``src/stack/agent_workflows.py``, whose payload
-is a template reference instead of rendered content); it adds only the
-stable ``id`` tooling needs to enumerate managed docs.
+(``src/generator/file_plan.py``, the payload writes are converted into); it
+adds only the stable ``id`` tooling needs to enumerate managed docs.
 
 Each projection's file content is the rendered body wrapped in its ownership
 fence (``src/generator/markers.py``): kickstart owns the fenced region and
@@ -27,12 +26,11 @@ re-render. The body render functions stay fence-free for direct reuse.
 
 from __future__ import annotations
 
-from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Literal
 
-from src.generator.layouts import render_architecture_readme
 from src.generator.managed_artifacts import ARCHITECTURE_ARTIFACT, MANAGED_DOCS
+from src.generator.manifest_types import ProjectKind
 from src.generator.markers import fence
 from src.generator.scaffold_contract import ScaffoldContract
 from src.utils.errors import MarkerError
@@ -41,11 +39,6 @@ ProjectionProfile = Literal["default", "typescript-cloudflare-worker"]
 
 PROFILE_DEFAULT: ProjectionProfile = "default"
 PROFILE_TYPESCRIPT_CLOUDFLARE_WORKER: ProjectionProfile = "typescript-cloudflare-worker"
-
-# Canonical identity of the architecture projection, shared with tooling that
-# must reference it without rendering it (its inputs are generation-time).
-ARCHITECTURE_README_ID = ARCHITECTURE_ARTIFACT.id
-ARCHITECTURE_README_TARGET = ARCHITECTURE_ARTIFACT.target
 
 
 @dataclass(frozen=True)
@@ -73,24 +66,28 @@ def scaffold_docs_projections(contract: ScaffoldContract, profile: ProjectionPro
                  for artifact, body in zip(MANAGED_DOCS, bodies, strict=True))
 
 
-def architecture_readme_projection(
-    title: str,
-    directories: Sequence[str],
-    contract: ScaffoldContract | None,
-) -> DocsProjection:
-    """Render the architecture README as a managed projection."""
+def architecture_readme_projection(contract: ScaffoldContract, project_name: str) -> DocsProjection:
+    """Render the architecture README's managed fence from the manifest alone."""
     return _fenced_projection(
-        ARCHITECTURE_README_ID,
-        ARCHITECTURE_README_TARGET,
-        render_architecture_readme(title, directories, contract),
+        ARCHITECTURE_ARTIFACT.id,
+        ARCHITECTURE_ARTIFACT.target,
+        architecture_readme_content(contract, project_name),
     )
+
+
+def managed_docs_projections(
+    contract: ScaffoldContract, project_name: str, profile: ProjectionProfile = PROFILE_DEFAULT
+) -> tuple[DocsProjection, ...]:
+    """Render every managed doc, in ``ALL_MANAGED_DOCS`` order, from recorded manifest data."""
+    return (*scaffold_docs_projections(contract, profile), architecture_readme_projection(contract, project_name))
 
 
 def _fenced_projection(artifact_id: str, target: str, body: str) -> DocsProjection:
     """Wrap a rendered body in its ownership fence as the file content.
 
-    Generated files start as exactly one owned region; user content added
-    outside the fence later is never read or rewritten by kickstart. Only
+    Generated files start as exactly one owned region (generation seeds the
+    architecture README's project-owned layout list below it); content outside
+    the fence is never read or rewritten by kickstart. Only
     markdown targets exist here — a non-markdown target must pick its marker
     style explicitly instead of inheriting HTML comments.
     """
@@ -209,7 +206,13 @@ def operations_content(contract: ScaffoldContract, profile: ProjectionProfile = 
     """Render ``docs/operations/README.md`` for the contract's project kind."""
     if profile == PROFILE_TYPESCRIPT_CLOUDFLARE_WORKER and contract.is_worker:
         return _worker_operations_content()
+    member = contract.repo_layout == "system-member"
     if contract.project_kind == "cli":
+        ci = (
+            "the enclosing system root's CI invokes this same target"
+            if member
+            else "CI emits `.github/workflows/ci.yml` to invoke this same target"
+        )
         return (
             "# Operations\n\n"
             "- `make install`: install package dependencies.\n"
@@ -217,19 +220,82 @@ def operations_content(contract: ScaffoldContract, profile: ProjectionProfile = 
             "- `make lint`: run the language linter (and clippy for Rust, ESLint for TypeScript).\n"
             "- `make fmt`: format sources in place.\n"
             "- `make typecheck`: run the language type checker.\n"
-            "- `make check`: run lint + typecheck + tests; CI emits `.github/workflows/ci.yml` "
-            "to invoke this same target.\n\n"
+            f"- `make check`: run lint + typecheck + tests; {ci}.\n\n"
             "Add packaging, installation, release, signing, and operator runbooks here as the "
             "CLI matures.\n"
         )
+    ci = (
+        "The enclosing system root's `.github/workflows/test.yml` runs this project's `make check`"
+        if member
+        else "The generated `.github/workflows/ci.yml` runs `make check`"
+    )
     return (
         "# Operations\n\n"
         f"Document {contract.operations_subjects} here.\n"
         "\n"
         "Canonical make targets: `install`, `test`, `lint`, `fmt`, `typecheck`, `check`, "
-        "`build`. Services with a `Dockerfile` also expose `docker-build`. The generated "
-        "`.github/workflows/ci.yml` runs `make check` on push and pull requests.\n"
+        f"`build`. Services with a `Dockerfile` also expose `docker-build`. {ci} "
+        "on push and pull requests.\n"
     )
+
+
+_ARCHITECTURE_TITLE_SUFFIXES: dict[ProjectKind, str] = {
+    "service": "Architecture Notes",
+    "worker": "Cloudflare Worker Architecture Notes",
+    "frontend": "Frontend Docs",
+    "library": "Library Docs",
+    "cli": "CLI Docs",
+    "system": "System Docs",
+}
+
+
+def architecture_title(contract: ScaffoldContract, project_name: str) -> str:
+    """Return the architecture README title for the project's kind and execution profile."""
+    kind: ProjectKind = "worker" if contract.is_worker else contract.project_kind
+    return f"{project_name} {_ARCHITECTURE_TITLE_SUFFIXES[kind]}"
+
+
+def architecture_readme_content(contract: ScaffoldContract, project_name: str) -> str:
+    """Render the fenced body of ``docs/architecture/README.md``.
+
+    Only manifest-recorded data goes inside the fence. The directory list is
+    project-owned and seeded below the fence by generation
+    (``layouts.render_architecture_layout``), so it never appears here.
+    """
+    lines = [
+        f"# {architecture_title(contract, project_name)}",
+        "",
+        "Generated by kickstart. This map exists so humans can orient quickly in",
+        "a repo where agents write most of the code; machine-readable metadata",
+        "lives in `.kickstart/scaffold.json`.",
+    ]
+    extensions = contract.service_extensions.manifest()
+    if extensions:
+        lines.extend(["", "## Selected Capabilities", ""])
+        for kind, value in sorted(extensions.items()):
+            lines.append(f"- {kind}: `{value}` (see the matching client/handler module and its tests)")
+    lines.extend(
+        [
+            "",
+            "## Start Here",
+            "",
+            _entrypoint_line(contract),
+            "- `make check` runs the project's full verification (lint, types, tests).",
+            "- `docs/contracts/` documents the public surface; record decisions in `docs/decisions/`.",
+        ]
+    )
+    return "\n".join(lines) + "\n"
+
+
+def _entrypoint_line(contract: ScaffoldContract) -> str:
+    if contract.entrypoint:
+        return f"- Entrypoint: `{contract.entrypoint}`"
+    if contract.project_kind == "system":
+        return (
+            "- Entrypoint: none at the system root. Each contained project has its own; "
+            "`composition.component_slots` in `.kickstart/scaffold.json` lists the slots they live in."
+        )
+    return "- Entrypoint: see `src/`"
 
 
 def decisions_content() -> str:
@@ -245,8 +311,6 @@ def decisions_content() -> str:
 
 
 def _worker_agent_map_content(contract: ScaffoldContract) -> str:
-    # Commands come from the contract lifecycle, not hard-coded make verbs, so
-    # a worker whose manifest declares different commands renders truthfully.
     deploy_command = contract.resolved_lifecycle().deploy or "make deploy"
     return (
         "# Agent Map\n\n"

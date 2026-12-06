@@ -19,7 +19,6 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parents[1]
 SOURCE_ROOTS = ("src", "scripts", "ci", "tests")
 
-# Matches single-line and parenthesized multi-line import statements.
 IMPORT_STATEMENT_PATTERN = re.compile(
     r"from\s+src\.utils\.error_handling\s+import\s+(\([^)]*\)|[^\n]*)",
     re.MULTILINE,

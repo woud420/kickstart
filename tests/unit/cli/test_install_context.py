@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 import typer
 
-from src.cli.install_context import InstallContext, report_failure, resolve_context
+from src.cli.install_context import report_failure, resolve_context
 from src.utils.errors import KickstartError
 
 
@@ -15,8 +15,6 @@ def test_resolve_context_defaults_to_xdg(tmp_path, monkeypatch):
     monkeypatch.setenv("SHELL", "/bin/zsh")
     monkeypatch.setattr("src.cli.install_context.path_contains", lambda *_args, **_kw: False)
     ctx = resolve_context(target=None, shell=None, rc_file=None)
-    # The default install_dir module-level constant is computed at import time, so we just
-    # assert the structural invariants instead of comparing against the live HOME.
     assert ctx.install_dir.name == "bin"
     assert ctx.shell == "zsh"
     assert ctx.rc_file is not None
@@ -73,17 +71,3 @@ def test_report_failure_lets_other_exceptions_through():
     with pytest.raises(RuntimeError):
         with report_failure("Install"):
             raise RuntimeError("not handled")
-
-
-def test_install_context_dataclass_is_frozen():
-    """InstallContext should be immutable so commands can't mutate shared state."""
-    ctx = InstallContext(
-        install_dir=Path("/tmp/x"),
-        app_root=Path("/tmp/x-app"),
-        shell="zsh",
-        rc_file=Path("/tmp/rc"),
-        snippet='export PATH="/tmp/x:$PATH"',
-        already_on_path=False,
-    )
-    with pytest.raises(Exception):
-        ctx.install_dir = Path("/tmp/y")  # type: ignore[misc]

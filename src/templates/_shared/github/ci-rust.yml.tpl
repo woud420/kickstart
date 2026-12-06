@@ -15,10 +15,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          toolchain: "{{ rust_toolchain }}"
-          components: rustfmt, clippy
+{% include "_shared/github/setup-rust.yml.tpl" %}
 
       - uses: Swatinem/rust-cache@v2
 

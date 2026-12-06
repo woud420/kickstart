@@ -14,7 +14,10 @@ does not.
 
 ## Procedure
 
-1. Run `kickstart export backstage <repo>`. It derives `catalog-info.yaml`
+1. Run `kickstart drift <repo>` first. An `unsupported` recorded fact means
+   the manifest no longer describes the repo, and the catalog would publish
+   it; resolve it with the user before exporting.
+   Run `kickstart export backstage <repo>`. It derives `catalog-info.yaml`
    from `.kickstart/scaffold.json`: derived fields (apiVersion, kind,
    metadata name/tags/techdocs annotation, and for systems the System entity
    plus child Components) sit inside `# kickstart:begin/end` fences and

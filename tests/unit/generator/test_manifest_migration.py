@@ -40,7 +40,8 @@ def test_manifest_only_apply_is_deterministic_and_idempotent(tmp_path: Path, ver
     (tmp_path / ".kickstart/notes.txt").write_text("our metadata notes\n")
     before = {p.relative_to(tmp_path): p.read_bytes() for p in tmp_path.rglob("*") if p.is_file()}
     first = plan_migration(tmp_path)
-    assert first.ready and first.to_json() == plan_migration(tmp_path).to_json()
+    assert first.ready and not first.already_current
+    assert first.to_json() == plan_migration(tmp_path).to_json()
     assert {p.relative_to(tmp_path): p.read_bytes() for p in tmp_path.rglob("*") if p.is_file()} == before
     assert apply_migration(first) == "applied"
     migrated = json.loads(path.read_text())
@@ -48,6 +49,7 @@ def test_manifest_only_apply_is_deterministic_and_idempotent(tmp_path: Path, ver
     assert migrated["generated_by"] == "kickstart@0.2.0"
     assert not {"semantics", "docs", "capabilities"} & migrated.keys()
     assert apply_migration(first) == "unchanged"
+    assert plan_migration(tmp_path).already_current
     assert apply_migration(plan_migration(tmp_path)) == "unchanged"
     after = {p.relative_to(tmp_path): p.read_bytes() for p in tmp_path.rglob("*") if p.is_file()}
     assert {name for name in after if after[name] != before[name]} == {Path(".kickstart/scaffold.json")}

@@ -31,6 +31,7 @@ CASES = (
     (("frontend",), "typescript", "react"),
     (("system", "--knowledge", "none"), None, None),
     (("system", "--knowledge", "none", "--workspace-tooling", "bun-turbo"), None, None),
+    (("system", "--runtime", "local", "--knowledge", "none"), None, None),
 )
 
 
@@ -111,7 +112,7 @@ def test_schema_four_shared_consumers_accept_supported_variants(
     before = {p.relative_to(root): p.read_bytes() for p in root.rglob("*") if p.is_file()}
     assert inspect_repo(root).complete
     plan = inspect_docs(root)
-    assert all(entry.status in {"in-sync", "presence-only", "content-drift"} for entry in plan.entries)
+    assert all(entry.status in {"in-sync", "content-drift"} for entry in plan.entries)
     assert {p.relative_to(root): p.read_bytes() for p in root.rglob("*") if p.is_file()} == before
     exported = export_backstage(root)
     assert exported.issues == ()

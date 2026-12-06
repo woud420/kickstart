@@ -1,6 +1,7 @@
 import pytest
 
-from src.stack.profile import stack_registry
+from src.stack.registry import stack_registry
+from src.stack.types import TemplateConfig
 from src.utils.errors import LanguageNotSupportedError
 
 
@@ -8,7 +9,6 @@ def test_language_and_runtime_aliases_normalize_to_canonical_ids():
     assert stack_registry.normalize_language("ts") == "typescript"
     assert stack_registry.normalize_language("c++") == "cpp"
     assert stack_registry.normalize_service_runtime("cf-worker") == "cloudflare-workers"
-    assert stack_registry.normalize_monorepo_runtime("k8s") == "kubernetes"
     assert stack_registry.normalize_system_runtime("k8s") == "kubernetes"
     assert stack_registry.normalize_cloud("cf") == "cloudflare"
     assert stack_registry.normalize_workspace_tooling("turbo") == "bun-turbo"
@@ -21,7 +21,8 @@ def test_container_service_selection_includes_templates_and_smoke_commands():
     assert selection.runtime == "container"
     assert selection.artifact_tool == "docker"
     assert "make check" in selection.smoke_commands
-    assert {"target": "package.json", "template": "typescript/package.json.tpl"} in selection.template_configs()
+    assert TemplateConfig("package.json", "typescript/package.json.tpl") in selection.templates
+    assert TemplateConfig("bunfig.toml", "typescript/bunfig.toml.tpl") in selection.templates
 
 
 def test_cloudflare_worker_service_selection_is_language_limited():
@@ -29,7 +30,7 @@ def test_cloudflare_worker_service_selection_is_language_limited():
 
     assert selection.artifact_tool == "wrangler"
     assert "make check" in selection.smoke_commands
-    assert {"target": "src/lib.rs", "template": "cloudflare-workers/rust/src/lib.rs.tpl"} in selection.template_configs()
+    assert TemplateConfig("src/lib.rs", "cloudflare-workers/rust/src/lib.rs.tpl") in selection.templates
 
     with pytest.raises(LanguageNotSupportedError):
         stack_registry.service_selection("cpp", "cloudflare-workers")
@@ -40,11 +41,12 @@ def test_cloudflare_worker_service_selection_rejects_helm():
         stack_registry.service_selection("typescript", "cloudflare-workers", helm=True)
 
 
-def test_monorepo_selection_resolves_cloud_knowledge_runtime_and_templates():
-    selection = stack_registry.monorepo_selection(
+def test_system_selection_resolves_cloud_knowledge_runtime_and_templates():
+    selection = stack_registry.system_selection(
         cloud="multi",
         knowledge="both",
         runtime="cloudflare-workers",
+        workspace_tooling="bun-turbo",
     )
 
     assert selection.clouds == ("aws", "gcp", "cloudflare")
@@ -91,8 +93,8 @@ def test_system_selection_can_emit_bun_turbo_workspace_tooling():
     assert ("config/tsconfig/base.json", "tsconfig_base.json.tpl") in template_pairs
 
 
-def test_hybrid_monorepo_selection_reports_both_artifact_tools():
-    selection = stack_registry.monorepo_selection(runtime="hybrid")
+def test_hybrid_system_selection_reports_both_artifact_tools():
+    selection = stack_registry.system_selection(runtime="hybrid")
 
     assert selection.uses_kubernetes is True
     assert selection.uses_cloudflare_workers is True
@@ -100,3 +102,48 @@ def test_hybrid_monorepo_selection_reports_both_artifact_tools():
     assert selection.artifact_label == "Kustomize and Wrangler"
     assert "make k8s-render ENV=dev" in selection.smoke_commands
     assert "make cf-worker-notes" in selection.smoke_commands
+
+
+@pytest.mark.parametrize("alias", ["local", "compose", "docker-compose", "local-only"])
+def test_local_system_runtime_aliases_normalize_to_local(alias: str):
+    assert stack_registry.normalize_system_runtime(alias) == "local"
+
+
+@pytest.mark.parametrize("cloud", ["multi", "none", "local"])
+def test_local_system_selection_has_no_deployment_templates_or_provider_targets(cloud: str):
+    selection = stack_registry.system_selection(cloud=cloud, runtime="local")
+
+    assert selection.local_only is True
+    assert selection.uses_kubernetes is False
+    assert selection.uses_cloudflare_workers is False
+    assert selection.cloud == "none"
+    assert selection.clouds == ()
+    assert (selection.artifact_tool, selection.artifact_label) == ("compose", "Compose")
+    assert selection.smoke_commands == ("make install", "make test", "make check")
+
+    targets = {template.target for template in selection.templates}
+    assert "infra/docker/docker-compose.yml" in targets
+    assert {".github/workflows/build.yml", ".github/workflows/test.yml"} <= targets
+    assert ".github/workflows/deploy.yml" not in targets
+    assert not any(target.startswith("infra/terraform/") for target in targets)
+
+
+@pytest.mark.parametrize("cloud", ["aws", "gcp", "cloudflare"])
+def test_local_system_selection_rejects_provider_targets(cloud: str):
+    with pytest.raises(ValueError, match=f"has no provider targets; remove --cloud {cloud}"):
+        stack_registry.system_selection(cloud=cloud, runtime="local")
+
+
+def test_local_system_selection_rejects_helm():
+    with pytest.raises(ValueError, match="does not generate Kubernetes artifacts; remove --helm"):
+        stack_registry.system_selection(cloud="none", runtime="local", helm=True)
+
+
+@pytest.mark.parametrize("runtime", ["kubernetes", "cloudflare-workers", "hybrid"])
+def test_deployment_system_runtimes_keep_terraform_and_deploy_workflow(runtime: str):
+    selection = stack_registry.system_selection(cloud="none", runtime=runtime)
+
+    targets = {template.target for template in selection.templates}
+    assert selection.local_only is False
+    assert ".github/workflows/deploy.yml" in targets
+    assert "infra/terraform/env/dev/main.tf" in targets

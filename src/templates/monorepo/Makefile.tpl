@@ -1,36 +1,53 @@
+{% if not local_only %}
 ENV ?= dev
+{% endif %}
 {% if uses_kubernetes %}
 KUSTOMIZE ?= kubectl kustomize
 {% endif %}
+{% if not local_only %}
 TERRAFORM ?= terraform
+{% endif %}
 {% if uses_bun_turbo %}
 BUN ?= bun
 {% endif %}
 {% include "_shared/make_logging.mk.tpl" %}
 
-.PHONY: install dev test typecheck check build compose-up compose-down tf-init tf-plan tf-validate docs-check child-validation-note{% if uses_kubernetes %} k8s-render{% endif %}{% if uses_cloudflare_workers %} cf-worker-notes{% endif %}
+# Contained projects, found each time make runs: every directory matching the
+# manifest's child_manifest_globs, minus nested systems. Name a subset with
+# CHILDREN=services/api, or run only this root's own checks with CHILDREN=
+CHILD_MANIFESTS = $(wildcard {{ child_manifest_globs | join(" ") }})
+NESTED_SYSTEMS = $(if $(CHILD_MANIFESTS),$(shell grep -l '"kind": "system"' $(CHILD_MANIFESTS)))
+CHILDREN ?= $(patsubst %/.kickstart/scaffold.json,%,$(filter-out $(NESTED_SYSTEMS),$(CHILD_MANIFESTS)))
+
+.PHONY: install test typecheck check build children compose-up compose-down{% if not local_only %} tf-init tf-plan tf-validate{% endif %} docs-check{% if uses_kubernetes %} k8s-render{% endif %}{% if uses_cloudflare_workers %} cf-worker-notes{% endif %}
 
 install:
-	@$(call log,Showing system install note)
-	@echo "System roots are composition scaffolds. Run child component install commands from child .kickstart/scaffold.json manifests."
+	@$(call log,Installing contained projects: $(or $(strip $(CHILDREN)),none))
+	@for child in $(CHILDREN); do $(MAKE) -C "$$child" install || exit $$?; done
 
-dev:
-	@$(call log,Showing system dev note)
-	@echo "Start leaf projects from their own directories. This root does not run mixed-language services."
-
-test: docs-check child-validation-note
+test: docs-check
+	@$(call log,Testing contained projects: $(or $(strip $(CHILDREN)),none))
+	@for child in $(CHILDREN); do $(MAKE) -C "$$child" test || exit $$?; done
 
 typecheck: docs-check
 
-check: docs-check child-validation-note
+check: docs-check
+	@$(call log,Checking contained projects: $(or $(strip $(CHILDREN)),none))
+	@for child in $(CHILDREN); do $(MAKE) -C "$$child" check || exit $$?; done
 
+# Only children whose manifest lifecycle declares build have one to run.
 build:
-	@$(call log,Showing system build note)
-	@echo "Build leaf projects from their own directories. This root only owns shared scaffold files."
+	@$(call log,Building contained projects: $(or $(strip $(CHILDREN)),none))
+	@for child in $(CHILDREN); do \
+		if grep -q '"build":' "$$child/.kickstart/scaffold.json"; then \
+			$(MAKE) -C "$$child" build || exit $$?; \
+		else \
+			echo "$$child declares no build; skipping."; \
+		fi; \
+	done
 
-child-validation-note:
-	@$(call log,Showing child validation note)
-	@echo "Child validation is manifest-driven: apps/*, services/*, libs/*, and tools/* each own make install/test/check."
+children:
+	@for child in $(CHILDREN); do echo "$$child"; done
 
 compose-up:
 	@$(call log,Starting compose stack)
@@ -40,6 +57,7 @@ compose-down:
 	@$(call log,Stopping compose stack)
 	@docker compose -f infra/docker/docker-compose.yml down
 
+{% if not local_only %}
 {% if uses_kubernetes %}
 k8s-render:
 	@$(call log,Rendering Kubernetes manifests)
@@ -65,6 +83,7 @@ tf-validate:
 	@$(call log,Validating Terraform)
 	@cd infra/terraform/env/$(ENV) && $(TERRAFORM) validate
 
+{% endif %}
 docs-check:
 	@$(call log,Checking system docs)
 	@test -f AGENTS.md

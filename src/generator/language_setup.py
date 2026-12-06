@@ -80,19 +80,14 @@ def python_init_content_files(package_paths: Sequence[str]) -> tuple[ContentFile
     return tuple(ContentFile(f"{package_path}/__init__.py", "") for package_path in package_paths)
 
 
-def python_service_content_files(
-    *, env_content: str, migration_content: str, framework: str | None = None, include_sqlite_database: bool = False
-) -> tuple[ContentFile, ...]:
-    """Return direct content files for Python services."""
+def python_service_content_files(*, framework: str | None = None) -> tuple[ContentFile, ...]:
+    """Return direct content files for Python services.
+
+    The core template plan renders `.env.example` and, with `--example`, the
+    sample migration; the SQLite extension replaces the env file with its own.
+    """
     smoke_test = PYTHON_MINIMAL_SMOKE_TEST_CONTENT if framework == "minimal" else PYTHON_FASTAPI_SMOKE_TEST_CONTENT
-    files = (ContentFile("tests/test_smoke.py", smoke_test),)
-    if include_sqlite_database:
-        return files
-    return (
-        ContentFile(".env.example", env_content),
-        ContentFile("migrations/001_initial.sql", migration_content),
-        *files,
-    )
+    return (ContentFile("tests/test_smoke.py", smoke_test),)
 
 
 def rust_service_content_templates(
@@ -123,7 +118,6 @@ def rust_service_content_templates(
 
 
 def cpp_service_content_files() -> tuple[ContentFile, ...]:
-    """Return direct content files for C++ services."""
     return (
         ContentFile("src/api/routes.hpp", CPP_ROUTES_HEADER_CONTENT),
         ContentFile("src/model/user.hpp", CPP_USER_HEADER_CONTENT),
@@ -132,7 +126,6 @@ def cpp_service_content_files() -> tuple[ContentFile, ...]:
 
 
 def go_service_content_files() -> tuple[ContentFile, ...]:
-    """Return direct content files for Go services."""
     return (
         ContentFile("src/api/.gitkeep", ""),
         ContentFile("src/model/.gitkeep", ""),
@@ -175,7 +168,6 @@ def typescript_service_templates(
             TemplateConfig("src/handler/auth.ts", "typescript/extensions/auth/jwt.ts.tpl"),
             TemplateConfig("tests/auth.test.ts", "typescript/extensions/auth/auth.test.ts.tpl"),
             TemplateConfig("tests/auth-config.test.ts", "typescript/extensions/auth/auth-config.test.ts.tpl"),
-            TemplateConfig("README.md", "typescript/README.md.tpl", template_vars),
         )
     return templates
 

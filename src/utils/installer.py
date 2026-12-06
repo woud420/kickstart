@@ -29,8 +29,7 @@ MARKER_END: str = "# <<< kickstart install <<<"
 
 EXECUTABLE_BITS: int = stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH
 
-# Conventional shell rc files. macOS interactive bash reads ~/.bash_profile, so we
-# pick that when the platform is darwin and fall back to ~/.bashrc elsewhere.
+# macOS interactive bash reads ~/.bash_profile; elsewhere it reads ~/.bashrc.
 _SHELL_RC_LAYOUT: dict[str, tuple[str, ...]] = {
     "zsh": (".zshrc",),
     "bash-darwin": (".bash_profile",),
@@ -275,6 +274,27 @@ def uninstall_binary(
         _remove_path(resolved_app_root)
 
     return removed
+
+
+def uninstall_removes_running_executable(
+    target_dir: Path = DEFAULT_INSTALL_DIR,
+    name: str = BINARY_NAME,
+    app_root: Optional[Path] = None,
+) -> bool:
+    """Return True when `uninstall_binary` with these arguments would delete the running executable.
+
+    A managed onedir install runs from inside its app root. A frozen single-file
+    install is the launcher itself. A source checkout or an extracted release
+    archive is neither, so uninstalling from one never removes the running code.
+    """
+    target_dir = target_dir.expanduser()
+    resolved_app_root = _safe_resolve((app_root or default_app_root(target_dir)).expanduser())
+    if current_binary_path().is_relative_to(resolved_app_root):
+        return True
+    if not getattr(sys, "frozen", False):
+        return False
+    executable = _safe_resolve(Path(sys.executable))
+    return executable.is_relative_to(resolved_app_root) or executable == _safe_resolve(target_dir / name)
 
 
 def update_path_in_rc(rc_path: Path, snippet: str) -> bool:

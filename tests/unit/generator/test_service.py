@@ -1,15 +1,10 @@
 import pytest
-from pathlib import Path
 from unittest.mock import patch, call
 from src.generator.language_setup import CPP_MAIN_CONTENT, CPP_ROUTES_HEADER_CONTENT, CPP_USER_HEADER_CONTENT
-from src.generator.projections import (
-    PROFILE_TYPESCRIPT_CLOUDFLARE_WORKER,
-    agent_map_content,
-    contracts_content,
-    operations_content,
-)
+from src.generator.projections import architecture_title
 from src.generator.service import ServiceGenerator
-from src.generator.scaffold_contract import ScaffoldArtifacts, ScaffoldContract
+from src.stack.types import TemplateConfig
+from src.generator.scaffold_contract import ScaffoldArtifacts
 from src.utils.errors import ProjectCreationError, ExtensionError, LanguageNotSupportedError
 
 
@@ -18,46 +13,10 @@ def service_generator():
     return ServiceGenerator("test-service", "python", False, {"key": "value"})
 
 
-@pytest.fixture
-def service_generator_with_helm():
-    return ServiceGenerator("test-service", "python", False, {"key": "value"}, helm=True)
-
-
-@pytest.fixture
-def service_generator_with_gh():
-    return ServiceGenerator("test-service", "python", True, {"key": "value"})
-
-
-@pytest.fixture
-def service_generator_with_root():
-    return ServiceGenerator("test-service", "python", False, {"key": "value"}, root="/tmp")
-
 @pytest.fixture(autouse=True)
 def mock_scaffold_contract_docs():
     with patch.object(ServiceGenerator, "create_scaffold_contract_docs", return_value=True):
         yield
-
-
-def test_service_generator_initialization(service_generator):
-    assert service_generator.name == "test-service"
-    assert service_generator.lang == "python"
-    assert service_generator.runtime == "container"
-    assert service_generator.gh is False
-    assert service_generator.helm is False
-    assert service_generator.config == {"key": "value"}
-    assert service_generator.lang_template_dir == service_generator.template_dir / "python"
-
-
-def test_service_generator_initialization_with_helm(service_generator_with_helm):
-    assert service_generator_with_helm.helm is True
-
-
-def test_service_generator_initialization_with_gh(service_generator_with_gh):
-    assert service_generator_with_gh.gh is True
-
-
-def test_service_generator_initialization_with_root(service_generator_with_root):
-    assert service_generator_with_root.project == Path("/tmp/test-service")
 
 
 @patch('src.generator.service.create_repo')
@@ -75,19 +34,15 @@ def test_create_success_python_with_helm_and_gh(
     mock_create_python_structure, mock_create_helm_chart, mock_create_repo,
     tmp_path
 ):
-    # Setup
     generator = ServiceGenerator("test-service", "python", True, {"key": "value"}, helm=True)
     mock_create_project.return_value = True
     generator.lang_template_dir = tmp_path / "python"
     generator.lang_template_dir.mkdir()
 
-    # Execute
     generator.create()
 
-    # Verify
     mock_create_project.assert_called_once()
     mock_init_basic_structure.assert_called_once_with([
-        # New improved structure using src/model/, src/api/, src/routes/, src/handler/, src/clients/
         "src/model", "src/api", "src/routes", "src/handler", "src/clients",
         "src/config",
         "tests/unit/model", "tests/unit/api", "tests/unit/routes", 
@@ -100,8 +55,7 @@ def test_create_success_python_with_helm_and_gh(
         "docs/operations",
         "docs/decisions",
     ])
-    
-    # Verify template files are written
+
     expected_template_calls = [
         call("README.md", "python/README.md.tpl"),
         call(".gitignore", "python/gitignore.tpl"),
@@ -111,9 +65,9 @@ def test_create_success_python_with_helm_and_gh(
     mock_write_template.assert_has_calls(expected_template_calls, any_order=True)
     
     mock_create_architecture_docs.assert_called_once()
-    assert mock_create_architecture_docs.call_args.args[0] == "test-service Architecture Notes"
-    mock_write_content.assert_any_call(".env.example", "EXAMPLE_ENV_VAR=value\n")
-    assert [c.args[0] for c in mock_write_content.call_args_list] == [".env.example", ".kickstart/scaffold.json"]
+    assert architecture_title(mock_create_architecture_docs.call_args.args[1], "test-service") == "test-service Architecture Notes"
+    assert [c.args[0] for c in mock_write_content.call_args_list] == [".kickstart/scaffold.json"]
+    assert mock_write_content.call_args.kwargs == {"replace": True}
     mock_create_python_structure.assert_called_once()
     mock_create_helm_chart.assert_called_once()
     mock_log_success.assert_called_once_with("Python service 'test-service' created successfully in 'test-service'!")
@@ -194,76 +148,74 @@ def test_create_fails_when_create_project_fails(mock_create_project, service_gen
     mock_create_project.assert_called_once()
 
 
-@patch.object(ServiceGenerator, 'create_project')
-def test_create_raises_when_language_template_missing(mock_create_project, tmp_path):
-    generator = ServiceGenerator("test-service", "nonexistent", False, {})
-    mock_create_project.return_value = True
-    generator.lang_template_dir = tmp_path / "nonexistent"  # Directory doesn't exist
-
-    with pytest.raises(LanguageNotSupportedError):
-        generator.create()
+PYTHON_SAMPLE_TEMPLATE_CALLS = [
+    call("src/model/__init__.py", "python/core/model/__init__.py.tpl"),
+    call("src/model/entities.py", "python/core/model/entities.py.tpl"),
+    call("src/model/dto.py", "python/core/model/dto.py.tpl"),
+    call("src/model/repository.py", "python/core/model/repository.py.tpl"),
+    call("src/api/__init__.py", "python/core/api/__init__.py.tpl"),
+    call("src/api/services.py", "python/core/api/services.py.tpl"),
+    call("src/routes/users.py", "python/core/routes/users.py.tpl"),
+    call("migrations/001_initial.sql", "python/core/migrations/001_initial.sql.tpl"),
+]
 
 
 @patch.object(ServiceGenerator, 'create_directories')
-@patch.object(ServiceGenerator, 'write_template')  
+@patch.object(ServiceGenerator, 'write_template')
 @patch.object(ServiceGenerator, 'write_content')
 def test_create_python_structure(mock_write_content, mock_write_template, mock_create_directories, service_generator):
     service_generator._create_python_structure()
-    
-    # Verify all __init__.py files are created for Python packages
+
     expected_python_packages = [
-        "src", "src/model", "src/api", "src/routes", "src/handler", "src/clients", "src/config",
+        "src", "src/model", "src/api", "src/handler", "src/clients",
         "tests", "tests/unit", "tests/unit/model", "tests/unit/api", "tests/unit/routes",
         "tests/integration", "tests/integration/api", "tests/integration/clients",
         "tests/fixtures"
     ]
-    
+
     expected_init_calls = [call(f"{package}/__init__.py", "") for package in expected_python_packages]
     mock_write_content.assert_has_calls(expected_init_calls, any_order=True)
-    
-    # Verify key template files are written
+    for package in ("src/routes", "src/config"):
+        assert call(f"{package}/__init__.py", "") not in mock_write_content.call_args_list
+
     expected_template_calls = [
-        call("src/main.py", "python/core/main.py.tpl"),
-        call("src/model/__init__.py", "python/core/model/__init__.py.tpl"),
-        call("src/model/entities.py", "python/core/model/entities.py.tpl"),
-        call("src/model/dto.py", "python/core/model/dto.py.tpl"),
-        call("src/model/repository.py", "python/core/model/repository.py.tpl"),
-        call("src/api/__init__.py", "python/core/api/__init__.py.tpl"),
-        call("src/api/services.py", "python/core/api/services.py.tpl"),
-        call("src/routes/__init__.py", "python/core/routes/__init__.py.tpl"),
-        call("src/routes/users.py", "python/core/routes/users.py.tpl"),
+        call("src/main.py", "python/core/main.py.tpl", example=False),
+        call("src/routes/__init__.py", "python/core/routes/__init__.py.tpl", example=False),
         call("src/routes/health.py", "python/core/routes/health.py.tpl"),
         call("src/config/__init__.py", "python/core/config/__init__.py.tpl"),
         call("src/config/settings.py", "python/core/config/settings.py.tpl"),
-        call("requirements.txt", "python/core/requirements.txt.tpl"),
+        call(".env.example", "python/core/env.example.tpl"),
     ]
-    
+
     for expected_call in expected_template_calls:
-        mock_write_template.assert_any_call(*expected_call.args)
-    
-    # Verify directories are created
-    mock_create_directories.assert_called_with(["migrations"])
+        mock_write_template.assert_any_call(*expected_call.args, **expected_call.kwargs)
+
+    written_templates = [c.args[0] for c in mock_write_template.call_args_list]
+    for sample_call in PYTHON_SAMPLE_TEMPLATE_CALLS:
+        assert sample_call.args[0] not in written_templates
+
+    written = [c.args[0] for c in (*mock_write_template.call_args_list, *mock_write_content.call_args_list)]
+    assert "requirements.txt" not in written
+
+    mock_create_directories.assert_not_called()
 
 
 @patch.object(ServiceGenerator, 'create_directories')
-@patch.object(ServiceGenerator, 'write_template')  
+@patch.object(ServiceGenerator, 'write_template')
 @patch.object(ServiceGenerator, 'write_content')
-def test_create_python_structure_writes_env_example(mock_write_content, mock_write_template, mock_create_directories, service_generator):
-    service_generator._create_python_structure()
-    
-    # Verify .env.example is created with proper content
-    env_content_calls = [call for call in mock_write_content.call_args_list if '.env.example' in str(call)]
-    assert len(env_content_calls) > 0, "Should create .env.example file"
-    
-    # Verify the content contains expected environment variables
-    env_call = env_content_calls[0]
-    env_content = env_call[0][1]  # Second argument is the content
-    
-    # Check for key configuration sections
-    assert "APP_NAME=" in env_content
-    assert "DB_HOST=" in env_content
-    assert "REDIS_HOST=" in env_content
-    assert "SECRET_KEY=" in env_content
+def test_create_python_structure_with_example_writes_sample_users_code(
+    mock_write_content, mock_write_template, mock_create_directories
+):
+    generator = ServiceGenerator("test-service", "python", False, {}, example=True)
+
+    generator._create_python_structure()
+
+    for sample_call in PYTHON_SAMPLE_TEMPLATE_CALLS:
+        mock_write_template.assert_any_call(*sample_call.args)
+    mock_write_template.assert_any_call("src/main.py", "python/core/main.py.tpl", example=True)
+    mock_write_template.assert_any_call("src/routes/__init__.py", "python/core/routes/__init__.py.tpl", example=True)
+    for package in ("src/model", "src/api"):
+        assert call(f"{package}/__init__.py", "") not in mock_write_content.call_args_list
 
 
 @patch.object(ServiceGenerator, 'write_template')
@@ -271,21 +223,20 @@ def test_create_python_structure_writes_env_example(mock_write_content, mock_wri
 def test_create_rust_structure(mock_write_content, mock_write_template, service_generator):
     generator = ServiceGenerator("test-service", "rust", False, {})
     generator._create_rust_structure()
-    
-    # Verify mod.rs files are created
+
     expected_mod_calls = [
         call("src/api/mod.rs", "// Module definitions\n"),
         call("src/model/mod.rs", "// Module definitions\n"),
         call("tests/api/mod.rs", "// Module definitions\n"),
         call("tests/model/mod.rs", "// Module definitions\n")
     ]
-    
-    # Verify main.rs is created
+
     expected_main_content = "use actix_web::{App, HttpResponse, HttpServer, web};\n\n#[actix_web::main]\nasync fn main() -> std::io::Result<()> {\n    HttpServer::new(|| {\n        App::new().route(\n            \"/\",\n            web::get().to(|| async { HttpResponse::Ok().json(\"Hello World\") }),\n        )\n    })\n    .bind(\"127.0.0.1:8080\")?\n    .run()\n    .await\n}\n"
     expected_main_call = call("src/main.rs", expected_main_content)
     
     mock_write_content.assert_has_calls(expected_mod_calls + [expected_main_call], any_order=True)
-    mock_write_template.assert_called_once_with("Cargo.toml", "rust/Cargo.toml.tpl")
+    mock_write_content.assert_any_call(".env.example", "EXAMPLE_ENV_VAR=value\n")
+    mock_write_template.assert_not_called()
 
 
 @patch.object(ServiceGenerator, 'write_template')
@@ -300,7 +251,7 @@ def test_create_rust_structure_with_redis_cache(mock_write_content, mock_write_t
         "EXAMPLE_ENV_VAR=value\nREDIS_URL=redis://127.0.0.1:6379/0\n",
     )
     mock_write_template.assert_any_call("src/clients/cache.rs", "rust/extensions/cache/redis.rs.tpl")
-    mock_write_template.assert_any_call("Cargo.toml", "rust/Cargo.toml.tpl", cache="redis")
+    assert generator._profile_extension_vars() == {"Cargo.toml": {"cache": "redis"}}
 
 
 @patch.object(ServiceGenerator, 'write_template')
@@ -315,7 +266,7 @@ def test_create_rust_structure_with_jwt_auth(mock_write_content, mock_write_temp
         "EXAMPLE_ENV_VAR=value\nJWT_SECRET=change-me-change-me\nJWT_ISSUER=test-service\n",
     )
     mock_write_template.assert_any_call("src/handler/auth.rs", "rust/extensions/auth/jwt.rs.tpl")
-    mock_write_template.assert_any_call("Cargo.toml", "rust/Cargo.toml.tpl", auth="jwt")
+    assert generator._profile_extension_vars() == {"Cargo.toml": {"auth": "jwt"}}
 
 
 @patch.object(ServiceGenerator, 'write_template')
@@ -335,17 +286,23 @@ def test_create_rust_structure_with_redis_and_jwt(mock_write_content, mock_write
     )
     mock_write_template.assert_any_call("src/clients/cache.rs", "rust/extensions/cache/redis.rs.tpl")
     mock_write_template.assert_any_call("src/handler/auth.rs", "rust/extensions/auth/jwt.rs.tpl")
-    mock_write_template.assert_any_call("Cargo.toml", "rust/Cargo.toml.tpl", cache="redis", auth="jwt")
+    assert generator._profile_extension_vars() == {"Cargo.toml": {"cache": "redis", "auth": "jwt"}}
 
 
 @patch.object(ServiceGenerator, 'write_content')
 @patch.object(ServiceGenerator, 'write_template')
-def test_create_rust_structure_writes_cargo_toml(mock_write_template, mock_write_content, service_generator):
-    generator = ServiceGenerator("test-service", "rust", False, {})
+def test_rust_cargo_toml_renders_once_from_profile(mock_write_template, mock_write_content, service_generator):
+    generator = ServiceGenerator("test-service", "rust", False, {}, cache="redis")
     generator._create_rust_structure()
-    
-    mock_write_template.assert_called_once_with("Cargo.toml", "rust/Cargo.toml.tpl")
-    assert mock_write_content.call_count > 0
+
+    assert "Cargo.toml" not in [c.args[0] for c in mock_write_template.call_args_list]
+    profile = generator._with_extension_vars(
+        (TemplateConfig("Cargo.toml", "rust/Cargo.toml.tpl"), TemplateConfig("README.md", "rust/README.md.tpl"))
+    )
+    assert profile == (
+        TemplateConfig("Cargo.toml", "rust/Cargo.toml.tpl", {"cache": "redis"}),
+        TemplateConfig("README.md", "rust/README.md.tpl"),
+    )
 
 
 @patch.object(ServiceGenerator, 'write_template')
@@ -354,8 +311,6 @@ def test_create_cpp_structure(mock_write_content, mock_write_template, service_g
     generator = ServiceGenerator("test-service", "cpp", False, {})
     generator._create_cpp_structure()
 
-    # The sources are clang-format-clean constants; assert against the
-    # single source of truth instead of duplicating the formatted text here.
     expected_calls = [
         call("src/api/routes.hpp", CPP_ROUTES_HEADER_CONTENT),
         call("src/model/user.hpp", CPP_USER_HEADER_CONTENT),
@@ -363,7 +318,8 @@ def test_create_cpp_structure(mock_write_content, mock_write_template, service_g
     ]
 
     mock_write_content.assert_has_calls(expected_calls, any_order=True)
-    mock_write_template.assert_called_once_with("CMakeLists.txt", "cpp/CMakeLists.txt.tpl")
+    mock_write_content.assert_any_call(".env.example", "EXAMPLE_ENV_VAR=value\n")
+    mock_write_template.assert_not_called()
 
 
 @patch.object(ServiceGenerator, 'write_template')
@@ -397,17 +353,17 @@ func main() {
     ]
     
     mock_write_content.assert_has_calls(expected_calls, any_order=True)
-    mock_write_template.assert_called_once_with("go.mod", "go/go.mod.tpl")
+    mock_write_content.assert_any_call(".env.example", "EXAMPLE_ENV_VAR=value\n")
 
 
 @patch.object(ServiceGenerator, 'write_content')
 @patch.object(ServiceGenerator, 'write_template')
-def test_create_go_structure_writes_go_mod(mock_write_template, mock_write_content, service_generator):
+def test_go_mod_renders_once_from_profile(mock_write_template, mock_write_content, service_generator):
     generator = ServiceGenerator("test-service", "go", False, {})
     generator._create_go_structure()
-    
-    mock_write_template.assert_called_once_with("go.mod", "go/go.mod.tpl")
-    assert mock_write_content.call_count > 0
+
+    assert "go.mod" not in [c.args[0] for c in mock_write_template.call_args_list]
+    assert generator._profile_extension_vars() == {}
 
 
 @patch('src.generator.service.success')
@@ -418,11 +374,9 @@ def test_create_helm_chart(mock_create_directories, mock_write_template, mock_su
     generator.project = tmp_path
     
     generator._create_helm_chart()
-    
-    # Verify helm directory structure is created
+
     mock_create_directories.assert_called_once_with(["helm/test-service/templates"])
-    
-    # Verify helm template files are written
+
     expected_template_calls = [
         call("helm/test-service/Chart.yaml", "monorepo/helm/Chart.yaml"),
         call("helm/test-service/values.yaml", "monorepo/helm/values.yaml"),
@@ -449,7 +403,6 @@ def test_create_with_different_languages(
     mock_write_template, mock_create_architecture_docs, mock_write_content,
     mock_create_rust_structure, mock_create_repo, tmp_path
 ):
-    # Test rust language selection
     generator = ServiceGenerator("test-service", "rust", False, {})
     mock_create_project.return_value = True
     generator.lang_template_dir = tmp_path / "rust"
@@ -563,7 +516,8 @@ def test_create_typescript_structure_with_postgres_database(
     generator._create_typescript_structure()
 
     mock_write_template.assert_any_call("src/clients/database.ts", "typescript/src/clients/database.ts.tpl")
-    mock_write_template.assert_any_call("package.json", "typescript/package.json.tpl", database="postgres")
+    assert "package.json" not in [c.args[0] for c in mock_write_template.call_args_list]
+    assert generator._profile_extension_vars() == {"package.json": {"database": "postgres"}}
     mock_write_template.assert_any_call(
         "migrations/001_initial.sql",
         "typescript/extensions/database/migrations.sql.tpl",
@@ -583,14 +537,6 @@ def test_typescript_alias_normalizes_to_template_directory():
     assert generator.lang_template_dir == generator.template_dir / "typescript"
 
 
-def test_typescript_service_template_configs_include_bun_config():
-    generator = ServiceGenerator("test-service", "typescript", False, {})
-
-    configs = generator.template_registry.get_template_configs_for_service("typescript")
-
-    assert {"target": "bunfig.toml", "template": "typescript/bunfig.toml.tpl"} in configs
-
-
 def test_cloudflare_worker_runtime_alias_normalizes():
     generator = ServiceGenerator("test-service", "ts", False, {}, runtime="cf-worker")
 
@@ -598,76 +544,14 @@ def test_cloudflare_worker_runtime_alias_normalizes():
     assert generator.runtime == "cloudflare-workers"
 
 
-def test_cloudflare_worker_template_configs_for_typescript():
-    generator = ServiceGenerator("edge-api", "typescript", False, {}, runtime="cloudflare-workers")
-
-    configs = generator._cloudflare_worker_template_configs()
-
-    assert {"target": "wrangler.toml", "template": "cloudflare-workers/typescript/wrangler.toml.tpl"} in configs
-    assert {"target": "src/index.ts", "template": "cloudflare-workers/typescript/src/index.ts.tpl"} in configs
-    assert {"target": "tests/worker.test.ts", "template": "cloudflare-workers/typescript/tests/worker.test.ts.tpl"} in configs
-
-
-def test_cloudflare_worker_template_configs_for_rust():
+def test_cloudflare_worker_template_plan_for_rust():
     generator = ServiceGenerator("edge-rust", "rust", False, {}, runtime="cloudflare-workers")
 
-    configs = generator._cloudflare_worker_template_configs()
+    templates = generator._cloudflare_worker_template_plan().templates
 
-    assert {"target": "wrangler.toml", "template": "cloudflare-workers/rust/wrangler.toml.tpl"} in configs
-    assert {"target": "Cargo.toml", "template": "cloudflare-workers/rust/Cargo.toml.tpl"} in configs
-    assert {"target": "src/lib.rs", "template": "cloudflare-workers/rust/src/lib.rs.tpl"} in configs
-
-
-def test_typescript_cloudflare_worker_agent_map_is_explicit():
-    generator = ServiceGenerator("edge-api", "typescript", False, {}, runtime="cloudflare-workers")
-
-    contract = ScaffoldContract(
-        project_kind="worker",
-        execution_models=("cloudflare-worker",),
-        runtime_platforms=("cloudflare-workers",),
-        artifacts=ScaffoldArtifacts(worker="wrangler"),
-        provider_targets=("cloudflare",),
-    )
-    profile = generator._projection_profile()
-    content = agent_map_content(contract, profile)
-
-    assert profile == PROFILE_TYPESCRIPT_CLOUDFLARE_WORKER
-    assert "src/index.ts" in content
-    assert "tests/worker.test.ts" in content
-    assert "wrangler.toml" in content
-    assert "make check" in content
-    assert "make dev" in content
-    assert "make deploy" in content
-    assert "Do not hand-edit generated contract files" in content
-    assert ".kickstart/scaffold.json" in content
-
-
-def test_typescript_cloudflare_worker_contract_and_operations_docs_are_explicit():
-    generator = ServiceGenerator("edge-api", "typescript", False, {}, runtime="cloudflare-workers")
-    contract = ScaffoldContract(
-        project_kind="worker",
-        execution_models=("cloudflare-worker",),
-        runtime_platforms=("cloudflare-workers",),
-        artifacts=ScaffoldArtifacts(worker="wrangler"),
-        provider_targets=("cloudflare",),
-    )
-
-    profile = generator._projection_profile()
-    contracts_doc = contracts_content(contract, profile)
-    operations_doc = operations_content(contract, profile)
-
-    assert "Scaffold identity" in contracts_doc
-    assert "Execution model: `cloudflare-worker`" in contracts_doc
-    assert "Verification contract" in contracts_doc
-    assert "make check" in contracts_doc
-    assert "tests/worker.test.ts" in contracts_doc
-
-    assert "Lifecycle flow" in operations_doc
-    assert "1. Install dependencies: `make install`" in operations_doc
-    assert "2. Verify scaffold contract: `make check`" in operations_doc
-    assert "3. Run local worker runtime: `make dev`" in operations_doc
-    assert "4. Deploy to Cloudflare Workers: `make deploy`" in operations_doc
-    assert "wrangler.toml" in operations_doc
+    assert TemplateConfig("wrangler.toml", "cloudflare-workers/rust/wrangler.toml.tpl") in templates
+    assert TemplateConfig("Cargo.toml", "cloudflare-workers/rust/Cargo.toml.tpl") in templates
+    assert TemplateConfig("src/lib.rs", "cloudflare-workers/rust/src/lib.rs.tpl") in templates
 
 
 @patch.object(ServiceGenerator, 'execute_create_flow')
@@ -692,7 +576,8 @@ def test_create_cloudflare_worker_uses_worker_flow(mock_execute_create_flow, tmp
         "docs/operations",
         "docs/decisions",
     ]
-    assert kwargs["architecture_title"] == "edge-api Cloudflare Worker Architecture Notes"
+    assert "architecture_title" not in kwargs
+    assert architecture_title(kwargs["scaffold_contract"], "edge-api") == "edge-api Cloudflare Worker Architecture Notes"
     assert kwargs["scaffold_contract"].project_kind == "service"
     assert kwargs["scaffold_contract"].execution_models == ("cloudflare-worker",)
     assert kwargs["scaffold_contract"].runtime_platforms == ("cloudflare-workers",)

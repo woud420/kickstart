@@ -40,44 +40,49 @@ Support is intentionally narrow:
 - Rust container services support Redis and JWT.
 - TypeScript container services support Postgres and JWT.
 
-Other language/runtime/framework combinations fail loudly until their templates are implemented.
+Other language/runtime/framework combinations fail loudly.
 
-## Adopting Existing Repos
+Sample code:
 
-`kickstart adopt REPO --check` reports an existing repo against the standard
-at two levels: Level 1 conformant is the vendor-neutral artifact set
-(`AGENTS.md`, `README.md`, a Makefile with a `check` target, `.agents/skills/`,
-the `docs/` areas, CI workflows) with no manifest required; a
-`.kickstart/scaffold.json` claims Level 2 managed, which additionally needs
-the manifest to be valid and the managed docs fence-wrapped. It never writes;
-`--json` emits a machine-readable report. Exit codes: 0 claimed level
-satisfied, 1 gaps found, 2 usage error. Applying the standard automatically
-is planned. See [Adoption Tiers](contracts/adoption-tiers.md).
+- `--example` adds sample users code to a Python/FastAPI container service: an
+  in-memory `/users` route, service, entities and DTOs, plus a users migration
+  (the Postgres users schema with `--database postgres`; SQLite keeps its own
+  seed). Every other service profile and project type refuses it.
+- Without it, a Python service has its health route, its smoke test, and only
+  the files its extensions add. `.env.example` lists exactly the generated
+  `Settings` fields: `SERVICE_NAME`, `ENVIRONMENT`, `HOST` and `PORT`, plus
+  `SQLITE_PATH` with SQLite. The Postgres, Redis and JWT helpers take their URL
+  or secret as an argument, so they add no settings.
+- The manifest does not record `--example`; the sample files are seeds you own.
 
-`kickstart drift REPO [--json]` checks recorded managed docs, Makefile target
-presence and standard CI job identities. It reports missing, changed or stale
-artifacts without changing files. Generated-once seeds and user prose outside
-fences are excluded. Exit 1 also signals unavailable ownership coverage; older
-repos are not assigned ownership retroactively. `adopt --check` includes this
-report and fails on recorded drift. See [Scaffold Drift](contracts/scaffold-drift.md).
+For Python, selecting Postgres and JWT supplies independent helpers, not a
+database-backed authentication flow. With `--example`, the sample user routes
+remain in-memory.
+See the [Python Postgres/JWT contract](contracts/python-postgres-jwt.md) for
+migration ownership, connection setup, and the persistence boundary.
 
-`kickstart plan REPO` is the matching read-only drift check for managed docs:
-it re-renders them from the manifest and reports per-artifact status, with
-diffs shown only inside kickstart's owned fences — your content outside a
-fence is never compared or touched. `kickstart export backstage REPO` derives
-a `catalog-info.yaml` the same way (derived fields fenced and refreshed;
-owner and lifecycle are yours after the first emit).
+Generated Python projects keep every dependency in `pyproject.toml`: runtime
+packages in the Poetry main group, and pytest, ruff, mypy, and other tooling in
+the dev group. The service Dockerfile installs only the main group, so test and
+lint tools never ship in the image. Each project supports the Python minors in
+its CI matrix, and the Docker image uses the newest of them.
 
-`kickstart export external-io REPO --input declaration.json` exports a declared
-external I/O map after checking its cited files and line ranges; add
-`--format markdown` for a readable copy. It needs no manifest. See
-[External I/O Export](contracts/external-io-export.md).
+## Existing Repos
 
-`kickstart migrate REPO` prints a read-only plan to move a schema 3.x manifest
-to 4.0, which fresh generation emits; `--apply` writes it. See
-[Manifest Migration](contracts/manifest-migration.md).
-`kickstart plan REPO --ownership` shows the recorded ownership envelope; see
-[Scaffold Ownership](contracts/scaffold-ownership.md).
+Each command's contract defines its exit codes and output.
+
+| Command | Use it to | Contract |
+| --- | --- | --- |
+| `kickstart plan REPO` | Show how each fenced managed doc differs from what the current standard renders from the manifest. Read-only. | [Plan Command Drift Scope](contracts/plan-drift-scope.md) |
+| `kickstart drift REPO` | Check recorded managed docs, Makefile targets and CI job identities, and that each recorded manifest fact still has evidence in the repository. Read-only. | [Scaffold Drift](contracts/scaffold-drift.md) |
+| `kickstart adopt REPO` | `--check` reports the repo against the standard: Level 1 conformant without a manifest, Level 2 managed with one. Without `--check` it previews the fenced regions that differ from the current standard; `--apply` writes them. | [Adoption Tiers](contracts/adoption-tiers.md), [Managed Region Re-render](contracts/managed-region-rerender.md) |
+| `kickstart amend REPO` | Correct one recorded fact (`--set FACT=VALUE` or `--unset FACT`), such as an extension the project replaced, and re-render the regions rendered from it; `--apply` writes. | [Manifest Amendment](contracts/manifest-amendment.md) |
+| `kickstart ownership PATH...` | Say per file whether kickstart manages it and whether it is in sync; `--staged` reads the git index for a [pre-commit hook](operations/pre-commit-hook.md). `plan --ownership` answers per repo. | [Scaffold Ownership](contracts/scaffold-ownership.md) |
+| `kickstart migrate REPO` | Plan the move of a schema 3.x manifest to 4.0; `--apply` writes it. | [Manifest Migration](contracts/manifest-migration.md) |
+| `kickstart export` | `backstage` derives `catalog-info.yaml` from the manifest; `external-io` checks and prints a declared external I/O map, with no manifest needed. | [Backstage Export](contracts/backstage-export.md), [External I/O Export](contracts/external-io-export.md) |
+
+To move a repository to a newer kickstart, run `kickstart plan REPO` to see
+what the new standard changes, then `kickstart adopt REPO --apply` to apply it.
 
 ## Library And CLI Options
 
@@ -99,25 +104,81 @@ Rust CLIs keep only `src/main.rs` at the source root. Python includes `src/__ini
 
 ## System Options
 
-`system` is the aggregate project type. `mono` and `monorepo` still work as
-legacy aliases, but docs and examples use `system`.
+`system` is the aggregate project type. The old `mono` and `monorepo` aliases
+were removed; `kickstart create system <name> --workspace-tooling bun-turbo`
+reproduces their Bun + Turbo default.
 
 Provider target:
 
 - `multi`: AWS, GCP, and Cloudflare entrypoints
 - `aws`, `gcp`, `cloudflare`: provider-specific entrypoints
-- `none`: no cloud provider assumptions
+- `none`: no provider targets. This only empties the provider list: the
+  selected platform profile still generates Terraform, the deploy workflow and
+  its Kubernetes or Worker files. For a system without them, use
+  `--runtime local`.
 
-Platform profile:
+Platform profile (`--runtime`):
 
 - `kubernetes`: Kustomize by default, Helm with `--helm`
 - `cloudflare-workers`: Wrangler-oriented Worker runtime notes
 - `hybrid`: Kubernetes plus Cloudflare Workers
+- `local` (aliases `compose`, `docker-compose`, `local-only`): Docker Compose
+  only. The scaffold has the Compose file and the system wiring, but no
+  `infra/k8s/`, no `infra/terraform/`, no `.github/workflows/deploy.yml` and
+  no Terraform or Kubernetes Make targets. The manifest records
+  `execution.platforms: ["local"]`, only the `local` and `ci` artifacts, and
+  no provider targets.
+
+Choose `local` while the system only needs to run on developer machines and in
+CI, which is where most systems start. Choose `kubernetes`,
+`cloudflare-workers` or `hybrid` once you know where it will be deployed.
+`local` has no provider targets, so it rejects `--cloud aws`, `gcp` or
+`cloudflare` and `--helm`. Moving a local system to a deployment profile later
+is left to the project: kickstart has no migration command for it. One way is
+to generate a throwaway system with the target profile and copy the
+infrastructure and workflow files you need.
 
 Workspace tooling:
 
 - `none`: default; no root language/package manager assumption
 - `bun-turbo`: emits root `package.json`, `turbo.json`, `bunfig.toml`, shared TypeScript config, and `packages/`
+
+Projects inside a system:
+
+Create a service, frontend, library or CLI in one of the system's component
+slots (`apps/`, `services/`, `libs/` or `tools/`) and kickstart wires it into
+the system:
+
+```bash
+kickstart create system platform --runtime local
+kickstart create service api --lang python --root platform/services
+kickstart create frontend web --root platform/apps
+```
+
+`kickstart create` reports that it is creating a member of `platform`. The
+member's manifest records `project.repo_layout: system-member`, and it gets no
+`.github/` directory, because GitHub reads workflows and Dependabot settings
+only at the repository root. The root's `make install`, `make test`,
+`make check` and `make build` run the same target in every member, found when
+the command runs (`build` only where the member's manifest declares one), and
+the root `test.yml` workflow runs each member's `make check` with its language
+toolchain. `make children` lists the members; `make check CHILDREN=` runs only
+the root's own checks, and `make check CHILDREN=services/api` runs one member.
+
+Every system root has `infra/docker/docker-compose.yml`, which declares no
+services: kickstart does not invent a database, cache or app container for the
+root. Add a service for each contained project you want to run locally, with its
+directory as the build context (`../../services/api` for `services/api`). Until
+one exists, `make compose-up` fails with Docker Compose's `no service selected`
+and `make compose-down` only warns that there is nothing to remove. The root has
+no `dev` target; run a member's `make dev` from its own directory.
+
+A project inside the system but outside those slots stays standalone, and so
+does a system created inside another system; kickstart prints why. A system
+generated by kickstart 0.4.6 or older does not run its children, so projects
+created in its slots also stay standalone and keep their own CI. `--gh` is
+refused for a member: the repository belongs to the system root. Add members
+you want Dependabot to scan to the root `.github/dependabot.yml`.
 
 Artifact model:
 
@@ -125,7 +186,7 @@ Artifact model:
 - Kubernetes is the platform for container workloads.
 - Kustomize and Helm are Kubernetes artifact styles.
 - Wrangler is the Cloudflare Worker artifact path.
-- Cloudflare Containers are not implemented yet. Treat them as a future Cloudflare runtime, not as the current Cloudflare Worker scaffold.
+- Cloudflare Containers are not implemented. They are a future Cloudflare runtime, not the Cloudflare Worker scaffold.
 
 Knowledge adapter:
 
@@ -134,21 +195,4 @@ Knowledge adapter:
 - `backstage`: adds Backstage catalog/template files
 - `both`: adds both knowledge-system integrations
 
-Generated project docs are not optional. Every project gets `AGENTS.md`, `docs/architecture/`, `docs/contracts/`, `docs/operations/`, `docs/decisions/`, and `.kickstart/scaffold.json`. The docs and `AGENTS.md` are the repository's orientation interface; `.kickstart/scaffold.json` is kickstart's machine-readable scaffold state for tooling.
-
-## Building On Top
-
-Prefer extending the typed plan layers before adding generator branches:
-
-- Directory plans live in `src/generator/layouts.py`.
-- Template plans live in `src/generator/template_plans.py`.
-- Service language setup plans live in `src/generator/language_setup.py`.
-- The generated scaffold contract lives in `src/generator/scaffold_contract.py`.
-- Stack choices live in `src/stack/`.
-- System generation currently lives in `src/generator/monorepo.py` and `src/templates/monorepo/` for historical compatibility.
-
-When adding a new scaffold option, add generated-output tests for the affected project type before refactoring that path.
-
-## Project Tooling
-
-kickstart supports Python `>=3.12,<3.15`. Use `make check` before committing. Use `make package` for wheel/source builds and `make binary` to build the local kickstart binary (a PyInstaller `--onedir` payload under `dist/kickstart/`).
+`--knowledge` does not control the generated docs, which every project gets; see the [Scaffold Contract](scaffold-contract.md).

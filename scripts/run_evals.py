@@ -8,7 +8,7 @@ one answer per tier.
 Tiers:
 
 - ``smoke``: the headline bootstrap case. Seconds with a warm cache.
-- ``pr``: what CI gates per pull request — the six fast bootstrap cases
+- ``pr``: what CI gates per pull request — the seven fast bootstrap cases
   plus the scaffold-weight baseline check.
 - ``full``: the whole bootstrap matrix, token savings with baselines, and
   the determinism + website-examples test suites. What the weekly run and
@@ -81,6 +81,7 @@ _PR_BOOTSTRAP_CASES = (
     "typescript-worker",
     "rust-cli",
     "frontend",
+    "local-system",
 )
 
 _TOKEN_BASELINES = (

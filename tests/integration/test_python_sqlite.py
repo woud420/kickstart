@@ -5,6 +5,7 @@ from contextlib import closing
 import json
 from pathlib import Path
 import sqlite3
+import tomllib
 
 import pytest
 
@@ -28,8 +29,9 @@ def test_python_sqlite_generation_has_working_metadata_and_seeds(
     assert contract.service_extensions.database == "sqlite"
     assert contract.service_extensions.cache == cache
     assert contract.service_extensions.auth == auth
-    assert "aiosqlite>=0.22.1,<1" in (project / "requirements.txt").read_text()
-    assert "asyncpg" not in (project / "requirements.txt").read_text()
+    dependencies = tomllib.loads((project / "pyproject.toml").read_text())["tool"]["poetry"]["dependencies"]
+    assert dependencies["aiosqlite"] == ">=0.22.1,<1"
+    assert "asyncpg" not in dependencies
     assert "sqlite_path: Path" in (project / "src/config/settings.py").read_text()
     environment = (project / ".env.example").read_text()
     assert "SQLITE_PATH=data/app.sqlite3" in environment

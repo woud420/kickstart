@@ -1,9 +1,11 @@
 from src.generator.base import BaseGenerator
 from src.utils.github import create_repo
-from src.stack.profile import stack_registry, SystemSelection
+from src.stack.registry import stack_registry
+from src.stack.types import SystemSelection
 from src.generator.layouts import system_directories
-from src.generator.scaffold_contract import ScaffoldArtifacts, ScaffoldContract
+from src.generator.scaffold_contract import SYSTEM_CHILD_MANIFEST_GLOBS, ScaffoldArtifacts, ScaffoldContract
 from src.generator.specs import SystemSpec
+from src.generator.system_membership import place_project
 from src.generator.template_plan import TemplatePlan
 from src.utils.types import GeneratorConfig, TemplateValue
 
@@ -18,10 +20,6 @@ class SystemGenerator(BaseGenerator):
     spec: SystemSpec
     selection: SystemSelection
 
-    VALID_CLOUDS = set(stack_registry.clouds)
-    VALID_KNOWLEDGE = set(stack_registry.knowledge)
-    VALID_RUNTIMES = set(stack_registry.system_runtimes)
-    
     def __init__(
         self,
         name: str,
@@ -64,16 +62,17 @@ class SystemGenerator(BaseGenerator):
 
     def create(self) -> None:
         selection = self.selection
+        # A system inside another system stays standalone; this only reports why.
+        place_project(self.project, "system", gh=self.gh)
 
         directories = system_directories(selection)
         
         template_vars = self._template_vars()
         template_plan = TemplatePlan.from_templates(selection.templates, template_vars)
         
-        architecture_title: str = f"{self.name} System Docs"
         success_message: str = (
-            f"System '{self.name}' scaffolded as a monorepo for {self._runtime_label()} "
-            f"with {self._artifact_label()} artifacts in '{self.project}'."
+            f"System '{self.name}' scaffolded as a monorepo for {selection.runtime_label} "
+            f"with {selection.artifact_label} artifacts in '{self.project}'."
         )
         
         def github_create_fn() -> bool | None:
@@ -82,7 +81,6 @@ class SystemGenerator(BaseGenerator):
         self.execute_create_flow(
             directories=directories,
             template_plan=template_plan,
-            architecture_title=architecture_title,
             scaffold_contract=ScaffoldContract(
                 project_kind="system",
                 repo_layout="monorepo",
@@ -99,56 +97,20 @@ class SystemGenerator(BaseGenerator):
         )
     
     def _setup_system_specific(self) -> bool:
-        """Setup system-specific files and structure."""
-        # Create and configure deployment infrastructure
-        if self._uses_kubernetes():
+        if self.selection.uses_kubernetes:
             if self.helm:
                 self._create_helm_structure()
             else:
                 self._create_kustomize_structure()
-        
-        # Write documentation and configuration with variables
+
         self.write_template("Makefile", "Makefile.tpl", **self._template_vars())
         self.write_template("README.md", "README.md.tpl", **self._template_vars())
         return True
 
-    def _validate_options(self) -> None:
-        """Validate system profile options."""
-        self._selection()
-
-    def _normalize_runtime(self, runtime: str) -> str:
-        return stack_registry.normalize_system_runtime(runtime)
-
-    def _selection(self) -> SystemSelection:
-        """Return the validated stack selection for this system."""
-        return self.selection
-
-    def _clouds(self) -> list[str]:
-        """Return concrete cloud providers to scaffold."""
-        return list(self._selection().clouds)
-
-    def _include_backstage(self) -> bool:
-        return self._selection().include_backstage
-
-    def _include_obsidian(self) -> bool:
-        return self._selection().include_obsidian
-
-    def _uses_kubernetes(self) -> bool:
-        return self._selection().uses_kubernetes
-
-    def _uses_cloudflare_workers(self) -> bool:
-        return self._selection().uses_cloudflare_workers
-
-    def _runtime_label(self) -> str:
-        return self._selection().runtime_label
-
-    def _artifact_label(self) -> str:
-        return self._selection().artifact_label
-
     def _execution_models(self, selection: SystemSelection) -> tuple[str, ...]:
         """Return execution models represented by this system scaffold."""
         models: list[str] = []
-        if selection.uses_kubernetes:
+        if selection.uses_kubernetes or selection.local_only:
             models.append("container")
         if selection.uses_cloudflare_workers:
             models.append("cloudflare-worker")
@@ -157,6 +119,8 @@ class SystemGenerator(BaseGenerator):
     def _runtime_platforms(self, selection: SystemSelection) -> tuple[str, ...]:
         """Return runtime platforms represented by this system scaffold."""
         platforms: list[str] = []
+        if selection.local_only:
+            platforms.append("local")
         if selection.uses_kubernetes:
             platforms.append("kubernetes")
         if selection.uses_cloudflare_workers:
@@ -170,7 +134,7 @@ class SystemGenerator(BaseGenerator):
             kubernetes_artifact = selection.artifact_tool.removesuffix("+wrangler")
         return ScaffoldArtifacts(
             local="compose",
-            iac="terraform",
+            iac=None if selection.local_only else "terraform",
             ci="github-actions",
             kubernetes=kubernetes_artifact,
             worker="wrangler" if selection.uses_cloudflare_workers else None,
@@ -179,16 +143,13 @@ class SystemGenerator(BaseGenerator):
     def _template_vars(self) -> dict[str, TemplateValue]:
         selection = self.selection
         return {
-            "system_name": self.name,
             "monorepo_name": self.name,
             "service_name": self.name,
             "cloud": selection.cloud,
-            "clouds": list(selection.clouds),
             "provider_targets": list(selection.clouds),
             "cloud_label": selection.cloud_label,
             "runtime": selection.runtime,
             "runtime_label": selection.runtime_label,
-            "workspace_tooling": selection.workspace_tooling,
             "workspace_tooling_label": selection.workspace_tooling_label,
             "uses_bun_turbo": selection.uses_bun_turbo,
             "include_aws": "aws" in selection.clouds,
@@ -196,21 +157,21 @@ class SystemGenerator(BaseGenerator):
             "include_cloudflare": "cloudflare" in selection.clouds,
             "uses_kubernetes": selection.uses_kubernetes,
             "uses_cloudflare_workers": selection.uses_cloudflare_workers,
+            "local_only": selection.local_only,
             "knowledge": selection.knowledge,
             "include_backstage": selection.include_backstage,
             "include_obsidian": selection.include_obsidian,
             "artifact_label": selection.artifact_label.lower(),
+            "child_manifest_globs": list(SYSTEM_CHILD_MANIFEST_GLOBS),
         }
 
     def _create_helm_structure(self) -> None:
-        """Create Helm chart structure and files."""
         self.create_directories(["infra/helm/example-service/templates"])
 
         template_vars = self._template_vars()
         self.write_template_configs(stack_registry.helm_template_configs(), template_vars)
 
     def _create_kustomize_structure(self) -> None:
-        """Create Kustomize structure and files."""
         self.create_directories([
             "infra/k8s/base",
             *[f"infra/k8s/overlays/{env}" for env in stack_registry.environments]
@@ -225,33 +186,3 @@ class SystemGenerator(BaseGenerator):
                 "kustomize/overlay-kustomization.yaml",
                 **{**template_vars, "environment": env},
             )
-class MonorepoGenerator(SystemGenerator):
-    """Legacy monorepo generator.
-
-    The legacy monorepo entry point keeps the historical Bun + Turbo workspace
-    default. The canonical system entry point is neutral by default.
-    """
-
-    def __init__(
-        self,
-        name: str,
-        gh: bool,
-        config: GeneratorConfig,
-        helm: bool = False,
-        root: str | None = None,
-        cloud: str = "multi",
-        knowledge: str = "none",
-        runtime: str = "kubernetes",
-        workspace_tooling: str = "bun-turbo",
-    ) -> None:
-        super().__init__(
-            name,
-            gh,
-            config,
-            helm=helm,
-            root=root,
-            cloud=cloud,
-            knowledge=knowledge,
-            runtime=runtime,
-            workspace_tooling=workspace_tooling,
-        )

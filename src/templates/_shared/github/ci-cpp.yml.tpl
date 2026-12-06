@@ -15,9 +15,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Install build tooling
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends build-essential cmake clang-format
+{% include "_shared/github/setup-cpp.yml.tpl" %}
 
       - run: make check

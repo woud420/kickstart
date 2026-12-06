@@ -29,7 +29,7 @@ Use a new version when generated behavior, installable output, public CLI behavi
 
 1. Update `pyproject.toml` and `src/__init__.py:__version__` together.
 2. Add the release entry to `CHANGELOG.md` and `website/src/site/content.ts` (the website tests fail when the current version has no release note; they run in `bun run check`, per-PR CI, and the release workflow's verify job before anything publishes). Open the `CHANGELOG.md` section with a one-paragraph summary: `ci/release_notes.py` puts it at the top of the GitHub Release page, and the release job fails without it. The website entry gets at most three highlights.
-3. Regenerate the committed golden fixture (procedure in [docs/contributing.md](contributing.md)) — the version bump changes the `semantics` URL inside the fixture's `.kickstart/scaffold.json`, so `make check` fails until the fixture matches.
+3. Regenerate the committed golden fixture (procedure in [docs/contributing.md](contributing.md)) — the version bump changes `generated_by` inside the fixture's `.kickstart/scaffold.json`, so `make check` fails until the fixture matches.
 4. Merge the change to `master`.
 5. The `Auto Tag Release` workflow tags the merge commit with `vX.Y.Z` automatically when the `RELEASE_TAG_TOKEN` secret (fine-grained PAT, `contents: read/write`) is configured. It never moves an existing tag and only tags after `make release-check` passes. Without the secret the workflow **fails** (it used to skip on a green run, which stranded v0.4.3 untagged for two weeks) — tag and push manually instead, pointing the tag at the **version-bump merge commit**, not `master` HEAD, which may have advanced past the bump and would ship changes the changelog does not cover:
 
@@ -53,6 +53,11 @@ Mode can challenge GitHub-hosted runners even when deployment succeeds.
 The release workflow builds the Python package and Python 3.14 binary archives (`kickstart-<platform>-py3.14.tar.gz` for `linux-x64`, `linux-arm64`, and `macos-arm64`), publishes or updates the GitHub Release, and deploys the website with metadata for that tag.
 
 ## Same-Version Updates
+
+The release also updates the custom Homebrew tap after publication and native
+package lifecycle checks. Configure the dedicated tap credential and follow
+[Homebrew distribution](operations/homebrew.md) for validation, recovery, and
+same-version checksum refreshes.
 
 For documentation, website copy, tests, or non-behavior fixes that should stay on the current version, do not create a new version number.
 

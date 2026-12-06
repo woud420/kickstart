@@ -1,4 +1,4 @@
-"""Read-only documentation and repository adoption commands."""
+"""Documentation and repository adoption commands; only `adopt --apply` writes (src/cli/adopt_apply.py)."""
 
 from pathlib import Path
 
@@ -6,7 +6,9 @@ import typer
 from rich import print
 from rich.markup import escape
 
+from src.cli.adopt_apply import rerender_regions
 from src.cli.drift import print_drift
+from src.cli.failures import exit_with_error
 from src.cli.ownership import ownership_plan
 from src.generator.adoption import AdoptionTargetError, inspect_repo
 from src.generator.docs_plan import DocsPlanTargetError, inspect_docs
@@ -32,13 +34,10 @@ def plan(
     try:
         report = inspect_docs(path)
     except DocsPlanTargetError as error:
-        print(f"[red]{escape(str(error))}[/]")
-        raise typer.Exit(code=2) from error
+        exit_with_error(error, code=2)
 
     if json_output:
-        # Machine-readable output must bypass rich: console printing wraps
-        # long lines and interprets bracketed path segments as markup, both
-        # of which corrupt the JSON.
+        # Machine-readable output bypasses rich, which wraps lines and reads brackets as markup.
         typer.echo(report.to_json(), nl=False)
     else:
         print(f"[bold]Docs plan for {escape(str(report.root))}[/]")
@@ -55,28 +54,39 @@ def plan(
 
 
 def adopt(
-    path: Path = typer.Argument(Path("."), help="Existing repository to inspect"),
+    path: Path = typer.Argument(Path("."), help="Existing repository to check or re-render"),
     check: bool = typer.Option(False, "--check", help="Report standard-artifact status without writing"),
+    apply: bool = typer.Option(False, "--apply", help="Write the re-rendered managed regions the dry run shows"),
     json_output: bool = typer.Option(False, "--json", help="Emit a machine-readable report"),
 ) -> None:
-    """Check standard artifacts and recorded scaffold drift without writing.
+    """Check a repo against the standard, or re-render the managed regions kickstart owns.
 
-    Exit codes: 0 = repo matches the standard, 1 = gaps found, 2 = usage error.
+    --check reports standard artifacts and recorded scaffold drift without
+    writing. Exit codes: 0 = repo matches the standard, 1 = gaps found,
+    2 = usage error.
+
+    Without --check, adopt is a dry run: it prints each managed region whose
+    fenced content differs from the current standard, with its diff, and writes
+    nothing. --apply writes them. It needs a valid .kickstart/scaffold.json and
+    never creates a file, inserts a fence or writes outside one, except to move
+    an older architecture README's fenced Layout list below the fence. Exit codes:
+    0 = nothing left for managed docs, 1 = a managed doc is missing, unfenced,
+    malformed or unreadable and was left alone, 2 = usage error, missing or
+    invalid manifest, or failed write.
     """
-    if not check:
-        print("[red]kickstart adopt only supports --check for now; writing is a future, explicit step.[/]")
+    if check and apply:
+        print("[red]--check never writes; pass --check or --apply, not both.[/]")
         raise typer.Exit(code=2)
+    if not check:
+        rerender_regions(path, apply, json_output)
 
     try:
         report = inspect_repo(path)
     except (AdoptionTargetError, DriftTargetError) as error:
-        print(f"[red]{escape(str(error))}[/]")
-        raise typer.Exit(code=2) from error
+        exit_with_error(error, code=2)
 
     if json_output:
-        # Machine-readable output must bypass rich: console printing wraps
-        # long lines and interprets bracketed path segments as markup, both
-        # of which corrupt the JSON.
+        # Machine-readable output bypasses rich, which wraps lines and reads brackets as markup.
         typer.echo(report.to_json(), nl=False)
     else:
         print(f"[bold]Adoption check for {escape(str(report.root))}[/]")

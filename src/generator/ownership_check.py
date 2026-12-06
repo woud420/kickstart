@@ -4,7 +4,7 @@ from dataclasses import dataclass
 import json
 from pathlib import Path
 
-from src.generator.artifact_checks import has_check_target, owned_target
+from src.generator.artifact_checks import WORKING_TREE, ContentReader, has_check_target, owned_target
 from src.generator.docs_plan import DocsPlanTargetError, inspect_docs
 from src.generator.scaffold_contract import MANIFEST_PATH, ScaffoldContract, load_parsed_manifest
 from src.utils.errors import ManifestShapeError, OwnershipPlanTargetError
@@ -29,7 +29,11 @@ class OwnershipReport:
     root: Path
     recorded: bool
     entries: tuple[OwnershipEntry, ...] = ()
-    seeds_excluded: int = 0
+    seeds: tuple[str, ...] = ()
+
+    @property
+    def seeds_excluded(self) -> int:
+        return len(self.seeds)
 
     @property
     def in_sync(self) -> bool:
@@ -62,7 +66,7 @@ class OwnershipReport:
         )
 
 
-def inspect_ownership(root: Path) -> OwnershipReport:
+def inspect_ownership(root: Path, reader: ContentReader = WORKING_TREE) -> OwnershipReport:
     if not root.is_dir():
         raise OwnershipPlanTargetError(f"ownership plan target '{root}' is not an existing directory")
     resolved = root.resolve()
@@ -70,7 +74,7 @@ def inspect_ownership(root: Path) -> OwnershipReport:
     if manifest_path is None:
         raise OwnershipPlanTargetError("manifest target resolves outside the project or cannot be resolved")
     try:
-        contract = ScaffoldContract.from_manifest(load_parsed_manifest(manifest_path))
+        contract = ScaffoldContract.from_manifest(load_parsed_manifest(manifest_path, reader))
     except ManifestShapeError as error:
         raise OwnershipPlanTargetError(f"cannot inspect persisted ownership: {error}") from error
     if contract.ownership is None:
@@ -82,7 +86,7 @@ def inspect_ownership(root: Path) -> OwnershipReport:
     )
     try:
         docs = (
-            {entry.target: entry for entry in inspect_docs(resolved, artifact_ids=selected_ids).entries}
+            {entry.target: entry for entry in inspect_docs(resolved, artifact_ids=selected_ids, reader=reader).entries}
             if selected_ids
             else {}
         )
@@ -104,22 +108,26 @@ def inspect_ownership(root: Path) -> OwnershipReport:
             )
         elif record.classification == "managed-region":
             doc = docs[record.path]
-            entries.append(OwnershipEntry(record.path, record.classification, check, doc.status, doc.detail, doc.diff))
+            detail = doc.detail
+            if doc.status == "content-drift":
+                detail += "; `kickstart adopt --apply` re-renders it"
+            entries.append(OwnershipEntry(record.path, record.classification, check, doc.status, detail, doc.diff))
         else:
-            entries.append(_structural_entry(path, record.path, check))
-    return OwnershipReport(resolved, True, tuple(entries), len(contract.ownership) - len(owned))
+            entries.append(_structural_entry(path, record.path, check, reader))
+    seeds = tuple(record.path for record in contract.ownership if record.classification == "seed")
+    return OwnershipReport(resolved, True, tuple(entries), seeds)
 
 
-def _structural_entry(path: Path, target: str, check: str) -> OwnershipEntry:
+def _structural_entry(path: Path, target: str, check: str, reader: ContentReader) -> OwnershipEntry:
     def entry(status: str, detail: str) -> OwnershipEntry:
         return OwnershipEntry(target, "structural", check, status, detail)
 
-    if not path.is_file():
+    if not reader.is_file(path):
         return entry("would-create", "recorded structural artifact is missing")
     if check == "manifest-shape":
         return entry("presence-only", "manifest shape validated; bytes are not compared")
     try:
-        text = path.read_text(encoding="utf-8")
+        text = reader.read_text(path)
     except (OSError, UnicodeDecodeError) as error:
         return entry("unreadable", str(error))
     if check == "make-check":

@@ -5,7 +5,6 @@ from typing import Mapping
 from src.stack import defaults
 from src.stack import templates
 from src.stack.types import (
-    MonorepoSelection,
     Profile,
     RuntimeProfile,
     ServiceSelection,
@@ -13,7 +12,6 @@ from src.stack.types import (
     TemplateConfig,
 )
 from src.utils.errors import LanguageNotSupportedError
-from src.utils.types import TemplatePathConfig
 
 
 def _required_profile[P: Profile](profiles: Mapping[str, P], normalized: str, value: str, label: str) -> P:
@@ -32,10 +30,8 @@ class StackProfileRegistry:
         self.languages = dict(defaults.languages)
         self.service_runtimes = dict(defaults.service_runtimes)
         self.system_runtimes = dict(defaults.system_runtimes)
-        self.monorepo_runtimes = self.system_runtimes
         self.clouds = dict(defaults.clouds)
         self.knowledge = dict(defaults.knowledge)
-        self.artifact_tools = dict(defaults.artifact_tools)
         self.workspace_tooling = dict(defaults.workspace_tooling)
 
     def normalize_language(self, language: str) -> str:
@@ -49,10 +45,6 @@ class StackProfileRegistry:
     def normalize_system_runtime(self, runtime: str) -> str:
         """Normalize system runtime aliases, preserving unknown values for validation."""
         return self._normalize(runtime, self.system_runtimes)
-
-    def normalize_monorepo_runtime(self, runtime: str) -> str:
-        """Normalize legacy monorepo runtime aliases."""
-        return self.normalize_system_runtime(runtime)
 
     def normalize_cloud(self, cloud: str) -> str:
         """Normalize cloud aliases, preserving unknown values for validation."""
@@ -110,10 +102,6 @@ class StackProfileRegistry:
             smoke_commands=language_profile.smoke_commands.get(normalized_runtime, ()),
         )
 
-    def service_template_configs(self, language: str, runtime: str = "container") -> list[TemplatePathConfig]:
-        """Return template mappings for a service selection."""
-        return self.service_selection(language, runtime).template_configs()
-
     def system_selection(
         self,
         cloud: str = "multi",
@@ -135,6 +123,9 @@ class StackProfileRegistry:
             self.workspace_tooling, normalized_workspace_tooling, workspace_tooling, "system workspace tooling"
         )
         runtime_profile = _required_profile(self.system_runtimes, normalized_runtime, runtime, "system runtime profile")
+        if runtime_profile.local_only:
+            normalized_cloud = self._local_only_cloud(runtime_profile, normalized_cloud, helm=helm)
+            cloud_profile = self.clouds[normalized_cloud]
 
         artifact_tool, artifact_label = self._system_artifacts(runtime_profile, helm=helm)
         return SystemSelection(
@@ -152,6 +143,7 @@ class StackProfileRegistry:
             include_backstage=knowledge_profile.include_backstage,
             uses_kubernetes=runtime_profile.uses_kubernetes,
             uses_cloudflare_workers=runtime_profile.uses_cloudflare_workers,
+            local_only=runtime_profile.local_only,
             templates=templates.system_templates(
                 self.environments,
                 knowledge_profile,
@@ -161,27 +153,27 @@ class StackProfileRegistry:
             smoke_commands=runtime_profile.smoke_commands,
         )
 
-    def monorepo_selection(
-        self,
-        cloud: str = "multi",
-        knowledge: str = "none",
-        runtime: str = "kubernetes",
-        workspace_tooling: str = "bun-turbo",
-        *,
-        helm: bool = False,
-    ) -> MonorepoSelection:
-        """Validate and describe a legacy monorepo scaffold selection."""
-        return self.system_selection(cloud, knowledge, runtime, workspace_tooling, helm=helm)
-
     def kustomize_template_configs(self) -> tuple[TemplateConfig, ...]:
-        """Return Kubernetes Kustomize template mappings."""
         return templates.kustomize_template_configs()
 
     def helm_template_configs(self) -> tuple[TemplateConfig, ...]:
-        """Return Helm chart template mappings."""
         return templates.helm_template_configs()
 
+    def _local_only_cloud(self, runtime_profile: RuntimeProfile, normalized_cloud: str, *, helm: bool) -> str:
+        """Resolve the provider target of a local-only runtime, refusing options it would drop."""
+        # `multi` is the CLI default, so an explicit `--cloud multi` cannot be told apart from no flag.
+        if normalized_cloud not in {"none", "multi"}:
+            raise ValueError(
+                f"System runtime '{runtime_profile.id}' has no provider targets; "
+                f"remove --cloud {normalized_cloud} or use --cloud none."
+            )
+        if helm:
+            raise ValueError(f"System runtime '{runtime_profile.id}' does not generate Kubernetes artifacts; remove --helm.")
+        return "none"
+
     def _system_artifacts(self, runtime_profile: RuntimeProfile, *, helm: bool) -> tuple[str, str]:
+        if runtime_profile.local_only:
+            return "compose", "Compose"
         if runtime_profile.uses_kubernetes and runtime_profile.uses_cloudflare_workers:
             return ("helm+wrangler", "Helm and Wrangler") if helm else ("kustomize+wrangler", "Kustomize and Wrangler")
         if runtime_profile.uses_kubernetes:

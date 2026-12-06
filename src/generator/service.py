@@ -1,3 +1,4 @@
+from dataclasses import replace
 from pathlib import Path
 import logging
 from src.generator.base import BaseGenerator
@@ -15,7 +16,8 @@ from src.generator.template_plans import python_service_core_template_plan
 from src.utils.logger import success
 from src.utils.github import create_repo
 from src.utils.extension_manager import ExtensionManager
-from src.stack.profile import stack_registry
+from src.stack.registry import stack_registry
+from src.stack.python_dependencies import PythonDependencyPlan, python_service_dependency_plan
 from src.stack.types import TemplateConfig
 from src.generator.layouts import python_package_directories, service_directories, worker_directories
 from src.generator.projections import PROFILE_TYPESCRIPT_CLOUDFLARE_WORKER, ProjectionProfile
@@ -25,15 +27,21 @@ from src.generator.scaffold_contract import (
     ScaffoldLifecycle,
     ScaffoldServiceExtensions,
 )
-from src.generator.service_capabilities import ServiceExtensionSelection, validate_service_extensions
+from src.generator.service_capabilities import (
+    ServiceExtensionSelection,
+    validate_service_example,
+    validate_service_extensions,
+)
 from src.generator.specs import ServiceSpec
+from src.generator.system_membership import place_project
 from src.generator.template_plan import TemplatePlan
-from src.utils.types import GeneratorConfig
-from src.utils.types import TemplatePathConfig
+from src.utils.types import GeneratorConfig, TemplateValue, TemplateVars
 from src.utils.error_handling import safe_operation_context
 from src.utils.errors import LanguageNotSupportedError
 
 logger = logging.getLogger(__name__)
+
+DEFAULT_ENV_EXAMPLE = "EXAMPLE_ENV_VAR=value\n"
 
 
 class ServiceGenerator(BaseGenerator):
@@ -42,12 +50,6 @@ class ServiceGenerator(BaseGenerator):
     This generator creates a complete microservice project structure with
     language-specific templates, Docker configuration, testing framework,
     and optional Helm charts for Kubernetes deployment.
-    
-    Attributes:
-        lang: Programming language for the service (python, rust, typescript, cpp, go)
-        gh: Whether to create a GitHub repository
-        helm: Whether to include Helm chart scaffolding
-        lang_template_dir: Path to language-specific templates
     """
     
     lang: str
@@ -58,6 +60,7 @@ class ServiceGenerator(BaseGenerator):
     cache: str | None
     auth: str | None
     framework: str | None
+    example: bool
     lang_template_dir: Path
     extension_manager: ExtensionManager
     spec: ServiceSpec
@@ -75,25 +78,8 @@ class ServiceGenerator(BaseGenerator):
         auth: str | None = None,
         framework: str | None = None,
         runtime: str = "container",
+        example: bool = False,
     ) -> None:
-        """Initialize the ServiceGenerator.
-        
-        Args:
-            name: Name of the service to create
-            lang: Programming language (python, rust, typescript/ts, cpp, go)
-            gh: Whether to create a GitHub repository
-            config: Configuration dictionary with user preferences
-            helm: Whether to include Helm chart scaffolding
-            root: Root directory for project creation (optional)
-            database: Database extension (postgres: Python/FastAPI and TypeScript containers; sqlite: Python/FastAPI containers)
-            cache: Cache extension (implemented: redis for Python/FastAPI and Rust container services)
-            auth: Authentication extension (implemented: jwt for Python/FastAPI, Rust, and TypeScript container services)
-            framework: HTTP framework (None for FastAPI default, minimal for standard library)
-            runtime: Runtime target (container or cloudflare-workers)
-            
-        Raises:
-            ValueError: If unsupported language is specified
-        """
         spec = ServiceSpec.from_options(
             name=name,
             language=lang,
@@ -106,6 +92,7 @@ class ServiceGenerator(BaseGenerator):
             auth=auth,
             framework=framework,
             runtime=runtime,
+            example=example,
         )
         super().__init__(spec.name, spec.config, spec.root)
         self.spec = spec
@@ -117,6 +104,7 @@ class ServiceGenerator(BaseGenerator):
         self.cache = spec.cache
         self.auth = spec.auth
         self.framework = spec.framework
+        self.example = spec.example
         self.lang_template_dir = self.template_dir / self.lang
         self.extension_manager = ExtensionManager()
 
@@ -133,39 +121,35 @@ class ServiceGenerator(BaseGenerator):
         6. Creates Helm charts if requested
         7. Optionally creates GitHub repository
 
-        Returns:
-            None
-
         Raises:
             LanguageNotSupportedError: If unsupported language is specified
         """
         extension_selection = self._validate_extension_selection()
+        validate_service_example(
+            language=self.lang, runtime=self.runtime, framework=self.framework, example=self.example
+        )
         profile = stack_registry.service_selection(self.lang, self.runtime, helm=self.helm)
 
         if profile.runtime == "cloudflare-workers":
             self._create_cloudflare_worker_project()
             return
 
-        # Check if templates exist for the language
         if not self.lang_template_dir.exists():
             raise LanguageNotSupportedError(f"No templates found for language: {self.lang}")
 
         directories = service_directories()
+        placement = place_project(self.project, "service", gh=self.gh)
 
-        template_plan = TemplatePlan.from_templates(profile.templates)
+        template_plan = TemplatePlan.from_templates(self._with_extension_vars(profile.templates))
 
-        # Configuration for the common create flow
-        architecture_title: str = f"{self.name} Architecture Notes"
         success_message: str = f"{self.lang.title()} service '{self.name}' created successfully in '{self.project}'!"
         def github_create_fn() -> bool | None:
             return create_repo(self.name) if self.gh else None
 
-        # Execute common create flow with service-specific setup
         self.execute_create_flow(
             directories=directories,
-            template_plan=template_plan,
-            architecture_title=architecture_title,
-            scaffold_contract=ScaffoldContract(
+            template_plan=placement.template_plan(template_plan),
+            scaffold_contract=placement.contract(ScaffoldContract(
                 project_kind="service",
                 language=self.lang,
                 framework=("minimal" if self.framework == "minimal" else "fastapi") if self.lang == "python" else None,
@@ -180,12 +164,55 @@ class ServiceGenerator(BaseGenerator):
                     cache=extension_selection.cache,
                     auth=extension_selection.auth,
                 ),
-            ),
+            )),
             success_message=success_message,
             language_setup_fn=self._setup_service_specific,
             additional_setup_fn=self._setup_helm_if_requested,
             github_create_fn=github_create_fn if self.gh else None
         )
+
+    def _with_extension_vars(self, templates: tuple[TemplateConfig, ...]) -> tuple[TemplateConfig, ...]:
+        """Resolve extension variables into the profile templates before they render."""
+        overrides = self._profile_extension_vars()
+        return tuple(
+            replace(template, vars={**template.vars, **overrides[template.target]})
+            if template.target in overrides
+            else template
+            for template in templates
+        )
+
+    def _profile_extension_vars(self) -> dict[str, TemplateVars]:
+        """Return extension variables for profile templates whose output depends on them."""
+        overrides: dict[str, TemplateVars] = {}
+        if self.lang == "rust":
+            cargo_vars: dict[str, TemplateValue] = {}
+            if self.cache == "redis":
+                cargo_vars["cache"] = "redis"
+            if self.auth == "jwt":
+                cargo_vars["auth"] = "jwt"
+            overrides["Cargo.toml"] = cargo_vars
+        elif self.lang == "typescript":
+            package_vars: dict[str, TemplateValue] = {}
+            if self.auth == "jwt":
+                package_vars["auth"] = "jwt"
+            if self.database == "postgres":
+                package_vars["database"] = "postgres"
+            overrides["package.json"] = package_vars
+            if self.auth == "jwt":
+                readme_vars: TemplateVars = {"database": "postgres"} if self.database == "postgres" else {}
+                overrides["README.md"] = {**readme_vars, "auth": "jwt"}
+        elif self.lang == "python":
+            overrides["pyproject.toml"] = self._python_dependency_plan().template_vars()
+        return overrides
+
+    def _python_dependency_plan(self) -> PythonDependencyPlan:
+        """Resolve the framework and extension packages pyproject.toml declares."""
+        extension_dependencies = (
+            ()
+            if self.framework == "minimal"
+            else self.extension_manager.dependencies(database=self.database, cache=self.cache, auth=self.auth)
+        )
+        return python_service_dependency_plan(self.framework, extension_dependencies)
 
     def _validate_extension_selection(self) -> ServiceExtensionSelection:
         """Validate database, cache, and auth extensions for this service."""
@@ -199,17 +226,14 @@ class ServiceGenerator(BaseGenerator):
         )
 
     def _create_cloudflare_worker_project(self) -> None:
-        """Create a Cloudflare Worker service project."""
-        stack_registry.service_selection(self.lang, self.runtime, helm=self.helm)
-
         worker_template_dir = self.template_dir / "cloudflare-workers" / self.lang
         if not worker_template_dir.exists():
             raise LanguageNotSupportedError(f"No Cloudflare Worker templates found for language: {self.lang}")
 
         directories = worker_directories()
+        placement = place_project(self.project, "service", gh=self.gh)
         template_plan = self._cloudflare_worker_template_plan()
 
-        architecture_title = f"{self.name} Cloudflare Worker Architecture Notes"
         success_message = (
             f"{self.lang.title()} Cloudflare Worker '{self.name}' created successfully in "
             f"'{self.project}'!\n"
@@ -222,9 +246,8 @@ class ServiceGenerator(BaseGenerator):
 
         self.execute_create_flow(
             directories=directories,
-            template_plan=template_plan,
-            architecture_title=architecture_title,
-            scaffold_contract=ScaffoldContract(
+            template_plan=placement.template_plan(template_plan),
+            scaffold_contract=placement.contract(ScaffoldContract(
                 project_kind="service",
                 language=self.lang,
                 execution_models=("cloudflare-worker",),
@@ -232,17 +255,12 @@ class ServiceGenerator(BaseGenerator):
                 artifacts=ScaffoldArtifacts(worker="wrangler"),
                 provider_targets=("cloudflare",),
                 lifecycle=self._cloudflare_worker_lifecycle(),
-            ),
+            )),
             success_message=success_message,
             github_create_fn=github_create_fn if self.gh else None,
         )
 
-    def _cloudflare_worker_template_configs(self) -> list[TemplatePathConfig]:
-        """Return template mappings for Cloudflare Worker services."""
-        return stack_registry.service_template_configs(self.lang, "cloudflare-workers")
-
     def _cloudflare_worker_template_plan(self) -> TemplatePlan:
-        """Return a typed template plan for Cloudflare Worker services."""
         selection = stack_registry.service_selection(self.lang, "cloudflare-workers")
         return TemplatePlan.from_templates(selection.templates)
 
@@ -271,22 +289,7 @@ class ServiceGenerator(BaseGenerator):
         return super()._projection_profile()
 
     def _setup_service_specific(self) -> bool:
-        """Setup service-specific files and structure.
-
-        Creates language-specific project files, directory structure,
-        and dependency configuration.
-
-        This method dispatches to language-specific setup methods based
-        on the configured language.
-
-        Returns:
-            True if setup was successful, False otherwise
-        """
         with safe_operation_context("Service-specific setup", log_errors=True):
-            # Write direct content
-            self.write_content(".env.example", "EXAMPLE_ENV_VAR=value\n")
-
-            # Language-specific files and structure
             if self.lang == "python":
                 self._create_python_structure()
             elif self.lang == "rust":
@@ -303,11 +306,6 @@ class ServiceGenerator(BaseGenerator):
             return True
 
     def _setup_helm_if_requested(self) -> bool:
-        """Setup Helm charts if requested.
-
-        Returns:
-            True if Helm setup was successful or not requested, False if failed
-        """
         if not self.helm:
             return True
 
@@ -322,31 +320,27 @@ class ServiceGenerator(BaseGenerator):
         - FastAPI framework by default (modern, async, type-safe)
         - Minimal http.server framework when --framework minimal is used
         - Optional extensions (database, cache, auth) via progressive enhancement
+        - Sample users code only when --example is used
         - Clean architecture with proper separation of concerns
         - Type hints and proper error handling
         """
-        self.write_content_files(python_init_content_files(python_package_directories()))
+        core_plan = python_service_core_template_plan(self.framework, example=self.example, database=self.database)
+        core_targets = {template.target for template in core_plan.templates}
 
-        self.write_templates_from_plan(python_service_core_template_plan(self.framework))
-        
-        # Add extensions based on flags (only for FastAPI framework)
+        self.write_content_files(
+            [
+                init_file
+                for init_file in python_init_content_files(python_package_directories())
+                if init_file.target not in core_targets
+            ]
+        )
+        self.write_templates_from_plan(core_plan)
+
         if self.framework != "minimal":
             self._add_python_extensions()
-        
-        self.write_content_files(
-            python_service_content_files(
-                env_content=self._read_template_text("python/core/env.example.tpl"),
-                migration_content=self._read_template_text("python/core/migrations/001_initial.sql.tpl"),
-                framework=self.framework,
-                include_sqlite_database=self.database == "sqlite",
-            )
-        )
-        
-        self.create_directories(["migrations"])
 
-    def _read_template_text(self, template_path: str) -> str:
-        """Read source text from a scaffold template."""
-        return (self.template_dir / template_path).read_text(encoding="utf-8")
+        for content_file in python_service_content_files(framework=self.framework):
+            self.write_content(content_file.target, content_file.content)
 
     def _add_python_extensions(self) -> None:
         """Add extension functionality based on flags.
@@ -354,29 +348,13 @@ class ServiceGenerator(BaseGenerator):
         This method uses ExtensionManager to add database, cache, and authentication
         extensions based on the flags provided during initialization.
         """
-        # Apply extensions using the extension manager
-        extensions_added, all_extension_requirements = self.extension_manager.apply_extensions(
+        extensions_added = self.extension_manager.apply_extensions(
             writer=self,
             database=self.database,
             cache=self.cache,
             auth=self.auth
         )
 
-        # Update requirements.txt with extensions
-        if all_extension_requirements:
-            extension_requirements = "\n\n# Extension requirements\n" + "\n".join(all_extension_requirements) + "\n"
-
-            # Read core requirements and append extensions
-            try:
-                with open(self.project / "requirements.txt", "r") as f:
-                    current_requirements = f.read()
-                enhanced_requirements = current_requirements + extension_requirements
-                self.write_content("requirements.txt", enhanced_requirements)
-            except FileNotFoundError:
-                # If core requirements don't exist, create with extensions only
-                self.write_content("requirements.txt", "\n".join(all_extension_requirements))
-
-        # Extension tests live in packages the base layout does not create.
         test_packages = []
         if self.auth == "jwt":
             test_packages.append("tests/unit/handler")
@@ -385,9 +363,7 @@ class ServiceGenerator(BaseGenerator):
         if test_packages:
             self.write_content_files(python_init_content_files(test_packages))
 
-        # Log what was added
         if extensions_added:
-            from src.utils.logger import success
             success(f"Extensions added: {', '.join(extensions_added)}")
 
     def _create_rust_structure(self) -> None:
@@ -412,20 +388,12 @@ class ServiceGenerator(BaseGenerator):
         if include_jwt_auth:
             self.write_template("src/handler/auth.rs", "rust/extensions/auth/jwt.rs.tpl")
 
-        if include_redis_cache or include_jwt_auth:
-            env_content = "EXAMPLE_ENV_VAR=value\n"
-            if include_redis_cache:
-                env_content += "REDIS_URL=redis://127.0.0.1:6379/0\n"
-            if include_jwt_auth:
-                env_content += f"JWT_SECRET=change-me-change-me\nJWT_ISSUER={self.name}\n"
-            self.write_content(".env.example", env_content)
-
-        cargo_vars: dict[str, str] = {}
+        env_content = DEFAULT_ENV_EXAMPLE
         if include_redis_cache:
-            cargo_vars["cache"] = "redis"
+            env_content += "REDIS_URL=redis://127.0.0.1:6379/0\n"
         if include_jwt_auth:
-            cargo_vars["auth"] = "jwt"
-        self.write_template("Cargo.toml", "rust/Cargo.toml.tpl", **cargo_vars)
+            env_content += f"JWT_SECRET=change-me-change-me\nJWT_ISSUER={self.name}\n"
+        self.write_content(".env.example", env_content)
 
     def _create_cpp_structure(self) -> None:
         """Create C++-specific project structure.
@@ -433,8 +401,8 @@ class ServiceGenerator(BaseGenerator):
         Sets up a C++ service with CMake, a small executable, and header files
         that match the generated source layout.
         """
+        self.write_content(".env.example", DEFAULT_ENV_EXAMPLE)
         self.write_content_files(cpp_service_content_files())
-        self.write_template("CMakeLists.txt", "cpp/CMakeLists.txt.tpl")
 
     def _create_go_structure(self) -> None:
         """Create Go-specific project structure.
@@ -445,9 +413,9 @@ class ServiceGenerator(BaseGenerator):
         - .gitkeep files for empty directories
         - Standard Go project layout
         """
+        self.write_content(".env.example", DEFAULT_ENV_EXAMPLE)
         self.write_content_files(go_service_content_files())
         self.write_template_content_files(go_service_content_templates())
-        self.write_template("go.mod", "go/go.mod.tpl")
 
     def _create_typescript_structure(self) -> None:
         """Create TypeScript-specific service structure.
@@ -470,13 +438,6 @@ class ServiceGenerator(BaseGenerator):
                 service_name=self.name,
             )
         )
-        package_vars: dict[str, str] = {}
-        if include_jwt_auth:
-            package_vars["auth"] = "jwt"
-        if include_postgres_database:
-            package_vars["database"] = "postgres"
-        if package_vars:
-            self.write_template("package.json", "typescript/package.json.tpl", **package_vars)
         if include_postgres_database:
             self.write_template("src/clients/database.ts", "typescript/src/clients/database.ts.tpl")
             self.create_directories(["migrations"])

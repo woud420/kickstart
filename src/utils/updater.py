@@ -55,8 +55,7 @@ from src.utils.installer import (
 
 
 REPO: str = os.environ.get("KICKSTART_REPO") or "woud420/kickstart"
-# KICKSTART_RELEASE_URL lets release-binary smoke tests serve a local fake
-# release; production always derives the URL from the repository.
+# Lets release-binary smoke tests serve a local fake release.
 RELEASE_URL: str = os.environ.get("KICKSTART_RELEASE_URL") or f"https://api.github.com/repos/{REPO}/releases/latest"
 
 
@@ -141,7 +140,6 @@ def resolve_current_install_layout() -> tuple[Path, Optional[Path]]:
             return launcher_dir, None
         executable = target if target.is_absolute() else launcher.parent / target
         executable = Path(os.path.abspath(executable))
-        # Expected layout: <app_root>/<APP_DIR_NAME>/<BINARY_NAME>
         if executable.name == BINARY_NAME and executable.parent.name == APP_DIR_NAME:
             return launcher_dir, executable.parent.parent
 

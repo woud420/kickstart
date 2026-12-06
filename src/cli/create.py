@@ -11,7 +11,7 @@ from rich.markup import escape
 from rich.prompt import Confirm, Prompt
 
 from src import __version__
-from src.api import create_cli, create_frontend, create_lib, create_monorepo, create_service, create_system
+from src.api import create_cli, create_frontend, create_lib, create_service, create_system
 from src.cli.dispatch import ProjectCreators, dispatch_project_creation
 from src.cli.options import CreateCommandOptions, CreateOptions
 from src.cli.prompts import ConfirmReader, PromptReader, prompt_for_missing_args
@@ -29,6 +29,7 @@ CREATE_EPILOG = (
     "  kickstart create service edge --lang typescript --runtime cloudflare-workers\n\n"
     "  kickstart create cli ops-tool --lang rust\n\n"
     "  kickstart create system platform --cloud aws --runtime kubernetes\n\n"
+    "  kickstart create system platform --runtime local\n\n"
     "Every project generates with tests, docs, and a Makefile; verify with: make check"
 )
 
@@ -40,7 +41,6 @@ def _creators() -> ProjectCreators:
         lib=create_lib,
         cli=create_cli,
         system=create_system,
-        monorepo=create_monorepo,
     )
 
 
@@ -101,19 +101,40 @@ def create(
         "--framework",
         help="HTTP framework (minimal for standard library, default is FastAPI)",
     ),
-    cloud: str = typer.Option("multi", "--cloud", help="System provider target (aws, gcp, cloudflare, multi, none)"),
+    cloud: str = typer.Option(
+        "multi",
+        "--cloud",
+        help=(
+            "System provider target (aws, gcp, cloudflare, multi, none). "
+            "none drops provider targets only; Terraform, the deploy workflow and any Kubernetes files "
+            "are still generated. For a Compose-only system use --runtime local."
+        ),
+    ),
     knowledge: str = typer.Option(
         "none", "--knowledge", help="External knowledge adapter metadata (none, obsidian, backstage, both)"
     ),
     runtime: Optional[str] = typer.Option(
         None,
         "--runtime",
-        help="Execution/platform profile. Services: container or cloudflare-workers. Systems: kubernetes, cloudflare-workers, hybrid.",
+        help=(
+            "Execution/platform profile. Services: container or cloudflare-workers. "
+            "Systems: kubernetes, cloudflare-workers, hybrid, or local. "
+            "local runs with Docker Compose only (no Kubernetes, Terraform or deploy workflow); "
+            "choose it until the system needs a deployment target."
+        ),
     ),
     workspace_tooling: Optional[str] = typer.Option(
         None,
         "--workspace-tooling",
         help="System root workspace tooling (none or bun-turbo).",
+    ),
+    example: bool = typer.Option(
+        False,
+        "--example",
+        help=(
+            "Add sample code: an in-memory users route, service and entities, plus a users migration "
+            "(Python/FastAPI container services only; without it a service starts with a health route only)"
+        ),
     ),
 ) -> None:
     """Create a new service, lib, CLI, frontend, or system."""
@@ -132,6 +153,7 @@ def create(
         knowledge=knowledge,
         runtime=runtime,
         workspace_tooling=workspace_tooling,
+        example=example,
     )
     interactive = not project_type or not name
     telemetry_context = _telemetry_context(command_options, interactive=interactive)

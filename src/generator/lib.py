@@ -7,9 +7,11 @@ from src.generator.file_plan import ContentFile
 from src.generator.layouts import cli_directories, library_directories
 from src.generator.scaffold_contract import ScaffoldArtifacts, ScaffoldContract
 from src.generator.specs import CliSpec, LibrarySpec
+from src.generator.system_membership import place_project
 from src.generator.template_plan import TemplatePlan
 from src.generator.template_plans import cli_template_plan, library_template_plan
-from src.stack.profile import stack_registry
+from src.stack.registry import stack_registry
+from src.stack.templates import rust_toolchain_template
 from src.stack.types import TemplateConfig
 from src.utils.errors import LanguageNotSupportedError
 from src.utils.github import create_repo
@@ -29,11 +31,15 @@ class PackageSetupPlan:
 
 PYTHON_LIBRARY_TEST_CONTENT = '''"""Smoke tests: the generated library package must import."""
 
+from pathlib import Path
+
 import src
 
 
-def test_package_imports() -> None:
-    assert src is not None
+def test_import_loads_this_library_package() -> None:
+    expected = Path(__file__).resolve().parents[1] / "src" / "__init__.py"
+    assert src.__file__ is not None
+    assert Path(src.__file__).samefile(expected)
 '''
 RUST_LIBRARY_CONTENT = "pub fn generated_scaffold_ready() -> bool {\n    true\n}\n"
 LIBRARY_LANGUAGE_SETUP: dict[str, PackageSetupPlan] = {
@@ -47,7 +53,7 @@ LIBRARY_LANGUAGE_SETUP: dict[str, PackageSetupPlan] = {
     "rust": PackageSetupPlan(
         templates=(
             TemplateConfig("Cargo.toml", "rust/Cargo.lib.toml.tpl"),
-            TemplateConfig("rust-toolchain.toml", "rust/rust-toolchain.toml.tpl"),
+            rust_toolchain_template(),
         ),
         content_files=(ContentFile("src/lib.rs", RUST_LIBRARY_CONTENT),),
     ),
@@ -148,7 +154,6 @@ class LibraryGenerator(BaseGenerator):
         self._create_package_project(
             directories=library_directories(),
             template_plan=library_template_plan(self.lang),
-            architecture_title=f"{self.name} Library Docs",
             scaffold_contract=ScaffoldContract(
                 project_kind="library",
                 language=self.lang,
@@ -164,27 +169,26 @@ class LibraryGenerator(BaseGenerator):
         self,
         directories: Sequence[str],
         template_plan: TemplatePlan,
-        architecture_title: str,
         scaffold_contract: ScaffoldContract,
         success_message: str,
         language_setup_fn: Callable[[], bool],
     ) -> None:
         """Create a package-like project using the shared generator flow."""
+        placement = place_project(self.project, scaffold_contract.project_kind, gh=self.gh)
+
         def github_create_fn() -> bool | None:
             return create_repo(self.name) if self.gh else None
 
         self.execute_create_flow(
             directories=directories,
-            template_plan=template_plan,
-            architecture_title=architecture_title,
-            scaffold_contract=scaffold_contract,
+            template_plan=placement.template_plan(template_plan),
+            scaffold_contract=placement.contract(scaffold_contract),
             success_message=success_message,
             language_setup_fn=language_setup_fn,
             github_create_fn=github_create_fn if self.gh else None,
         )
     
     def _setup_language_specific_files(self) -> bool:
-        """Setup language-specific files for library."""
         self._write_package_setup(LIBRARY_LANGUAGE_SETUP.get(self.lang))
         return True
 
@@ -225,7 +229,6 @@ class CLIGenerator(LibraryGenerator):
         self._create_package_project(
             directories=cli_directories(self.lang),
             template_plan=cli_template_plan(self.lang),
-            architecture_title=f"{self.name} CLI Docs",
             scaffold_contract=ScaffoldContract(
                 project_kind="cli",
                 language=self.lang,
@@ -245,12 +248,8 @@ class CLIGenerator(LibraryGenerator):
         )
     
     def _setup_cli_specific_files(self) -> bool:
-        """Setup language-specific files for CLI."""
         self._write_package_setup(CLI_LANGUAGE_SETUP.get(self.lang))
         return True
-
-
-LibGenerator = LibraryGenerator
 
 
 def _supported_package_languages(package_kind: PackageKind) -> tuple[str, ...]:

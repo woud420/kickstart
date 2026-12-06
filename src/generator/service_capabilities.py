@@ -2,7 +2,7 @@
 
 from dataclasses import dataclass
 
-from src.utils.errors import ExtensionError
+from src.utils.errors import ExtensionError, UnsupportedOptionError
 
 
 @dataclass(frozen=True)
@@ -12,10 +12,6 @@ class ServiceExtensionSelection:
     database: str | None = None
     cache: str | None = None
     auth: str | None = None
-
-    def has_extensions(self) -> bool:
-        """Return whether any extension option was selected."""
-        return self.database is not None or self.cache is not None or self.auth is not None
 
 
 @dataclass(frozen=True)
@@ -48,6 +44,9 @@ _SERVICE_EXTENSION_SUPPORT: dict[tuple[str, str, str], ServiceExtensionSupport] 
 }
 
 
+EXAMPLE_CODE_PROFILES = frozenset({("python", "container", "fastapi")})
+
+
 def normalize_framework(*, language: str, framework: str | None) -> str:
     """Return the canonical framework capability id for validation messages."""
     if language != "python":
@@ -55,6 +54,12 @@ def normalize_framework(*, language: str, framework: str | None) -> str:
     if framework is None or framework == "fastapi":
         return "fastapi"
     return framework
+
+
+def service_extension_support(*, language: str, runtime: str, framework: str | None) -> ServiceExtensionSupport:
+    """Return the extensions implemented for a language/runtime/framework combination."""
+    framework_id = normalize_framework(language=language, framework=framework)
+    return _SERVICE_EXTENSION_SUPPORT.get((language, runtime, framework_id), ServiceExtensionSupport())
 
 
 def validate_service_extensions(
@@ -73,7 +78,7 @@ def validate_service_extensions(
         auth=_normalize_optional(auth),
     )
     framework_id = normalize_framework(language=language, framework=framework)
-    support = _SERVICE_EXTENSION_SUPPORT.get((language, runtime, framework_id), ServiceExtensionSupport())
+    support = service_extension_support(language=language, runtime=runtime, framework=framework)
 
     _validate_category(
         category="database",
@@ -105,6 +110,16 @@ def validate_service_extensions(
     return selection
 
 
+def validate_service_example(*, language: str, runtime: str, framework: str | None, example: bool) -> None:
+    """Refuse --example where no sample code exists, instead of silently dropping it."""
+    framework_id = normalize_framework(language=language, framework=framework)
+    if example and (language, runtime, framework_id) not in EXAMPLE_CODE_PROFILES:
+        raise UnsupportedOptionError(
+            f"--example is only available for python/container/fastapi services, "
+            f"not {language}/{runtime}/{framework_id}."
+        )
+
+
 def _normalize_optional(value: str | None) -> str | None:
     """Normalize absent option spellings."""
     if value is None or value == "none":
@@ -122,7 +137,6 @@ def _validate_category(
     runtime: str,
     framework: str,
 ) -> None:
-    """Validate one extension category."""
     if selected is None:
         return
 

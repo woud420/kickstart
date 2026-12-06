@@ -1,10 +1,8 @@
 # Plan Command Drift Scope
 
-Checked: 2026-07-15
-
-`kickstart plan REPO [--json]` is the read-only docs-drift frontend. This
+`kickstart plan REPO [--json]` is the read-only docs-drift check. This
 contract pins what it covers, what it deliberately defers, and its output
-shape, so the broader drift work builds on it instead of forking it.
+shape.
 
 ## Covered
 
@@ -17,33 +15,45 @@ The content-comparison scope follows the registry-rendered markdown projections
 - `docs/contracts/README.md`
 - `docs/operations/README.md`
 - `docs/decisions/README.md`
+- `docs/architecture/README.md`
 
-Each is re-rendered from `.kickstart/scaffold.json` via
-`ScaffoldContract.from_manifest` and compared byte-for-byte only inside its named
-ownership fence. `docs/architecture/README.md` is a separate presence-only check:
-its title and directory-list render inputs are not recorded in the manifest.
+Each is re-rendered from `.kickstart/scaffold.json` alone, via
+`ScaffoldContract.from_manifest` plus the recorded `project.name`
+(`managed_docs_projections`), and compared byte-for-byte only inside its named
+ownership fence. A manifest without a non-empty `project.name` is a usage error.
+`plan --ownership`, [`kickstart drift`](scaffold-drift.md) and the
+`adopt --check` drift report reuse the same comparison; `drift` also checks
+Makefile targets, CI workflows and recorded facts.
 
-Statuses: `in-sync`, `presence-only` (both clean); `would-create`,
-`content-drift` (unified diff attached), `unfenced` (pre-fence scaffold or
-hand-written file — a structural fact, content never compared),
-`malformed-markers`, `unreadable` (all findings).
+The architecture README's fence holds its title, intro, Selected Capabilities
+and Start Here, all derived from the manifest. Its `## Layout` list sits below
+the `kickstart:end` marker: generation seeds it once, the project owns and
+maintains it, and no kickstart command reads it
+([decision](../decisions/architecture-map-ownership.md)). A README generated
+before the list moved out of the fence reports `content-drift`;
+`kickstart adopt --apply` makes it clean and keeps the list below the fence.
+
+`plan` shows what the current standard changes; `kickstart adopt REPO` previews
+the regions that `kickstart adopt REPO --apply` re-renders to match it
+([contract](managed-region-rerender.md)). That is the flow for moving a
+repository to a newer kickstart.
+
+Statuses: `in-sync` (clean); `would-create`, `content-drift` (unified diff
+attached), `unfenced` (pre-fence scaffold or hand-written file — a structural
+fact, content never compared), `malformed-markers`, `unreadable` (all
+findings).
 
 Schema 3.2 Worker manifests record `project.language`: TypeScript selects only
 the TypeScript Worker docs profile, and Rust selects only the default profile.
 Legacy manifests without language still match either profile. An unsupported
 explicit Worker language is a target error, rather than an ambiguous fallback.
 
-## Deferred — and to whom
+## Deferred
 
-- Full managed-envelope drift (Makefile targets, CI workflows, artifact
-  files) and drift classes for co-owned files: the schema-4
-  [scaffold drift command](scaffold-drift.md). `plan` is its docs-projection library
-  sibling (`src/generator/docs_plan.py`, alongside `adoption.py`), not a fork.
-- Inserting fences or the manifest into pre-fence repos: the adopt write path
-  (ENG-11). `plan` never writes.
-- Recovering architecture render inputs from the manifest: the manifest still
-  lacks the title and directory list. Worker profile selection is recovered
-  from explicit language; legacy manifests without it remain ambiguous.
+- Inserting fences or the manifest into pre-fence repos: the rest of the adopt
+  write path, undecided.
+- Worker profile selection for legacy manifests without `project.language`:
+  they remain ambiguous.
 
 ## Exit codes and JSON
 

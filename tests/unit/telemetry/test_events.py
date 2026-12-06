@@ -28,7 +28,6 @@ from src.telemetry.events import (
     classify_scaffold_create_exception,
 )
 from src.telemetry.reporter import TelemetryReporter
-from src.telemetry.sink import InMemoryTelemetrySink
 from src.telemetry.state import TelemetryStateStore
 from src.utils.errors import (
     ExtensionError,
@@ -37,6 +36,7 @@ from src.utils.errors import (
     UnsupportedOptionError,
     UnsupportedProjectTypeError,
 )
+from tests.unit.telemetry.sink_helpers import InMemoryTelemetrySink
 
 
 def _service_context() -> ScaffoldCreateContext:
@@ -255,7 +255,7 @@ def test_service_framework_is_normalized_without_exposing_raw_values(framework: 
     assert framework not in mapping.values()
 
 
-def test_legacy_monorepo_event_uses_system_defaults() -> None:
+def test_removed_monorepo_alias_reports_unknown_project_type() -> None:
     context = ScaffoldCreateContext(
         project_type="monorepo",
         language="private-language-value",
@@ -282,15 +282,8 @@ def test_legacy_monorepo_event_uses_system_defaults() -> None:
         architecture="amd64",
     ).properties
 
-    assert properties.project_type == "system"
-    assert properties.language == "none"
-    assert properties.runtime == "kubernetes"
-    assert properties.cloud == "gcp"
-    assert properties.knowledge == "both"
-    assert properties.workspace_tooling == "bun-turbo"
-    assert properties.framework == "none"
-    assert properties.database == "none"
-    assert properties.duration_bucket is TelemetryDurationBucket.FIVE_TO_THIRTY_SECONDS
+    assert properties.project_type == "unknown"
+    assert properties.workspace_tooling == "none"
 
 
 def test_canonical_system_defaults_to_vendor_neutral_workspace() -> None:

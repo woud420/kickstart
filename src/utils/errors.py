@@ -6,22 +6,13 @@ and context managers) lets call sites depend on the error types without
 pulling in the handling machinery.
 """
 
-from src.utils.types import ErrorContext, MutableErrorContext
-
 
 class KickstartError(Exception):
     """Base exception for all kickstart-related errors."""
 
-    def __init__(self, message: str, context: ErrorContext | None = None) -> None:
+    def __init__(self, message: str) -> None:
         super().__init__(message)
         self.message = message
-        self.context: MutableErrorContext = dict(context or {})
-
-    def __str__(self) -> str:
-        if not self.context:
-            return self.message
-        context_str = ", ".join(f"{k}={v}" for k, v in self.context.items())
-        return f"{self.message} (context: {context_str})"
 
 
 class ProjectCreationError(KickstartError):
@@ -36,11 +27,6 @@ class TemplateError(KickstartError):
 
 class DirectoryCreationError(KickstartError):
     """Raised when directory creation fails."""
-    pass
-
-
-class FileOperationError(KickstartError):
-    """Raised when file operations fail."""
     pass
 
 
@@ -103,9 +89,25 @@ class ManifestMigrationError(KickstartError):
     """Raised when manifest migration cannot inspect or apply safely."""
 
 
+class GuardedWriteError(KickstartError):
+    """Raised when a planned file snapshot cannot be read or replaced safely."""
+
+
+class ManifestAmendError(KickstartError):
+    """Raised when a recorded scaffold fact cannot be amended or its amendment cannot be applied."""
+
+
+class RegionRerenderError(KickstartError):
+    """Raised when managed regions cannot be planned from the manifest or their re-render cannot be written."""
+
+
 class OwnershipPlanTargetError(KickstartError):
     """Raised when persisted ownership cannot be inspected safely."""
 
 
 class DriftTargetError(KickstartError):
     """Raised when a repository cannot supply a bounded scaffold drift report."""
+
+
+class OwnershipLookupError(KickstartError):
+    """Raised when a per-path ownership lookup cannot be answered."""

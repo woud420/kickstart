@@ -5,6 +5,7 @@ import typer
 from rich import print
 from rich.markup import escape
 
+from src.cli.failures import exit_with_error
 from src.generator.manifest_migration import apply_migration, plan_migration
 from src.utils.errors import ManifestMigrationError
 
@@ -22,17 +23,24 @@ def migrate(
     """Plan migration to schema 4.0; write only the manifest with --apply."""
     try:
         plan = plan_migration(path, language=language, framework=framework)
-        action = apply_migration(plan, expected_sha256=expected_sha256) if apply and plan.ready else "planned"
+        action: str
+        if apply and plan.ready:
+            action = apply_migration(plan, expected_sha256=expected_sha256)
+        else:
+            action = "already-current" if plan.already_current else "planned"
     except ManifestMigrationError as error:
-        print(f"[red]{escape(str(error))}[/]")
-        raise typer.Exit(code=2) from error
+        exit_with_error(error, code=2)
     if json_output:
         typer.echo(plan.to_json(action), nl=False)
     else:
         print(f"Manifest migration for {escape(str(plan.root))}: {escape(action)}")
         for diagnostic in plan.diagnostics:
             print(f"  {escape(diagnostic.path)}: {escape(diagnostic.message)}")
-        if plan.target_json is not None and not apply:
+        if action == "already-current":
+            print("Manifest is already at schema 4.0; nothing to apply.")
+        elif action == "unchanged":
+            print("Manifest is already at schema 4.0; nothing was written.")
+        elif plan.target_json is not None and not apply:
             typer.echo(plan.diff, nl=False)
             print("Ready; pass --apply to write this manifest plan.")
     raise typer.Exit(code=0 if plan.ready else 1)
