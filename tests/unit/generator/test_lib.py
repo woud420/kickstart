@@ -71,6 +71,7 @@ def test_library_create_python_success_with_gh(mock_create_repo):
                 "docs/contracts",
                 "docs/operations",
                 "docs/decisions",
+                "docs/ideas",
             ]
         )
 
@@ -161,6 +162,7 @@ def test_cli_create_python_success_with_gh(mock_create_repo):
                 "docs/contracts",
                 "docs/operations",
                 "docs/decisions",
+                "docs/ideas",
             ]
         )
 

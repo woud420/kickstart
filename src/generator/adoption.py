@@ -57,6 +57,7 @@ LEVEL1_ARTIFACTS: tuple[str, ...] = (
     "docs/contracts/",
     "docs/operations/",
     "docs/decisions/",
+    "docs/ideas/",
     ".github/workflows/",
 )
 

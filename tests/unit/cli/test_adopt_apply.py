@@ -65,7 +65,7 @@ def test_a_fresh_project_has_nothing_to_rerender(kind: Kind, tmp_path: Path) -> 
     assert applied.exit_code == 0, applied.output
     report = json.loads(applied.output)
     assert (report["mode"], report["complete"], report["writes"]) == ("apply", True, [])
-    assert len(report["entries"]) == 7 and {entry["action"] for entry in report["entries"]} == {"current"}
+    assert len(report["entries"]) == 9 and {entry["action"] for entry in report["entries"]} == {"current"}
     assert tree(root) == before
 
 
@@ -127,7 +127,7 @@ def test_seed_unfenced_and_missing_docs_exit_1_in_both_modes_and_stay_untouched(
         assert result.exit_code == 1, result.output
         report = json.loads(result.output)
         assert report["complete"] is False
-        assert [set(entry) for entry in report["entries"]] == [{"artifact", "target", "action", "detail", "diff"}] * 7
+        assert [set(entry) for entry in report["entries"]] == [{"artifact", "target", "action", "detail", "diff"}] * 9
         by_target = {entry["target"]: entry["action"] for entry in report["entries"]}
         assert (by_target["docs/decisions/README.md"], by_target["AGENTS.md"]) == ("not-managed", "unfenced")
         assert by_target["docs/operations/README.md"] == "missing"

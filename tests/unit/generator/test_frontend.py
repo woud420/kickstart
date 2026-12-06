@@ -56,6 +56,7 @@ def test_create_success(mock_create_repo, create_mocks, gh):
             "docs/contracts",
             "docs/operations",
             "docs/decisions",
+            "docs/ideas",
         ]
     )
     expected_template_calls = [

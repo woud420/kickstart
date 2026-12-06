@@ -43,6 +43,7 @@ def scaffold_conformant_repo(root: Path) -> None:
         "docs/contracts",
         "docs/operations",
         "docs/decisions",
+        "docs/ideas",
         ".github/workflows",
     ):
         (root / directory).mkdir(parents=True)

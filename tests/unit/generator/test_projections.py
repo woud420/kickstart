@@ -2,9 +2,11 @@
 
 import json
 from dataclasses import replace
+import re
 
 import pytest
 
+from src.generator.layouts import scaffold_contract_directories
 from src.generator.managed_artifacts import ALL_MANAGED_DOCS
 from src.generator.markers import fence, find_fenced_region
 from src.generator.projections import (
@@ -15,6 +17,7 @@ from src.generator.projections import (
     architecture_readme_projection,
     architecture_title,
     contracts_content,
+    docs_index_content,
     managed_docs_projections,
     operations_content,
     scaffold_docs_projections,
@@ -67,18 +70,29 @@ def test_registry_ids_and_targets_are_stable() -> None:
         "agent-map",
         "claude-pointer",
         "agents-skills-readme",
+        "docs-index",
         "contracts-readme",
         "operations-readme",
         "decisions-readme",
+        "ideas-readme",
     ]
     assert [projection.target for projection in projections] == [
         "AGENTS.md",
         "CLAUDE.md",
         ".agents/skills/README.md",
+        "docs/README.md",
         "docs/contracts/README.md",
         "docs/operations/README.md",
         "docs/decisions/README.md",
+        "docs/ideas/README.md",
     ]
+
+
+def test_docs_index_links_every_generated_docs_category_in_layout_order() -> None:
+    linked = re.findall(r"\]\(([a-z]+)/README\.md\)", docs_index_content())
+    generated = [directory.removeprefix("docs/") for directory in scaffold_contract_directories()
+                 if directory.startswith("docs/")]
+    assert linked == generated
 
 
 def test_renders_are_deterministic_across_kinds_and_profiles() -> None:

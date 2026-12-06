@@ -193,9 +193,11 @@ def test_seed_unfenced_and_missing_docs_are_left_alone_and_reported(tmp_path: Pa
         "AGENTS.md": "rerender",
         "CLAUDE.md": "current",
         ".agents/skills/README.md": "current",
+        "docs/README.md": "current",
         "docs/contracts/README.md": "unfenced",
         "docs/operations/README.md": "missing",
         "docs/decisions/README.md": "not-managed",
+        "docs/ideas/README.md": "current",
         ARCHITECTURE: "current",
     }
     assert not report.complete

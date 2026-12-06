@@ -292,9 +292,11 @@ def test_report_json_shape(tmp_path: Path) -> None:
         "agent-map",
         "claude-pointer",
         "agents-skills-readme",
+        "docs-index",
         "contracts-readme",
         "operations-readme",
         "decisions-readme",
+        "ideas-readme",
         "architecture-readme",
     }
 

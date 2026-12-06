@@ -612,10 +612,12 @@ def _load_manifest(path: Path, issues: list[str]) -> ManifestObject | None:
 def _validate_common_contract(target_path: Path, manifest: ManifestObject, issues: list[str]) -> None:
     required_paths = (
         "AGENTS.md",
+        "docs/README.md",
         "docs/architecture/README.md",
         "docs/contracts/README.md",
         "docs/operations/README.md",
         "docs/decisions/README.md",
+        "docs/ideas/README.md",
     )
     for relative_path in required_paths:
         if not (target_path / relative_path).exists():

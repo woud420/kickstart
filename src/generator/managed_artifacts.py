@@ -13,9 +13,11 @@ MANAGED_DOCS = (
     ManagedArtifact("agent-map", "AGENTS.md"),
     ManagedArtifact("claude-pointer", "CLAUDE.md"),
     ManagedArtifact("agents-skills-readme", ".agents/skills/README.md"),
+    ManagedArtifact("docs-index", "docs/README.md"),
     ManagedArtifact("contracts-readme", "docs/contracts/README.md"),
     ManagedArtifact("operations-readme", "docs/operations/README.md"),
     ManagedArtifact("decisions-readme", "docs/decisions/README.md"),
+    ManagedArtifact("ideas-readme", "docs/ideas/README.md"),
 )
 ARCHITECTURE_ARTIFACT = ManagedArtifact("architecture-readme", "docs/architecture/README.md")
 ALL_MANAGED_DOCS = (*MANAGED_DOCS, ARCHITECTURE_ARTIFACT)
