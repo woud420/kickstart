@@ -15,6 +15,11 @@ owns** whose render depends on that fact. It plans by default and writes only
 with `--apply`. The [command contract](../contracts/manifest-amendment.md)
 lists the facts, values, actions and exit codes.
 
+Since [Adopt Creates Docs Added to the Standard](adopt-creates-added-docs.md)
+(2026-12-06), `adopt --apply` also writes the manifest, only to add ownership
+entries for the docs it creates. `amend` is still the one command outside
+migration that changes a recorded fact.
+
 ## Why
 
 Nothing else changes a recorded fact after generation: `kickstart migrate`

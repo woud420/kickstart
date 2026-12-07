@@ -1,4 +1,4 @@
-"""`kickstart adopt` without --check: preview managed regions re-rendered to the current standard, or write them."""
+"""`kickstart adopt` without --check: preview managed regions re-rendered and docs new to the standard, or write them."""
 
 from pathlib import Path
 from typing import NoReturn
@@ -13,7 +13,7 @@ from src.utils.errors import RegionRerenderError
 
 
 def rerender_regions(path: Path, apply: bool, json_output: bool) -> NoReturn:
-    """Plan, and with ``apply`` write, every managed region that differs from the current standard."""
+    """Plan, and with ``apply`` write, every region that differs from the current standard and every doc to create."""
     try:
         report = plan_rerender(path)
         if apply:
@@ -45,4 +45,7 @@ def _print_report(report: RerenderReport) -> None:
         print(f"Ready; pass --apply to write {writes}.")
     if report.findings:
         targets = escape(", ".join(entry.target for entry in report.findings))
-        print(f"[red]Left for the project:[/] {targets}. This command never creates, fences or repairs a managed doc.")
+        print(
+            f"[red]Left for the project:[/] {targets}. This command never fences or repairs a managed doc, "
+            "and creates only docs new to the standard where nothing occupies their path."
+        )

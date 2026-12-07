@@ -20,6 +20,13 @@ A finding on one doc does not stop the other regions from being written:
 unlike `amend`, no manifest write depends on the regions, so nothing requires
 all-or-nothing.
 
+[Adopt Creates Docs Added to the Standard](adopt-creates-added-docs.md)
+(2026-12-06) narrows this record: `adopt --apply` also creates
+`docs/README.md` and `docs/ideas/README.md` where no ownership record covers
+them and nothing is at their path, and adds their ownership entries to a
+manifest that has an ownership map. Those docs and that manifest write form
+their own all-or-nothing unit; the regions stay independent of it.
+
 ## Why
 
 [Architecture map ownership](architecture-map-ownership.md) changed the

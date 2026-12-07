@@ -251,8 +251,8 @@ export const documentationPages: readonly DocPage[] = [
       ] },
       { id: "apply-standard", title: "Apply a newer standard", blocks: [
         code("kickstart plan path/to/repo\nkickstart adopt path/to/repo\nkickstart adopt path/to/repo --apply", "See the change, preview, then write"),
-        p("After upgrading kickstart, plan shows how the managed docs differ from the new standard. adopt without --check previews the fenced sections it would re-render, with their diffs, and writes nothing; adding --apply writes them. It needs scaffold.json, respects recorded ownership, and never creates a file, adds a fence, or touches seeds, Makefiles or workflows. Its one write outside a fence moves an older architecture README's Layout list below the fence, unchanged."),
-        p("Exit 0 means nothing is left for the managed docs; 1 means a managed doc is missing, unfenced, malformed or unreadable and was left alone; 2 means a usage error, no valid manifest, or a failed write."),
+        p("After upgrading kickstart, plan shows how the managed docs differ from the new standard. adopt without --check previews the fenced sections it would re-render, with their diffs, and writes nothing; adding --apply writes them. It needs scaffold.json, respects recorded ownership, and never adds a fence or touches seeds, Makefiles or workflows. Outside fences it does two things: it moves an older architecture README's Layout list below the fence, unchanged, and it creates docs/README.md and docs/ideas/README.md in a repository generated before they joined the standard, when no ownership record covers them and nothing is at their path, and records them in scaffold.json when it keeps ownership records."),
+        p("Exit 0 means nothing is left for the managed docs; 1 means a managed doc is missing, unfenced, malformed, unreadable or blocked and was left alone; 2 means a usage error, no valid manifest, or a failed write."),
       ] },
       { id: "migration", title: "Review a manifest migration", blocks: [
         code("kickstart migrate path/to/repo", "Preview only"),

@@ -56,7 +56,7 @@ def plan(
 def adopt(
     path: Path = typer.Argument(Path("."), help="Existing repository to check or re-render"),
     check: bool = typer.Option(False, "--check", help="Report standard-artifact status without writing"),
-    apply: bool = typer.Option(False, "--apply", help="Write the re-rendered managed regions the dry run shows"),
+    apply: bool = typer.Option(False, "--apply", help="Write the regions, docs and manifest entries the dry run shows"),
     json_output: bool = typer.Option(False, "--json", help="Emit a machine-readable report"),
 ) -> None:
     """Check a repo against the standard, or re-render the managed regions kickstart owns.
@@ -68,11 +68,15 @@ def adopt(
     Without --check, adopt is a dry run: it prints each managed region whose
     fenced content differs from the current standard, with its diff, and writes
     nothing. --apply writes them. It needs a valid .kickstart/scaffold.json and
-    never creates a file, inserts a fence or writes outside one, except to move
-    an older architecture README's fenced Layout list below the fence. Exit codes:
+    never inserts a fence or writes outside one, except to move an older
+    architecture README's fenced Layout list below the fence. The only files it
+    creates are docs added to the standard after ownership was recorded
+    (docs/README.md, docs/ideas/README.md) that no ownership record covers
+    and nothing occupies; it records each one when the manifest has an
+    ownership map. Exit codes:
     0 = nothing left for managed docs, 1 = a managed doc is missing, unfenced,
-    malformed or unreadable and was left alone, 2 = usage error, missing or
-    invalid manifest, or failed write.
+    malformed, unreadable or blocked and was left alone, 2 = usage error,
+    missing or invalid manifest, or failed write.
     """
     if check and apply:
         print("[red]--check never writes; pass --check or --apply, not both.[/]")

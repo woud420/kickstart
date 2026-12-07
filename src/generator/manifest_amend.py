@@ -1,7 +1,9 @@
 """Plan and apply a change to one recorded scaffold fact and the managed regions rendered from it.
 
-`kickstart amend` is the narrowest manifest write outside migration
-(``docs/decisions/manifest-amendment.md``). One invocation changes one fact
+`kickstart amend` is the one command outside migration that changes a recorded
+fact (``docs/decisions/manifest-amendment.md``); the only other manifest write,
+``kickstart adopt --apply``, adds ownership entries for the docs it creates
+(``src/generator/region_rerender.py``). One invocation changes one fact
 from the closed ``AMENDABLE_FACTS`` registry in a valid schema-4.0 manifest.
 A managed region depends on the fact exactly when its render from the amended
 manifest differs from its render from the current one. Only those regions are
