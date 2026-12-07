@@ -11,7 +11,7 @@ This directory records durable project decisions for kickstart itself.
 - [Recorded Fact Evidence](recorded-fact-evidence.md): why the drift report reads seed paths for existence-only evidence of recorded manifest facts, and the four rules that bound it.
 - [Manifest Amendment](manifest-amendment.md): `kickstart amend` changes one recorded fact from a closed list and re-renders only the fenced regions that depend on it.
 - [Managed Region Re-render](managed-region-rerender.md): `kickstart adopt --apply` re-renders whole fenced regions kickstart owns, with one named carry-over for the architecture README's old fenced Layout list.
-- [Adopt Creates Docs Added to the Standard](adopt-creates-added-docs.md): `kickstart adopt --apply` creates `docs/README.md` and `docs/ideas/README.md` where the ownership map does not list them and nothing is at their path, and records them in the map.
+- [Adopt Creates Docs Added to the Standard](adopt-creates-added-docs.md): `kickstart adopt --apply` creates `docs/README.md` and `docs/ideas/README.md` where no ownership record covers them and nothing is at their path, and records them where the manifest has an ownership map.
 - [Kickstart Self-adoption](kickstart-self-adoption.md): kickstart's own repository is a manually adopted Python CLI whose authored docs are recorded as seeds.
 
 Use this directory for decisions that should survive beyond a single implementation PR.

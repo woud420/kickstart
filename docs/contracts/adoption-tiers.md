@@ -84,7 +84,7 @@ gaps by design. No command inserts a fence: `adopt --apply` reports these docs
 `unfenced` and leaves them alone. Recorded `content-drift` on a fenced
 managed doc is fixed by `adopt --apply`; the drift detail says so. A
 repository generated before `docs/ideas/` joined Level 1 closes that gap with
-`adopt --apply` when its manifest records ownership
+`adopt --apply`
 ([contract](managed-region-rerender.md#repositories-generated-before-docsideas)).
 
 ## Recorded ownership scope
