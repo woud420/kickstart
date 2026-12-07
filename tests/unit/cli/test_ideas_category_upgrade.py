@@ -209,44 +209,65 @@ def test_the_human_dry_run_lists_the_docs_and_the_manifest_it_writes(tmp_path: P
     assert f"Ready; pass --apply to write {', '.join(WRITES)}." in text
 
 
-def test_without_ownership_records_apply_creates_nothing_and_leaves_the_manifest(tmp_path: Path) -> None:
+def test_without_ownership_records_apply_creates_both_docs_and_leaves_the_manifest(tmp_path: Path) -> None:
     root = pre_change_repo(tmp_path, ownership=False)
-    before = tree(root)
+    standard = tree(fresh_repo(tmp_path))
+    manifest = (root / MANIFEST).read_bytes()
+
+    code, planned = run("adopt", str(root))
+    assert (code, planned["complete"], planned["writes"]) == (0, True, WRITES[:-1])
+    assert statuses(planned, "detail")[DOCS_INDEX] == (
+        f"new to the standard; {MANIFEST} records no ownership, so --apply creates it without recording it"
+    )
 
     code, applied = run("adopt", str(root), "--apply")
-    assert (code, applied["complete"], applied["writes"]) == (0, True, CHANGED)
+    assert (code, applied["complete"], applied["writes"]) == (0, True, WRITES[:-1])
     actions = statuses(applied, "action")
-    assert (actions[DOCS_INDEX], actions[IDEAS]) == ("not-managed", "not-managed")
-    after = tree(root)
-    assert after.keys() == before.keys()
-    assert {name for name in before if before[name] != after[name]} == set(CHANGED)
-
-    code, gaps, _ = adopt_check(root)
-    assert (code, gaps) == (1, ["docs/ideas/"])
-
-
-def test_without_ownership_records_a_hand_made_ideas_readme_closes_the_level_1_gap(tmp_path: Path) -> None:
-    root = pre_change_repo(tmp_path, ownership=False)
-    assert run("adopt", str(root), "--apply")[0] == 0
-    (root / "docs/ideas").mkdir()
-    (root / IDEAS).write_text("# Ideas\n")
+    assert (actions[DOCS_INDEX], actions[IDEAS]) == ("created", "created")
+    assert statuses(applied, "detail")[IDEAS] == f"not recorded; {MANIFEST} has no ownership records"
+    assert (root / MANIFEST).read_bytes() == manifest
+    assert ((root / DOCS_INDEX).read_bytes(), (root / IDEAS).read_bytes()) == (standard[DOCS_INDEX], standard[IDEAS])
 
     code, gaps, _ = adopt_check(root)
     assert (code, gaps) == (0, [])
-    assert run_all(root) == {"adopt --check": 0, "plan": 1, "plan --ownership": 1, "drift": 1, "adopt": 0}
+    assert (run("plan", str(root))[0], run("adopt", str(root))[0]) == (0, 0)
 
-    code, plan = run("plan", str(root))
-    assert code == 1
-    assert {target: status for target, status in statuses(plan).items() if status != "in-sync"} == {
-        DOCS_INDEX: "would-create",
-        IDEAS: "unfenced",
-    }
+    code, again = run("adopt", str(root), "--apply")
+    assert (code, again["writes"], set(statuses(again, "action").values())) == (0, [], {"current"})
 
 
+def test_without_ownership_records_a_created_doc_is_kept_current_and_recreated_when_removed(tmp_path: Path) -> None:
+    root = pre_change_repo(tmp_path, ownership=False)
+    assert run("adopt", str(root), "--apply")[0] == 0
+    index = (root / DOCS_INDEX).read_bytes()
+
+    swap(root / DOCS_INDEX, "Durable project documentation", "Project documentation")
+    code, planned = run("adopt", str(root))
+    assert (code, planned["writes"], statuses(planned, "action")[DOCS_INDEX]) == (0, [DOCS_INDEX], "rerender")
+    assert run("adopt", str(root), "--apply")[1]["writes"] == [DOCS_INDEX]
+    assert (root / DOCS_INDEX).read_bytes() == index
+
+    (root / DOCS_INDEX).unlink()
+    code, planned = run("adopt", str(root))
+    assert (code, planned["writes"], statuses(planned, "action")[DOCS_INDEX]) == (0, [DOCS_INDEX], "create")
+
+
+def test_without_ownership_records_a_file_with_a_broken_fence_is_the_projects_own(tmp_path: Path) -> None:
+    root = pre_change_repo(tmp_path, ownership=False)
+    own = "# Our docs\n<!-- kickstart:begin docs-index -->\n"
+    (root / DOCS_INDEX).write_text(own)
+
+    code, applied = run("adopt", str(root), "--apply")
+    assert (code, applied["complete"], applied["writes"]) == (0, True, [*CHANGED[:2], IDEAS, ARCHITECTURE])
+    assert statuses(applied, "action")[DOCS_INDEX] == "not-managed"
+    assert (root / DOCS_INDEX).read_text() == own
+
+
+@pytest.mark.parametrize("recorded", [True, False])
 @pytest.mark.parametrize("target", [DOCS_INDEX, IDEAS])
 @pytest.mark.parametrize("kind", ["file", "directory", "symlink", "dangling-symlink"])
-def test_an_unlisted_path_that_exists_is_never_written(tmp_path: Path, kind: str, target: str) -> None:
-    root = pre_change_repo(tmp_path)
+def test_an_unlisted_path_that_exists_is_never_written(tmp_path: Path, kind: str, target: str, recorded: bool) -> None:
+    root = pre_change_repo(tmp_path, ownership=recorded)
     path, other = root / target, IDEAS if target == DOCS_INDEX else DOCS_INDEX
     path.parent.mkdir(exist_ok=True)
     elsewhere = tmp_path / "elsewhere.md"
@@ -266,7 +287,8 @@ def test_an_unlisted_path_that_exists_is_never_written(tmp_path: Path, kind: str
     actions = statuses(applied, "action")
     assert (actions[target], actions[other]) == ("not-managed", "created")
     assert {name: content for name, content in tree(root).items() if name.startswith(target)} == kept
-    assert target not in ownership(root) and ownership(root)[other] == IDS[other]
+    recorded_now = json.loads((root / MANIFEST).read_text()).get("ownership")
+    assert recorded_now is None if not recorded else target not in recorded_now and recorded_now[other] == IDS[other]
     assert elsewhere.read_text() == "# Shared docs\n" if kind == "symlink" else not elsewhere.exists()
 
 

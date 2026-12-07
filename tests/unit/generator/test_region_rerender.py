@@ -392,6 +392,43 @@ def test_a_created_directory_that_is_no_longer_empty_is_kept_and_named(
     assert "docs/ideas/README.md" not in manifest(root)["ownership"]
 
 
+def test_without_ownership_records_a_failed_creation_removes_what_the_run_created(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    root = pre_change_repo(tmp_path, ownership=False, regions=False)
+    before = tree(root)
+    make_directory = Path.mkdir
+
+    def deny_ideas(self: Path, *args: object, **kwargs: object) -> None:
+        if self.name == "ideas":
+            raise PermissionError("test denied")
+        make_directory(self, *args, **kwargs)  # type: ignore[arg-type]
+
+    monkeypatch.setattr(Path, "mkdir", deny_ideas)
+    with pytest.raises(RegionRerenderError) as raised:
+        apply_rerender(plan_rerender(root))
+    assert str(raised.value) == (
+        f"cannot create {NEW_DOCS}: test denied; {MANIFEST} is unchanged; no region was re-rendered; "
+        "removed every doc and directory this run created, so rerun the command to finish"
+    )
+    assert tree(root) == before and not (root / DOCS_INDEX).exists()
+
+
+def test_without_ownership_records_a_doc_that_appears_after_planning_writes_nothing(tmp_path: Path) -> None:
+    root = pre_change_repo(tmp_path, ownership=False)
+    report = plan_rerender(root)
+    assert report.manifest is None
+    (root / DOCS_INDEX).write_text("# Our docs\n")
+    before = tree(root)
+
+    with pytest.raises(RegionRerenderError) as raised:
+        apply_rerender(report)
+    assert str(raised.value) == (
+        f"cannot create {NEW_DOCS}: {DOCS_INDEX} appeared since planning; make a new plan; no file was changed"
+    )
+    assert tree(root) == before
+
+
 def test_a_manifest_changed_while_planning_is_refused(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     root = pre_change_repo(tmp_path)
     render = region_rerender.managed_docs_projections
