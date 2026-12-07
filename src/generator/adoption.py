@@ -30,6 +30,7 @@ from typing import Literal
 from src.generator.artifact_checks import has_check_target
 from src.generator.drift import DriftReport, inspect_drift
 from src.generator.docs_plan import DocsPlanTargetError, inspect_docs
+from src.generator.managed_artifacts import UNRECORDED_OWNERSHIP_SCOPE
 from src.generator.scaffold_contract import MANIFEST_PATH, ScaffoldContract, load_parsed_manifest
 from src.generator.system_membership import recorded_member_system, records_system_member
 from src.utils.errors import DriftTargetError, KickstartError, ManifestShapeError
@@ -57,6 +58,7 @@ LEVEL1_ARTIFACTS: tuple[str, ...] = (
     "docs/contracts/",
     "docs/operations/",
     "docs/decisions/",
+    "docs/ideas/",
     ".github/workflows/",
 )
 
@@ -209,7 +211,7 @@ def _fence_readiness_status(resolved: Path) -> ArtifactStatus:
             raise DocsPlanTargetError(manifest.artifact.issue)
         ownership = manifest.contract.ownership
         artifact_ids = (
-            None
+            UNRECORDED_OWNERSHIP_SCOPE
             if ownership is None
             else frozenset(
                 record.artifact_id

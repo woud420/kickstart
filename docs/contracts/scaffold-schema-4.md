@@ -54,6 +54,10 @@ from current application files or rewrite managed docs.
 
 Fresh generation persists a compact typed per-file `ownership` map. The optional
 field remains absent when legacy migration cannot establish historical ownership.
+The `docs-index` (`docs/README.md`) and `ideas-readme` (`docs/ideas/README.md`)
+tags were added to the 4.0 schema without a schema version bump, because they are
+additive: every manifest that was valid stays valid. Readers that predate them
+(kickstart 0.4.6 and older) reject a manifest that records them.
 See [the ownership contract](scaffold-ownership.md) for trusted tags, fenced-region
 checks, structural facts, seed exclusions and the bounded `plan --ownership` mode.
 

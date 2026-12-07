@@ -15,7 +15,7 @@ POSIX paths. Each compact typed tag identifies one generated artifact's scope:
 | Tags | Classification | Bounded check |
 | --- | --- | --- |
 | `seed` | Generated once, project-owned | Excluded from inspection |
-| `agent-map`, `claude-pointer`, `agents-skills-readme`, `contracts-readme`, `operations-readme`, `decisions-readme`, `architecture-readme` | Managed fenced region | Compare only the named fence with the current standard's render |
+| `agent-map`, `claude-pointer`, `agents-skills-readme`, `docs-index`, `contracts-readme`, `operations-readme`, `decisions-readme`, `ideas-readme`, `architecture-readme` | Managed fenced region | Compare only the named fence with the current standard's render |
 | `make-check` | Co-owned structural artifact | Check a simple literal `check` target declaration, including target lists |
 | `workflow-presence` | Co-owned structural artifact | Verify file presence, UTF-8 readability and nonempty content |
 | `manifest-shape` | Tool-state structural artifact | Validate the manifest's current schema |

@@ -162,7 +162,7 @@ describe("kickstart website worker", () => {
     expect(script).not.toContain('"outputHtml":"api/\\\\n├── Dockerfile');
     expect(script).toContain('├── <span class=\\"agent-path\\">AGENTS.md</span>');
     expect(script).toContain("kickstart create system platform --cloud aws --runtime kubernetes --knowledge none");
-    expect(script).toContain('└── docs/ <span class=\\"tree-count\\">(5 files)</span>');
+    expect(script).toContain('└── docs/ <span class=\\"tree-count\\">(7 files)</span>');
     expect(script).not.toContain("agents/recommended.md");
     expect(script).toContain("tools/");
     expect(script).not.toContain("config/tsconfig/base.json");

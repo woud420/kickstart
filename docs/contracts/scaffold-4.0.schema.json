@@ -988,6 +988,12 @@
                 "manifest-shape"
               ]
             },
+            "^docs/README\\.md$": {
+              "enum": [
+                "seed",
+                "docs-index"
+              ]
+            },
             "^docs/architecture/README\\.md$": {
               "enum": [
                 "seed",
@@ -1004,6 +1010,12 @@
               "enum": [
                 "seed",
                 "decisions-readme"
+              ]
+            },
+            "^docs/ideas/README\\.md$": {
+              "enum": [
+                "seed",
+                "ideas-readme"
               ]
             },
             "^docs/operations/README\\.md$": {
@@ -1197,9 +1209,11 @@
           "agent-map",
           "claude-pointer",
           "agents-skills-readme",
+          "docs-index",
           "contracts-readme",
           "operations-readme",
           "decisions-readme",
+          "ideas-readme",
           "architecture-readme",
           "make-check",
           "workflow-presence",

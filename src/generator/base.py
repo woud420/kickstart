@@ -261,6 +261,7 @@ class BaseGenerator:
                 "docs/contracts",
                 "docs/operations",
                 "docs/decisions",
+                "docs/ideas",
             ]
         ):
             return False

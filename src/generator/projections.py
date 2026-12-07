@@ -60,7 +60,8 @@ def scaffold_docs_projections(contract: ScaffoldContract, profile: ProjectionPro
     """Render the managed docs set emitted with every scaffold contract."""
     bodies = (
         agent_map_content(contract, profile), claude_pointer_content(), agents_skills_readme_content(),
-        contracts_content(contract, profile), operations_content(contract, profile), decisions_content(),
+        docs_index_content(), contracts_content(contract, profile), operations_content(contract, profile),
+        decisions_content(), ideas_content(),
     )
     return tuple(_fenced_projection(artifact.id, artifact.target, body)
                  for artifact, body in zip(MANAGED_DOCS, bodies, strict=True))
@@ -108,7 +109,9 @@ def agent_map_content(contract: ScaffoldContract, profile: ProjectionProfile = P
         "- Use `docs/contracts/` for public and external surfaces.\n"
         "- Use `docs/operations/` for local dev, validation, and deployment notes.\n"
         "- Use `docs/decisions/` for durable design decisions; research artifacts land "
-        "there as `*-research.md`.\n\n"
+        "there as `*-research.md`.\n"
+        "- Use `docs/ideas/` for proposals, experiments, and future directions.\n"
+        "- Read `docs/README.md` for category definitions and file naming rules.\n\n"
         "## Validation\n"
         f"{_validation_lines(contract)}\n"
         "## Skills\n"
@@ -176,6 +179,28 @@ def agents_skills_readme_content() -> str:
         "- Promote a skill beyond this repo only on reuse evidence — a workflow "
         "recurring across repos, devices, or sessions; repo-specific workflows "
         "stay here.\n"
+    )
+
+
+def docs_index_content() -> str:
+    """Render ``docs/README.md``, the one home of the documentation category definitions."""
+    return (
+        "# Documentation\n\n"
+        "Durable project documentation is organized in these categories:\n\n"
+        "- [Architecture](architecture/README.md) — current code-backed structure, components, boundaries, "
+        "and data flow.\n"
+        "- [Contracts](contracts/README.md) — current externally observable behavior and compatibility guarantees, "
+        "including APIs, CLI behavior, configuration, schemas, and file formats.\n"
+        "- [Operations](operations/README.md) — development, validation, packaging, deployment, recovery, release, "
+        "and operational procedures.\n"
+        "- [Decisions](decisions/README.md) — accepted or durably rejected choices, with context, rationale, "
+        "and consequences.\n"
+        "- [Ideas](ideas/README.md) — unimplemented proposals, experiments, and future directions.\n\n"
+        "## File names\n\n"
+        "Use `docs/<category>/<descriptive-topic>.md` with a lowercase kebab-case name and one durable subject per "
+        "document. Reserve `README.md` for folder orientation. Keep dates, authors, lifecycle words such as `draft`, "
+        "`final` or `latest`, and version suffixes out of file names; put lifecycle status in the document. "
+        "Decision numbers are optional.\n"
     )
 
 
@@ -281,7 +306,8 @@ def architecture_readme_content(contract: ScaffoldContract, project_name: str) -
             "",
             _entrypoint_line(contract),
             "- `make check` runs the project's full verification (lint, types, tests).",
-            "- `docs/contracts/` documents the public surface; record decisions in `docs/decisions/`.",
+            "- `docs/contracts/` documents the public surface; record decisions in `docs/decisions/` "
+            "and proposals in `docs/ideas/`.",
         ]
     )
     return "\n".join(lines) + "\n"
@@ -305,8 +331,20 @@ def decisions_content() -> str:
         "Record architecture and implementation decisions here. Keep entries short, dated, and "
         "linked to the generated scaffold contract when relevant.\n"
         "\n"
-        "Keep speculative ideas in your tracker until they earn research; research "
-        "artifacts land here as `*-research.md` files feeding a decision.\n"
+        "Proposals, experiments, and future directions live in `docs/ideas/`; when one is resolved, "
+        "move it here with `git mv` and rewrite it as the outcome. Research artifacts land here as "
+        "`*-research.md` files feeding a decision.\n"
+    )
+
+
+def ideas_content() -> str:
+    """Render ``docs/ideas/README.md``."""
+    return (
+        "# Ideas\n\n"
+        "Record proposals, experiments, and future directions here, one subject per file, and state each "
+        "one's current status in the document. An idea is not an accepted decision.\n\n"
+        "When one is resolved, move it to `docs/decisions/` with `git mv` and rewrite it as the outcome; "
+        "Git history keeps the exploration.\n"
     )
 
 
@@ -318,6 +356,9 @@ def _worker_agent_map_content(contract: ScaffoldContract) -> str:
         "- This scaffold is an explicit TypeScript Cloudflare Worker contract.\n"
         "- The docs below are the orientation surface; `.kickstart/scaffold.json` "
         "records the contract as machine-readable scaffold state for tooling.\n\n"
+        "## Documentation\n"
+        "- Read `docs/README.md` for category definitions and file naming rules.\n"
+        "- Use `docs/ideas/` for proposals, experiments, and future directions.\n\n"
         "## Code, tests, and config\n"
         "- Worker code: `src/index.ts`\n"
         "- Contract tests: `tests/worker.test.ts`\n"
@@ -336,8 +377,10 @@ def _worker_agent_map_content(contract: ScaffoldContract) -> str:
         "## Do not hand-edit generated contract files\n"
         "- `.kickstart/scaffold.json`\n"
         "- `AGENTS.md`\n"
+        "- `docs/README.md`\n"
         "- `docs/contracts/README.md`\n"
-        "- `docs/operations/README.md`\n\n"
+        "- `docs/operations/README.md`\n"
+        "- `docs/ideas/README.md`\n\n"
         "Regenerate with kickstart when scaffold conventions change.\n"
     )
 

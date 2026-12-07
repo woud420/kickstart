@@ -21,10 +21,12 @@ Every project type gets:
 - `.agents/skills/`: repo-local agent skills (one directory per skill with a `SKILL.md`), plus a README stating the format and promotion path; `.claude/skills` is a symlink to it for Claude Code discovery (a plain pointer file on platforms without symlinks).
 - `README.md`: project intent and first commands.
 - `Makefile` with a canonical `check` target (lint + typecheck + tests) that CI invokes.
+- `docs/README.md`: the docs index, which defines each documentation category below and the file naming rules.
 - `docs/architecture/`: structure, boundaries, and architecture notes.
 - `docs/contracts/`: project-specific public surface. For a service this may be HTTP, env vars, ports, and queues; for a CLI it may be commands, flags, config files, and exit codes; for a library it may be public APIs and package metadata.
 - `docs/operations/`: project-specific development, validation, packaging, deployment, and runbook notes.
 - `docs/decisions/`: durable architecture and implementation decisions.
+- `docs/ideas/`: proposals, experiments, and future directions that are not decisions yet.
 - `.kickstart/scaffold.json`: kickstart's machine-readable scaffold state (tooling input; not part of the orientation surface).
 - `.github/workflows/ci.yml`: per-language GitHub Actions workflow that runs `make check` (lint + typecheck + tests) on push and pull requests. The workflow is emitted for every standalone service, CLI, library, and frontend; system scaffolds emit `build.yml` and `test.yml` at the same path instead, plus `deploy.yml` for every system runtime except `local`. A system member (see below) gets no `.github/` directory: its system root's `test.yml` runs its `make check`.
 - `.github/dependabot.yml` configures weekly updates for GitHub Actions and the dependency ecosystems used by the scaffold. You own this file after generation. For a system, add any contained projects you want Dependabot to scan to the root configuration.

@@ -12,9 +12,11 @@ The content-comparison scope follows the registry-rendered markdown projections
 - `AGENTS.md`
 - `CLAUDE.md`
 - `.agents/skills/README.md`
+- `docs/README.md`
 - `docs/contracts/README.md`
 - `docs/operations/README.md`
 - `docs/decisions/README.md`
+- `docs/ideas/README.md`
 - `docs/architecture/README.md`
 
 Each is re-rendered from `.kickstart/scaffold.json` alone, via

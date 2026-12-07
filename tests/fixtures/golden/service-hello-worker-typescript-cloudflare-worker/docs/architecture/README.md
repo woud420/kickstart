@@ -9,7 +9,7 @@ lives in `.kickstart/scaffold.json`.
 
 - Entrypoint: see `src/`
 - `make check` runs the project's full verification (lint, types, tests).
-- `docs/contracts/` documents the public surface; record decisions in `docs/decisions/`.
+- `docs/contracts/` documents the public surface; record decisions in `docs/decisions/` and proposals in `docs/ideas/`.
 <!-- kickstart:end architecture-readme -->
 
 ## Layout
@@ -21,6 +21,7 @@ This list is the project's to maintain: keep it current as directories change. k
 - `docs/architecture/` — structure and boundary notes (this file)
 - `docs/contracts/` — public and external surfaces
 - `docs/decisions/` — durable design decisions
+- `docs/ideas/` — proposals, experiments, and future directions
 - `docs/operations/` — local development, validation, and deploy notes
 - `src/` — application source
 - `tests/` — project tests

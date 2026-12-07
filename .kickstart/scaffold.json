@@ -30,6 +30,7 @@
     "docs/architecture/README.md": "seed",
     "docs/contracts/README.md": "seed",
     "docs/decisions/README.md": "seed",
+    "docs/ideas/README.md": "seed",
     "docs/operations/README.md": "seed"
   },
   "project": {

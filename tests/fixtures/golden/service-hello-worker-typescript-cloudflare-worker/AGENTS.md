@@ -5,6 +5,10 @@
 - This scaffold is an explicit TypeScript Cloudflare Worker contract.
 - The docs below are the orientation surface; `.kickstart/scaffold.json` records the contract as machine-readable scaffold state for tooling.
 
+## Documentation
+- Read `docs/README.md` for category definitions and file naming rules.
+- Use `docs/ideas/` for proposals, experiments, and future directions.
+
 ## Code, tests, and config
 - Worker code: `src/index.ts`
 - Contract tests: `tests/worker.test.ts`
@@ -30,8 +34,10 @@
 ## Do not hand-edit generated contract files
 - `.kickstart/scaffold.json`
 - `AGENTS.md`
+- `docs/README.md`
 - `docs/contracts/README.md`
 - `docs/operations/README.md`
+- `docs/ideas/README.md`
 
 Regenerate with kickstart when scaffold conventions change.
 <!-- kickstart:end agent-map -->

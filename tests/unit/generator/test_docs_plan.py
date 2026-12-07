@@ -3,11 +3,14 @@
 import json
 from dataclasses import replace
 from pathlib import Path
+import re
+from typing import get_args
 
 import pytest
 
-from src.generator.docs_plan import DocsPlanTargetError, inspect_docs
+from src.generator.docs_plan import DocsPlanTargetError, PlanStatus, inspect_docs
 from src.generator.layouts import render_architecture_layout, service_directories
+from src.generator.managed_artifacts import ALL_MANAGED_DOCS
 from src.generator.markers import begin_marker
 from src.generator.projections import (
     PROFILE_DEFAULT,
@@ -19,6 +22,8 @@ from src.generator.projections import (
 )
 from src.generator.scaffold_contract import ScaffoldArtifacts, ScaffoldContract
 from src.utils.errors import ManifestShapeError
+
+REPO_ROOT = Path(__file__).resolve().parents[3]
 
 
 def _service_contract() -> ScaffoldContract:
@@ -292,9 +297,11 @@ def test_report_json_shape(tmp_path: Path) -> None:
         "agent-map",
         "claude-pointer",
         "agents-skills-readme",
+        "docs-index",
         "contracts-readme",
         "operations-readme",
         "decisions-readme",
+        "ideas-readme",
         "architecture-readme",
     }
 
@@ -359,3 +366,11 @@ def test_unknown_worker_language_is_a_target_error(tmp_path: Path) -> None:
         inspect_docs(tmp_path)
 
     assert {path: path.read_bytes() for path in tmp_path.rglob("*") if path.is_file()} == before
+
+
+def test_plan_scope_contract_lists_every_managed_doc_and_every_status() -> None:
+    contract = (REPO_ROOT / "docs/contracts/plan-drift-scope.md").read_text(encoding="utf-8")
+    covered = contract.split("\n## Covered\n", 1)[1].split("\n## ", 1)[0]
+    assert re.findall(r"^- `([^`]+)`$", covered, re.M) == [artifact.target for artifact in ALL_MANAGED_DOCS]
+    for status in get_args(PlanStatus):
+        assert f"`{status}`" in covered, status

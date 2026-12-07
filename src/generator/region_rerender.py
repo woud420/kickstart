@@ -8,7 +8,7 @@ whole inside the fence it already has. Without ``--apply`` it only plans.
 
 - Scope is the one ``kickstart amend`` and ``adopt --check`` use: with recorded
   ownership, only docs recorded as managed regions; with unrecorded ownership
-  (a migrated manifest), every managed doc.
+  (a migrated manifest), every managed doc that predates ownership records.
 - A managed doc that is missing, unfenced, malformed or unreadable is left
   alone and reported. Every other region is still re-rendered.
 - Nothing outside a fence is written, with one named exception,
@@ -235,7 +235,7 @@ def _docs_profile(contract: ScaffoldContract) -> ProjectionProfile:
     return profiles[0]
 
 
-def _plan_entry(root: Path, projection: DocsProjection, scope: frozenset[str] | None) -> RerenderEntry:
+def _plan_entry(root: Path, projection: DocsProjection, scope: frozenset[str]) -> RerenderEntry:
     region = plan_region(root, projection, scope)
     if region.status == "current":
         return RerenderEntry(projection.id, projection.target, "current")

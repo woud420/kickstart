@@ -68,10 +68,12 @@ export const commandExamples: CommandExample[] = [
       "AGENTS.md",
       "CLAUDE.md",
       ".agents/skills/README.md",
+      "docs/README.md",
       "docs/architecture/README.md",
       "docs/contracts/README.md",
       "docs/operations/README.md",
       "docs/decisions/README.md",
+      "docs/ideas/README.md",
     ],
     components: [
       {
@@ -115,10 +117,12 @@ export const commandExamples: CommandExample[] = [
       "AGENTS.md",
       "CLAUDE.md",
       ".agents/skills/README.md",
+      "docs/README.md",
       "docs/architecture/README.md",
       "docs/contracts/README.md",
       "docs/operations/README.md",
       "docs/decisions/README.md",
+      "docs/ideas/README.md",
     ],
     components: [
       {
@@ -160,10 +164,12 @@ export const commandExamples: CommandExample[] = [
       "AGENTS.md",
       "CLAUDE.md",
       ".agents/skills/README.md",
+      "docs/README.md",
       "docs/architecture/README.md",
       "docs/contracts/README.md",
       "docs/operations/README.md",
       "docs/decisions/0001-stack-profile.md",
+      "docs/ideas/README.md",
       "docs/agents/recommended-agents.md",
     ],
     components: [
@@ -206,10 +212,12 @@ export const commandExamples: CommandExample[] = [
       "AGENTS.md",
       "CLAUDE.md",
       ".agents/skills/README.md",
+      "docs/README.md",
       "docs/architecture/README.md",
       "docs/contracts/README.md",
       "docs/operations/README.md",
       "docs/decisions/README.md",
+      "docs/ideas/README.md",
     ],
     components: [
       {

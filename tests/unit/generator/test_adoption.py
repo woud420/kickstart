@@ -3,6 +3,7 @@
 from dataclasses import replace
 import json
 from pathlib import Path
+import re
 
 import pytest
 
@@ -18,6 +19,8 @@ from src.generator.manifest_types import RepoLayout
 from src.generator.markers import fence
 from src.generator.projections import scaffold_docs_projections
 from src.generator.scaffold_contract import ScaffoldArtifacts, ScaffoldContract
+
+REPO_ROOT = Path(__file__).resolve().parents[3]
 
 
 def _cli_contract() -> ScaffoldContract:
@@ -43,6 +46,7 @@ def scaffold_conformant_repo(root: Path) -> None:
         "docs/contracts",
         "docs/operations",
         "docs/decisions",
+        "docs/ideas",
         ".github/workflows",
     ):
         (root / directory).mkdir(parents=True)
@@ -374,3 +378,9 @@ def test_standalone_project_inside_a_system_slot_still_needs_its_own_workflow(tm
 
     assert not status.present
     assert status.issue == "missing directory"
+
+
+def test_adoption_contract_lists_exactly_the_level_1_artifacts() -> None:
+    contract = (REPO_ROOT / "docs/contracts/adoption-tiers.md").read_text(encoding="utf-8")
+    level1 = contract.split("\n## Level 1 — conformant\n", 1)[1].split("\n## ", 1)[0]
+    assert re.findall(r"^- `([^`]+)`", level1, re.M) == list(LEVEL1_ARTIFACTS)

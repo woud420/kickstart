@@ -38,6 +38,7 @@ def _expected_monorepo_dirs():
         "docs/contracts",
         "docs/operations",
         "docs/decisions",
+        "docs/ideas",
         "docs/agents",
         "docs/data",
         "docs/knowledge",

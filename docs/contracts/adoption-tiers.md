@@ -7,12 +7,22 @@ manifest → judged at Level 1; manifest present → judged at Level 2.
 ## Level 1 — conformant
 
 The vendor-neutral interface any repo can adopt with any tooling, and the
-level the standard evangelizes: `AGENTS.md`, `README.md`, a Makefile exposing
-the canonical `check` verb, `.agents/skills/`, the
-`docs/{architecture,contracts,operations,decisions}/` skeleton, and
-`.github/workflows/`. `.kickstart/scaffold.json` is deliberately not part of
-this level — a repo without it can be fully conformant (exit 0). Directory
-checks do not validate category README content or workflow execution.
+level the standard evangelizes:
+
+- `AGENTS.md`
+- `README.md`
+- `Makefile`, which must expose the canonical `check` verb
+- `.agents/skills/`
+- `docs/architecture/`
+- `docs/contracts/`
+- `docs/operations/`
+- `docs/decisions/`
+- `docs/ideas/`
+- `.github/workflows/`
+
+`.kickstart/scaffold.json` is deliberately not part of this level — a repo
+without it can be fully conformant (exit 0). Directory checks do not validate
+category README content or workflow execution.
 
 The one manifest-aware Level 1 rule: GitHub runs workflows only from the
 repository root, so a project whose manifest records
@@ -79,8 +89,11 @@ managed doc is fixed by `adopt --apply`; the drift detail says so.
 For schema-4 manifests with an explicit ownership map, fence readiness checks
 only recorded managed regions. Seed and unlisted files remain user-owned and
 do not require fences. An explicitly empty map claims no managed regions.
-Manifests without ownership records retain the full registered projection fence
-check, including the architecture README's fence. All Level 1 requirements still apply.
+Manifests without ownership records retain the registered projection fence
+check, including the architecture README's fence, for every managed doc except
+`docs/README.md` and `docs/ideas/README.md`: kickstart recorded ownership before
+it first generated those two, so such a repository never had them. All Level 1
+requirements still apply.
 
 A passing check proves only these bounded checks for the declared scope at the
 claimed level. It does not certify the contents of user-owned prose, or prove
