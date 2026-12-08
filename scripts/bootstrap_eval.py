@@ -190,6 +190,10 @@ DEFAULT_CASES: tuple[BootstrapCase, ...] = (
         slug="typescript-service-jwt",
         args=("create", "service", "secure-api", "--lang", "typescript", "--database", "postgres", "--auth", "jwt"),
     ),
+    BootstrapCase(
+        slug="typescript-service-sqlite",
+        args=("create", "service", "local-api", "--lang", "typescript", "--database", "sqlite"),
+    ),
     BootstrapCase(slug="rust-cli", args=("create", "cli", "ops-tool", "--lang", "rust")),
     BootstrapCase(
         slug="python-service-minimal",

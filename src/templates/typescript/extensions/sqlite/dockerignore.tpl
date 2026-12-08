@@ -1,0 +1,11 @@
+.git/
+node_modules/
+dist/
+coverage/
+.tmp/
+.cache/
+.env
+.env.local
+data/
+*.sqlite3
+*.sqlite3-*

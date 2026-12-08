@@ -60,7 +60,7 @@ def test_upgrade_repairs_nested_layout(mock_print, mock_handoff_print, tmp_path,
     bundle_dest = app_root / updater.APP_DIR_NAME
     monkeypatch.setattr(updater.sys, "argv", [str(launcher)])
 
-    with patch("src.utils.updater.requests.get", side_effect=fake_get):
+    with patch("requests.get", side_effect=fake_get):
         with pytest.raises(handoff_chain.replaced) as first:
             updater.check_for_update()
         assert launcher.resolve().parent == bundle_dest
@@ -125,7 +125,7 @@ def test_managed_upgrade_uses_handoff(mock_print, mock_handoff_print, tmp_path, 
     launcher, app_root = managed_install(tmp_path)
     monkeypatch.setattr(updater.sys, "argv", [str(launcher)])
 
-    with patch("src.utils.updater.requests.get", side_effect=fake_get):
+    with patch("requests.get", side_effect=fake_get):
         with pytest.raises(handoff_chain.replaced) as replaced:
             updater.check_for_update()
 
@@ -170,7 +170,7 @@ def test_upgrade_single_file_install_upgrades_in_process(mock_print, tmp_path, m
     launcher.chmod(0o755)
     monkeypatch.setattr(updater.sys, "argv", [str(launcher)])
 
-    with patch("src.utils.updater.requests.get", side_effect=fake_get):
+    with patch("requests.get", side_effect=fake_get):
         result = updater.check_for_update()
 
     assert result.outcome is CliUpgradeOutcome.UPDATED

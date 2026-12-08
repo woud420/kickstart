@@ -81,7 +81,7 @@ def test_fetch_release_info_decodes_json():
     response = MagicMock()
     response.raise_for_status.return_value = None
     response.json.return_value = payload
-    with patch("src.utils.updater.requests.get", return_value=response) as mock_get:
+    with patch("requests.get", return_value=response) as mock_get:
         result = updater.fetch_release_info("https://x/api")
     mock_get.assert_called_once_with("https://x/api", timeout=10)
     assert result == payload
@@ -90,7 +90,7 @@ def test_fetch_release_info_decodes_json():
 def test_fetch_release_info_raises_on_http_error():
     response = MagicMock()
     response.raise_for_status.side_effect = requests.HTTPError("nope")
-    with patch("src.utils.updater.requests.get", return_value=response):
+    with patch("requests.get", return_value=response):
         with pytest.raises(requests.HTTPError):
             updater.fetch_release_info("https://x/api")
 

@@ -14,6 +14,9 @@ WORKDIR /app
 COPY package.json bun.lock* bunfig.toml* ./
 RUN bun install --production
 COPY --from=build /app/dist ./dist
+{% if database == "sqlite" %}
+RUN mkdir -p data && chown bun:bun data
+{% endif %}
 USER bun
 EXPOSE 8080
 CMD ["bun", "dist/main.js"]
