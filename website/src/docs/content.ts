@@ -148,7 +148,7 @@ export const documentationPages: readonly DocPage[] = [
       ] },
       { id: "extensions", title: "Add supported service extensions", blocks: [
         table(["Container service", "Extensions"], [
-          ["Python / FastAPI", "Postgres or SQLite, Redis, JWT"],
+          ["Python / FastAPI", "Postgres, SQLite or MySQL, Redis, JWT"],
           ["TypeScript", "Postgres, JWT"],
           ["Rust", "Redis, JWT"],
         ]),
@@ -298,7 +298,7 @@ export const documentationPages: readonly DocPage[] = [
           ["--lang, -l", "Language; defaults to python, subject to project-type support"],
           ["--runtime", "Service execution model or system platform profile"],
           ["--framework", "Python HTTP framework; fastapi by default, or minimal"],
-          ["--database", "Supported postgres or sqlite extension"],
+          ["--database", "Supported postgres, sqlite or mysql extension"],
           ["--cache", "Supported redis extension"],
           ["--auth", "Supported jwt extension"],
           ["--cloud", "System provider target; defaults to multi"],
