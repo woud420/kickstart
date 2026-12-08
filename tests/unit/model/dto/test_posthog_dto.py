@@ -66,6 +66,7 @@ def test_request_maps_only_allowlisted_and_required_posthog_fields() -> None:
         "timestamp": "2026-07-19T14:30:15.123Z",
         "uuid": str(EVENT_ID),
         "properties": {
+            "$geoip_disable": True,
             "$process_person_profile": False,
             "architecture": "x86_64",
             "auth": "none",
@@ -115,6 +116,7 @@ def test_request_maps_lifecycle_events_through_the_same_provider_boundary() -> N
 
     assert payload["event"] == "cli_install_completed"
     assert payload["properties"] == {
+        "$geoip_disable": True,
         "$process_person_profile": False,
         "already_on_path": False,
         "architecture": "arm64",
