@@ -139,7 +139,7 @@ async def main() -> None:
     try:
         await query(ADMIN_URL, f"GRANT ALL PRIVILEGES ON `{name}`.* TO '{name}'@'%'")
         version = await query(ADMIN_URL, "SELECT VERSION()")
-        # MariaDB has no caching_sha2_password login, so the RSA path this guards exists only on MySQL.
+        # MariaDB gives the user mysql_native_password, so the RSA login this guards is only taken on MySQL.
         if "MariaDB" not in str(version[0][0]):
             plugin = await query(ADMIN_URL, "SELECT plugin FROM mysql.user WHERE user = %s", name)
             assert plugin == (("caching_sha2_password",),), plugin
