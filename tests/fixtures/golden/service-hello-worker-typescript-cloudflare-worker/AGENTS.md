@@ -8,6 +8,8 @@
 ## Documentation
 - Read `docs/README.md` for category definitions and file naming rules.
 - Use `docs/ideas/` for proposals, experiments, and future directions.
+- Use `docs/plans/` for execution plans; plans are snapshots whose durable content graduates into contracts, decisions, and architecture.
+- The repository root holds entry points and build files only; specifications and plans live under `docs/`.
 
 ## Code, tests, and config
 - Worker code: `src/index.ts`
@@ -38,6 +40,7 @@
 - `docs/contracts/README.md`
 - `docs/operations/README.md`
 - `docs/ideas/README.md`
+- `docs/plans/README.md`
 
 Regenerate with kickstart when scaffold conventions change.
 <!-- kickstart:end agent-map -->

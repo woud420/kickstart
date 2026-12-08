@@ -40,6 +40,7 @@
     "docs/decisions/README.md": "decisions-readme",
     "docs/ideas/README.md": "ideas-readme",
     "docs/operations/README.md": "operations-readme",
+    "docs/plans/README.md": "plans-readme",
     "eslint.config.mjs": "seed",
     "package.json": "seed",
     "src/index.ts": "seed",

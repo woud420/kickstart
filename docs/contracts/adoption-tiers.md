@@ -18,6 +18,7 @@ level the standard evangelizes:
 - `docs/operations/`
 - `docs/decisions/`
 - `docs/ideas/`
+- `docs/plans/`
 - `.github/workflows/`
 
 `.kickstart/scaffold.json` is deliberately not part of this level — a repo

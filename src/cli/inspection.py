@@ -71,9 +71,9 @@ def adopt(
     never inserts a fence or writes outside one, except to move an older
     architecture README's fenced Layout list below the fence. The only files it
     creates are docs added to the standard after ownership was recorded
-    (docs/README.md, docs/ideas/README.md) that no ownership record covers
-    and nothing occupies; it records each one when the manifest has an
-    ownership map. Exit codes:
+    (docs/README.md, docs/ideas/README.md, docs/plans/README.md) that no
+    ownership record covers and nothing occupies; it records each one when the
+    manifest has an ownership map. Exit codes:
     0 = nothing left for managed docs, 1 = a managed doc is missing, unfenced,
     malformed, unreadable or blocked and was left alone, 2 = usage error,
     missing or invalid manifest, or failed write.

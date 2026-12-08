@@ -618,6 +618,7 @@ def _validate_common_contract(target_path: Path, manifest: ManifestObject, issue
         "docs/operations/README.md",
         "docs/decisions/README.md",
         "docs/ideas/README.md",
+        "docs/plans/README.md",
     )
     for relative_path in required_paths:
         if not (target_path / relative_path).exists():
