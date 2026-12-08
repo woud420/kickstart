@@ -7,6 +7,9 @@ const envSchema = z.object({
 {% if database == "postgres" %}
   DATABASE_URL: z.string().url().default("postgres://postgres:postgres@127.0.0.1:5432/postgres"),
 {% endif %}
+{% if database == "sqlite" %}
+  SQLITE_PATH: z.string().trim().min(1).default("data/app.sqlite3"),
+{% endif %}
 });
 
 export const env = envSchema.parse(process.env);

@@ -159,6 +159,7 @@ def _active_templates() -> set[str]:
             )
 
     active.update(template.template for template in typescript_service_templates(include_postgres_database=True, include_jwt_auth=True))
+    active.update(template.template for template in typescript_service_templates(include_sqlite_database=True))
 
     extension_manager = ExtensionManager()
     for extension_group in extension_manager._extensions.values():
