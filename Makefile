@@ -9,7 +9,7 @@ LINT_DIRS := src tests ci scripts
 MYPY_DIRS := src ci scripts
 
 # Modules PyInstaller can't auto-discover from imports alone.
-PYINSTALLER_HIDDEN_IMPORTS := typer rich requests toml jinja2
+PYINSTALLER_HIDDEN_IMPORTS := typer rich requests toml jinja2 jsonschema
 HIDDEN_IMPORT_ARGS := $(foreach mod,$(PYINSTALLER_HIDDEN_IMPORTS),--hidden-import $(mod))
 
 LOG_COLOR ?= \033[1;34m
