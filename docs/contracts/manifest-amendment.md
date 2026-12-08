@@ -27,7 +27,7 @@ for the project's kind and language; the amended manifest must also pass the
 
 | Fact | `--set` values | `--unset` |
 | --- | --- | --- |
-| `extensions.database` | Container services, per the [extension support matrix](../scaffold-contract.md#option-vocabulary): Python/FastAPI `postgres` or `sqlite`, TypeScript `postgres` | Any project; removes the key |
+| `extensions.database` | Container services, per the [extension support matrix](../scaffold-contract.md#option-vocabulary): Python/FastAPI `postgres` or `sqlite`, Rust `sqlite`, TypeScript `postgres` | Any project; removes the key |
 | `extensions.cache` | Python/FastAPI and Rust container services: `redis` | Any project; removes the key |
 | `extensions.auth` | Python/FastAPI, Rust and TypeScript container services: `jwt` | Any project; removes the key |
 | `execution.platforms` | Container service: exactly one of `local`, `kubernetes`. System: one or more of `kubernetes`, `cloudflare-workers`, `local` | Not accepted |

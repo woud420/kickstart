@@ -150,7 +150,7 @@ export const documentationPages: readonly DocPage[] = [
         table(["Container service", "Extensions"], [
           ["Python / FastAPI", "Postgres or SQLite, Redis, JWT"],
           ["TypeScript", "Postgres, JWT"],
-          ["Rust", "Redis, JWT"],
+          ["Rust", "SQLite, Redis, JWT"],
         ]),
         code("kickstart create service api --lang python --database postgres --cache redis --auth jwt"),
         p("These extensions have specific template support. Other combinations are rejected; adding an option does not provision a database, cache, identity provider, or production environment."),
