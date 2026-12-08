@@ -78,7 +78,7 @@ replaces with versioned `generated_by`.
 
 Recorded facts are fixed at generation, except the closed list of [amendable facts](contracts/manifest-amendment.md#amendable-facts): when a project stops matching one, `kickstart amend` changes it and the managed regions rendered from it. Do not edit the manifest or a fenced region by hand.
 
-Implemented service extensions are intentionally narrow. Python/FastAPI container services support Postgres, SQLite, Redis, and JWT. Rust container services support SQLite, Redis, and JWT. TypeScript container services support Postgres and JWT. Unsupported combinations fail instead of generating a partial or silent scaffold. See the [SQLite](contracts/sqlite-extension.md) and [Python Postgres/JWT](contracts/python-postgres-jwt.md) contracts.
+Implemented service extensions are intentionally narrow. Python/FastAPI container services support Postgres, SQLite, Redis, and JWT. Rust container services support SQLite, Redis, and JWT. TypeScript container services support Postgres, SQLite, and JWT. Unsupported combinations fail instead of generating a partial or silent scaffold. See the [SQLite](contracts/sqlite-extension.md) and [Python Postgres/JWT](contracts/python-postgres-jwt.md) contracts.
 
 `--example` (sample users code for Python/FastAPI container services) is a generation input only: the manifest does not record it.
 

@@ -1,16 +1,18 @@
 # SQLite service extension
 
-Python/FastAPI and Rust container services support SQLite:
+Python/FastAPI, Rust, and TypeScript container services support SQLite:
 
 ```bash
 kickstart create service local-api --lang python --database sqlite
 kickstart create service local-api --lang rust --database sqlite
+kickstart create service local-api --lang typescript --database sqlite
 ```
 
-TypeScript, Python minimal services, Cloudflare Workers and other
+Python minimal services, Cloudflare Workers and other
 unsupported combinations fail before creating a project. SQLite here is a local
 file database, not Cloudflare D1. The sections below state the contract through
-the Python implementation; [Rust](#rust) records how Rust applies it.
+the Python implementation; [Rust](#rust) and [TypeScript](#typescript) record
+how each applies it.
 
 ## Dependency, configuration and files
 
@@ -105,3 +107,49 @@ Rust container services follow the same contract with a synchronous client.
   all-or-nothing rollback; foreign keys on each connection; a dropped
   connection rolling back and releasing its write lock; typed errors for
   invalid targets; path configuration; and the `web::block` pattern.
+
+## TypeScript
+
+TypeScript container services follow the same contract with these
+language-specific choices.
+
+The service runs on Bun (`make dev`, `make run` and the Docker image), and its
+Vitest suite runs on Node.js. The client uses
+[`node:sqlite`](https://nodejs.org/api/sqlite.html), the synchronous SQLite
+module built into both; Bun lists it as
+[fully implemented](https://bun.com/docs/runtime/nodejs-compat). No npm package
+or native build is added. `better-sqlite3` is not used because Bun refuses to
+load it ([oven-sh/bun#4290](https://github.com/oven-sh/bun/issues/4290)), so
+tests on Node.js would pass while the service failed at runtime. `bun:sqlite`
+exists only in Bun and would move the tests off Node.js. Tests need Node.js
+22.13 or later, where `node:sqlite` needs no flag. With no dependency to
+declare, the recorded-fact check finds `src/clients/database.ts`.
+
+`env.SQLITE_PATH` in `src/config/env.ts` is a non-blank string loaded from
+`SQLITE_PATH`, default `data/app.sqlite3`; Bun loads `.env` when it runs the
+service. `.env.example` is the core one (`HOST`, `PORT`, `LOG_LEVEL`) plus
+`SQLITE_PATH`, and the JWT settings when `--auth jwt` is selected.
+
+`src/clients/database.ts` exports:
+
+- `openDatabase(path)` creates missing parent directories and opens a
+  connection with foreign keys enforced; the caller closes it.
+- `withDatabase(path, use)` opens a connection, awaits `use` and closes the
+  connection on success or failure.
+- `transaction(database, work)` runs synchronous work between `BEGIN` and
+  `COMMIT`, and rolls back and rethrows when the work throws.
+- `healthCheck(database)` runs a small query without applying a schema.
+
+Every statement blocks the event loop while it runs. Statements outside
+`transaction` commit at once in SQLite's autocommit mode, so `transaction`
+takes the place of Python's explicit `commit()` and `rollback()`. Closing a
+connection does not commit an unfinished transaction.
+
+`migrations/001_initial.sql` is the same user-owned seed, and
+`docs/operations/sqlite.md` applies it with a `bun -e` command.
+`.gitignore` and a `.dockerignore` exclude the data directory, SQLite files and
+`.env`. The Dockerfile creates `/app/data` for the non-root `bun` user, so the
+default path opens in the container and a persistent volume can be mounted
+there. `tests/database.test.ts` uses temporary files to cover create, read,
+update and delete across reopening, commit and rollback, rollback on close,
+foreign keys on each connection, connection cleanup and path configuration.

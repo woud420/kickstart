@@ -14,7 +14,7 @@ This directory collects public and generated contract documentation for the kick
 - [Backstage Export](backstage-export.md): derived/declared/passthrough field classes and re-export semantics.
 - [External I/O Export](external-io-export.md): declared partial maps, source citations, and read-only JSON/Markdown export.
 - [Python Postgres and JWT](python-postgres-jwt.md): generated Postgres and JWT helpers for Python/FastAPI container services, and migration ownership.
-- [SQLite Extension](sqlite-extension.md): `--database sqlite` for Python/FastAPI and Rust container services.
+- [SQLite Extension](sqlite-extension.md): `--database sqlite` for Python/FastAPI, Rust, and TypeScript container services.
 - [Pseudonymous CLI Telemetry](telemetry.md): default-on policy, persistent opt-out, identity, closed event allowlists, privacy, and provider boundaries.
 
 Add command, file format, and generated-output compatibility contracts here when they need standalone treatment.

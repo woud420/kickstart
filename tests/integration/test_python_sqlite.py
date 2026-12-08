@@ -57,7 +57,6 @@ def test_python_sqlite_generation_has_working_metadata_and_seeds(
 @pytest.mark.parametrize(
     "language,runtime,framework",
     [
-        ("typescript", "container", None),
         ("rust", "cloudflare-workers", None),
         ("go", "container", None),
         ("cpp", "container", None),

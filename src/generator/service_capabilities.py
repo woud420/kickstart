@@ -39,7 +39,7 @@ _SERVICE_EXTENSION_SUPPORT: dict[tuple[str, str, str], ServiceExtensionSupport] 
         auth=IMPLEMENTED_AUTH_EXTENSIONS,
     ),
     ("typescript", "container", "default"): ServiceExtensionSupport(
-        databases=("postgres",),
+        databases=("postgres", "sqlite"),
         auth=IMPLEMENTED_AUTH_EXTENSIONS,
     ),
 }

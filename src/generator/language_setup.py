@@ -45,6 +45,7 @@ LOG_LEVEL=info
 TYPESCRIPT_POSTGRES_ENV_EXAMPLE_CONTENT = (
     f"{TYPESCRIPT_ENV_EXAMPLE_CONTENT}DATABASE_URL=postgres://postgres:postgres@127.0.0.1:5432/postgres\n"
 )
+TYPESCRIPT_SQLITE_ENV_EXAMPLE_CONTENT = f"{TYPESCRIPT_ENV_EXAMPLE_CONTENT}SQLITE_PATH=data/app.sqlite3\n"
 PYTHON_FASTAPI_SMOKE_TEST_CONTENT = '''"""Smoke tests: the generated service must serve its own health route."""
 
 from fastapi.testclient import TestClient
@@ -160,10 +161,12 @@ def go_service_content_templates() -> tuple[TemplateConfig, ...]:
 
 
 def typescript_service_templates(
-    *, include_postgres_database: bool = False, include_jwt_auth: bool = False
+    *, include_postgres_database: bool = False, include_sqlite_database: bool = False, include_jwt_auth: bool = False
 ) -> tuple[TemplateConfig, ...]:
     """Return template files for TypeScript services."""
     template_vars: TemplateVars = {"database": "postgres"} if include_postgres_database else {}
+    if include_sqlite_database:
+        template_vars = {"database": "sqlite"}
     if include_jwt_auth:
         template_vars = {**template_vars, "auth": "jwt"}
     templates: tuple[TemplateConfig, ...] = (
@@ -177,6 +180,8 @@ def typescript_service_templates(
             *templates,
             TemplateConfig("tests/database.test.ts", "typescript/tests/database.test.ts.tpl", template_vars),
         )
+    if include_sqlite_database:
+        templates = (*templates, *typescript_sqlite_templates())
     if include_jwt_auth:
         templates = (
             *templates,
@@ -187,11 +192,28 @@ def typescript_service_templates(
     return templates
 
 
+def typescript_sqlite_templates() -> tuple[TemplateConfig, ...]:
+    """Return the SQLite client, capability tests, seed, ignore file and guide for TypeScript services."""
+    return (
+        TemplateConfig("src/clients/database.ts", "typescript/extensions/sqlite/database.ts.tpl"),
+        TemplateConfig("tests/database.test.ts", "typescript/extensions/sqlite/database.test.ts.tpl"),
+        TemplateConfig("migrations/001_initial.sql", "typescript/extensions/sqlite/migration.sql.tpl"),
+        TemplateConfig(".dockerignore", "typescript/extensions/sqlite/dockerignore.tpl"),
+        TemplateConfig("docs/operations/sqlite.md", "typescript/extensions/sqlite/operations.md.tpl"),
+    )
+
+
 def typescript_service_content_files(
-    *, include_postgres_database: bool = False, include_jwt_auth: bool = False, service_name: str = "service"
+    *,
+    include_postgres_database: bool = False,
+    include_sqlite_database: bool = False,
+    include_jwt_auth: bool = False,
+    service_name: str = "service",
 ) -> tuple[ContentFile, ...]:
     """Return direct content files for TypeScript services."""
     env_content = TYPESCRIPT_POSTGRES_ENV_EXAMPLE_CONTENT if include_postgres_database else TYPESCRIPT_ENV_EXAMPLE_CONTENT
+    if include_sqlite_database:
+        env_content = TYPESCRIPT_SQLITE_ENV_EXAMPLE_CONTENT
     if include_jwt_auth:
         env_content += f"JWT_SECRET=\nJWT_ALGORITHM=HS256\nJWT_ISSUER={service_name}\nJWT_ACCESS_TOKEN_SECONDS=1800\n"
     return (ContentFile(".env.example", env_content),)
