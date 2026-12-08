@@ -61,7 +61,8 @@ def adopt(
 ) -> None:
     """Check a repo against the standard, or re-render the managed regions kickstart owns.
 
-    --check reports standard artifacts and recorded scaffold drift without
+    --check reports standard artifacts, recorded scaffold drift and
+    root-level spec or plan files (SPEC.md, rust-spec.md, PLAN-*.md) without
     writing. Exit codes: 0 = repo matches the standard, 1 = gaps found,
     2 = usage error.
 
@@ -104,6 +105,8 @@ def adopt(
                 print(f"  [green]ok[/]      {escape(status.path)}")
             else:
                 print(f"  [red]needed[/]  {escape(status.path)} ({escape(status.issue)})")
+        for name in report.misplaced:
+            print(f"  [red]move[/]    {escape(name)} (specifications and plans live under docs/, not at the root)")
 
         if report.drift is not None:
             print_drift(report.drift)

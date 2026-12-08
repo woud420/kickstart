@@ -65,15 +65,37 @@ The same report checks each recorded `extensions.*`, `artifacts.*` and
 makes `complete` false and exits 1 whether or not ownership is recorded, because
 facts do not depend on the ownership index.
 
+## Root-level specification and plan files
+
+The standard keeps the repository root to entry points and build files;
+specifications and plans live under `docs/`. `adopt --check` reports each entry
+directly in the checked directory, other than a directory, whose name is exactly
+`SPEC.md` or `rust-spec.md`, or matches `PLAN-*.md`, where `*` matches any
+sequence of characters, including none. Names compare case-sensitively, so
+`spec.md` and `Plan-v2.md` are not reported. A symlink is reported whatever it
+points to. Subdirectories, `docs/` included, are not searched, and no other
+name is checked.
+
+A reported file makes `complete` false and exits 1, with or without a manifest,
+and does not change the achieved level. Nothing records an exception: a
+project that keeps such a file at the root on purpose fails the check until the
+file moves, a specification to `docs/contracts/` or `docs/architecture/` and a
+plan to `docs/plans/`. `adopt --check` never moves a file, and `plan`, `drift`
+and `adopt` without `--check` do not report these files.
+
 ## Exit codes and JSON
 
-Exit 0 when the claimed level is fully satisfied, no recorded drift exists and no
-recorded fact is unsupported; 1 when recorded drift, an unsupported fact or any gap exists at
-the claimed level (including a repo whose manifest claims managed but whose
-docs are pre-fence); 2 for usage errors. Anything occupying the manifest path
-— including a directory or broken symlink — counts as a managed claim.
+Exit 0 when the claimed level is fully satisfied, no recorded drift exists, no
+recorded fact is unsupported and no root-level specification or plan file is
+reported; 1 when recorded drift, an unsupported fact, a root-level specification
+or plan file, or any gap exists at the claimed level (including a repo whose
+manifest claims managed but whose docs are pre-fence); 2 for usage errors.
+Anything occupying the manifest path — including a directory or broken
+symlink — counts as a managed claim.
 `--json` emits `{"root", "complete", "achieved_level", "claimed_level",
-"artifacts": [{"path", "present", "issue", "level"}], "drift"}` — Level 2 adds the
+"artifacts": [{"path", "present", "issue", "level"}], "drift", "misplaced"}`, where
+`misplaced` lists the reported root-level names in code-point order (empty when
+there are none; human output prints each as `move`). Level 2 adds the
 manifest status and, when the manifest itself is healthy, one
 `managed docs fences` readiness entry naming any unmanaged targets (a broken
 manifest is reported as a single gap, not two). For structured per-target

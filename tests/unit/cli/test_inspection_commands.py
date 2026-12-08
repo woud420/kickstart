@@ -128,6 +128,20 @@ def test_adopt_check_reports_levels_for_conformant_repo(runner: CliRunner, tmp_p
     assert "ok" in result.stdout
 
 
+def test_adopt_check_reports_root_level_spec_and_plan_files(runner: CliRunner, tmp_path: Path) -> None:
+    _conformant_repo(tmp_path)
+    (tmp_path / "SPEC.md").write_text("# Spec\n", encoding="utf-8")
+    (tmp_path / "PLAN-v2.md").write_text("# Plan\n", encoding="utf-8")
+
+    result = runner.invoke(app, ["adopt", str(tmp_path), "--check"])
+
+    assert result.exit_code == 1
+    output = " ".join(result.stdout.split())
+    assert "achieved: conformant / claimed: conformant" in output
+    for name in ("PLAN-v2.md", "SPEC.md"):
+        assert f"move {name} (specifications and plans live under docs/, not at the root)" in output
+
+
 def test_adopt_check_names_gaps(runner: CliRunner, tmp_path: Path) -> None:
     result = runner.invoke(app, ["adopt", str(tmp_path), "--check"])
 
