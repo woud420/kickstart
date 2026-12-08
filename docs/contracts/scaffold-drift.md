@@ -54,6 +54,7 @@ resolve outside the repository are never followed.
 | --- | --- | --- |
 | `extensions.database` | `postgres` | dependency `asyncpg`, `psycopg`, `psycopg2`, `psycopg2-binary`, `pg`, `postgres`, `tokio-postgres`, `github.com/jackc/pgx` or `github.com/lib/pq`; path `src/clients/database.py` or `src/clients/database.ts` |
 | `extensions.database` | `sqlite` | dependency `aiosqlite`, `better-sqlite3`, `rusqlite` or `github.com/mattn/go-sqlite3`; path `src/clients/database.py` or `src/clients/database.ts` |
+| `extensions.database` | `mysql` | dependency `asyncmy`, `aiomysql`, `pymysql`, `mysqlclient`, `mysql-connector-python`, `mysql2`, `mysql-async` or `github.com/go-sql-driver/mysql`; path `src/clients/database.py` or `src/clients/database.ts` |
 | `extensions.cache` | `redis` | dependency `redis`, `ioredis` or `github.com/redis/go-redis`; path `src/clients/cache.py`, `src/clients/cache.rs` or `src/clients/cache.ts` |
 | `extensions.auth` | `jwt` | dependency `python-jose`, `pyjwt`, `joserfc`, `authlib`, `jsonwebtoken`, `jose` or `github.com/golang-jwt/jwt`; path `src/handler/auth.py`, `src/handler/auth.rs` or `src/handler/auth.ts` |
 | `artifacts.image` | `dockerfile` | path `Dockerfile` or `Containerfile` |
