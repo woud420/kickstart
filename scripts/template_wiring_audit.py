@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from src.generator.language_setup import (
+    RUST_SQLITE_TEMPLATES,
     go_service_content_templates,
     rust_service_content_templates,
     typescript_service_templates,
@@ -155,8 +156,10 @@ def _active_templates() -> set[str]:
                 for template in rust_service_content_templates(
                     include_redis_cache=include_redis_cache,
                     include_jwt_auth=include_jwt_auth,
+                    include_sqlite_database=True,
                 )
             )
+    active.update(template.template for template in RUST_SQLITE_TEMPLATES)
 
     active.update(template.template for template in typescript_service_templates(include_postgres_database=True, include_jwt_auth=True))
     active.update(template.template for template in typescript_service_templates(include_sqlite_database=True))

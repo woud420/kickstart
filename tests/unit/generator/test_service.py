@@ -291,6 +291,28 @@ def test_create_rust_structure_with_redis_and_jwt(mock_write_content, mock_write
     assert generator._profile_extension_vars() == {"Cargo.toml": {"cache": "redis", "auth": "jwt"}}
 
 
+@patch.object(ServiceGenerator, 'write_template')
+@patch.object(ServiceGenerator, 'write_content')
+def test_create_rust_structure_with_sqlite_database(mock_write_content, mock_write_template, service_generator):
+    generator = ServiceGenerator("test-service", "rust", False, {}, database="sqlite")
+    generator._create_rust_structure()
+
+    mock_write_content.assert_any_call("src/clients/mod.rs", "pub mod database;\n")
+    mock_write_content.assert_any_call(".env.example", "EXAMPLE_ENV_VAR=value\nSQLITE_PATH=data/app.sqlite3\n")
+    written = {c.args[0]: c.args[1] for c in mock_write_template.call_args_list}
+    assert written == {
+        "src/clients/database.rs": "rust/extensions/sqlite/database.rs.tpl",
+        "src/clients/database/tests.rs": "rust/extensions/sqlite/database_tests.rs.tpl",
+        "migrations/001_initial.sql": "rust/extensions/sqlite/migration.sql.tpl",
+        "docs/operations/sqlite.md": "rust/extensions/sqlite/operations.md.tpl",
+        ".dockerignore": "rust/extensions/sqlite/dockerignore.tpl",
+    }
+    assert generator._profile_extension_vars() == {
+        "Cargo.toml": {"database": "sqlite"},
+        ".gitignore": {"database": "sqlite"},
+    }
+
+
 @patch.object(ServiceGenerator, 'write_content')
 @patch.object(ServiceGenerator, 'write_template')
 def test_rust_cargo_toml_renders_once_from_profile(mock_write_template, mock_write_content, service_generator):

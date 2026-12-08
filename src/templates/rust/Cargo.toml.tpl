@@ -9,10 +9,18 @@ actix-web = "4"
 # actix-web 4 depends on cookie 0.16, which fails to compile against
 # time >= 0.3.48. Drop this pin once actix-web moves to cookie >= 0.17.
 time = ">=0.3, <0.3.48"
+{% if database == "sqlite" %}
+rusqlite = { version = "0.43", features = ["bundled"] }
+{% endif %}
 {% if cache == "redis" %}
 redis = { version = "1.2", features = ["tokio-comp"] }
 {% endif %}
 {% if auth == "jwt" %}
 jsonwebtoken = "9"
 serde = { version = "1", features = ["derive"] }
+{% endif %}
+{% if database == "sqlite" %}
+
+[dev-dependencies]
+tempfile = "3"
 {% endif %}

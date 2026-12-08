@@ -1,6 +1,6 @@
-{% if include_redis_cache %}mod clients;
+{% if include_redis_cache or include_sqlite_database %}mod clients;
 {% endif %}{% if include_jwt_auth %}mod handler;
-{% endif %}{% if include_redis_cache or include_jwt_auth %}
+{% endif %}{% if include_redis_cache or include_jwt_auth or include_sqlite_database %}
 {% endif %}use actix_web::{App, HttpResponse, HttpServer, web};
 
 #[actix_web::main]

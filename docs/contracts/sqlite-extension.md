@@ -1,15 +1,18 @@
 # SQLite service extension
 
-Python/FastAPI and TypeScript container services support SQLite:
+Python/FastAPI, Rust, and TypeScript container services support SQLite:
 
 ```bash
 kickstart create service local-api --lang python --database sqlite
+kickstart create service local-api --lang rust --database sqlite
 kickstart create service local-api --lang typescript --database sqlite
 ```
 
-Rust, Python minimal services, Cloudflare Workers and other
+Python minimal services, Cloudflare Workers and other
 unsupported combinations fail before creating a project. SQLite here is a local
-file database, not Cloudflare D1.
+file database, not Cloudflare D1. The sections below state the contract through
+the Python implementation; [Rust](#rust) and [TypeScript](#typescript) record
+how each applies it.
 
 ## Dependency, configuration and files
 
@@ -61,10 +64,54 @@ excluded from Git and Docker build contexts. Custom paths need equivalent
 application-owned exclusions. Containers need an explicitly selected persistent
 mount for durable state; no volume, replication or deployment is provisioned.
 
+## Rust
+
+Rust container services follow the same contract with a synchronous client.
+
+- Dependency: `rusqlite = { version = "0.43", features = ["bundled"] }`, the
+  crate the recorded-fact evidence rule already names. The `bundled` feature
+  compiles SQLite into the binary, so neither the build nor the runtime image
+  needs a system SQLite library; the build needs a C compiler, which the Rust
+  builder image has. `tempfile` is the only added dev-dependency. An async
+  driver such as `sqlx` would add its own pool and query layer for an
+  in-process file database, so none is generated.
+- Runtime: `rusqlite` blocks the calling thread and the service runs on
+  Actix-web's async runtime. Handlers run database work through
+  `actix_web::web::block`, which moves it to Actix's blocking thread pool. The
+  generated guide shows the pattern and a generated test exercises it.
+- Configuration: `sqlite_path()` reads `SQLITE_PATH` from the process
+  environment and falls back to `data/app.sqlite3`, relative to the working
+  directory; an empty value counts as unset. Rust services load no `.env` file,
+  so `.env.example` (`EXAMPLE_ENV_VAR` plus `SQLITE_PATH`, then any Redis or JWT
+  values) lists what to export. Resolving the path opens no database.
+- Files: `src/clients/database.rs` (`connect_database`, `health_check`,
+  `sqlite_path` and the `DatabaseError` type), its tests in
+  `src/clients/database/tests.rs`, `migrations/001_initial.sql`,
+  `docs/operations/sqlite.md`, `.dockerignore` and SQLite entries in
+  `.gitignore`. `src/main.rs` declares the module; no route uses it.
+- Connections: `connect_database(path)` creates missing parent directories,
+  opens the file and enables foreign keys on each connection. A connection
+  closes when dropped, or through `Connection::close` to observe close errors.
+  Directory failures are `DatabaseError::Io`, SQLite failures
+  `DatabaseError::Sqlite`.
+- Transactions: unlike Python's `sqlite3` module, `rusqlite` leaves SQLite in
+  autocommit mode, so a statement outside a transaction commits at once.
+  Related writes go in `Connection::transaction()`, which rolls back unless
+  `commit()` is called; dropping a connection rolls back any transaction it left
+  open.
+- Migration: the same `example_items` seed, applied explicitly with
+  `execute_batch` from application code or with the `sqlite3` shell. The tests
+  embed it with `include_str!`.
+- Tests: `make check` runs the capability tests against temporary files:
+  create, read, update and delete across reopened connections; commit and
+  all-or-nothing rollback; foreign keys on each connection; a dropped
+  connection rolling back and releasing its write lock; typed errors for
+  invalid targets; path configuration; and the `web::block` pattern.
+
 ## TypeScript
 
-The sections above describe the Python client. TypeScript services follow the
-same contract with these language-specific choices.
+TypeScript container services follow the same contract with these
+language-specific choices.
 
 The service runs on Bun (`make dev`, `make run` and the Docker image), and its
 Vitest suite runs on Node.js. The client uses

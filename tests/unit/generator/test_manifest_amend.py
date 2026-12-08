@@ -143,7 +143,7 @@ def test_invalid_requests_are_refused_without_writing(
     [
         ({}, "extensions.database", ("postgres", "sqlite", "mysql")),
         ({"framework": "minimal"}, "extensions.database", ()),
-        ({"lang": "rust"}, "extensions.database", ()),
+        ({"lang": "rust"}, "extensions.database", ("sqlite",)),
         ({"lang": "rust"}, "extensions.cache", ("redis",)),
         ({"lang": "typescript"}, "extensions.database", ("postgres", "sqlite")),
         ({"lang": "typescript", "runtime": "cloudflare-workers"}, "extensions.auth", ()),

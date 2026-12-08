@@ -91,10 +91,20 @@ def python_service_content_files(*, framework: str | None = None) -> tuple[Conte
     return (ContentFile("tests/test_smoke.py", smoke_test),)
 
 
+RUST_SQLITE_TEMPLATES: tuple[TemplateConfig, ...] = (
+    TemplateConfig("src/clients/database.rs", "rust/extensions/sqlite/database.rs.tpl"),
+    TemplateConfig("src/clients/database/tests.rs", "rust/extensions/sqlite/database_tests.rs.tpl"),
+    TemplateConfig("migrations/001_initial.sql", "rust/extensions/sqlite/migration.sql.tpl"),
+    TemplateConfig("docs/operations/sqlite.md", "rust/extensions/sqlite/operations.md.tpl"),
+    TemplateConfig(".dockerignore", "rust/extensions/sqlite/dockerignore.tpl"),
+)
+
+
 def rust_service_content_templates(
     *,
     include_redis_cache: bool = False,
     include_jwt_auth: bool = False,
+    include_sqlite_database: bool = False,
 ) -> tuple[TemplateConfig, ...]:
     """Return source templates written as direct content for Rust services."""
     templates: tuple[TemplateConfig, ...] = (
@@ -108,11 +118,16 @@ def rust_service_content_templates(
             {
                 "include_redis_cache": include_redis_cache,
                 "include_jwt_auth": include_jwt_auth,
+                "include_sqlite_database": include_sqlite_database,
             },
         ),
     )
-    if include_redis_cache:
-        templates = (*templates, TemplateConfig("src/clients/mod.rs", "rust/src/clients/mod.rs.tpl"))
+    if include_redis_cache or include_sqlite_database:
+        clients_vars: TemplateVars = {
+            "include_redis_cache": include_redis_cache,
+            "include_sqlite_database": include_sqlite_database,
+        }
+        templates = (*templates, TemplateConfig("src/clients/mod.rs", "rust/src/clients/mod.rs.tpl", clients_vars))
     if include_jwt_auth:
         templates = (*templates, TemplateConfig("src/handler/mod.rs", "rust/src/handler/mod.rs.tpl"))
     return templates

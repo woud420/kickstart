@@ -84,7 +84,7 @@ def create(
     database: Optional[str] = typer.Option(
         None,
         "--database",
-        help="Database extension (postgres: Python/FastAPI and TypeScript containers; sqlite: Python/FastAPI and TypeScript containers; mysql: Python/FastAPI containers)",
+        help="Database extension (postgres: Python/FastAPI and TypeScript containers; sqlite: Python/FastAPI, Rust, and TypeScript containers; mysql: Python/FastAPI containers)",
     ),
     cache: Optional[str] = typer.Option(
         None,
