@@ -1,8 +1,11 @@
-"""MySQL services record the database, generate working seeds, and declare only working support."""
+"""MySQL services record the database, generate working seeds, and run against a real server."""
 
 import ast
 import json
+import os
 from pathlib import Path
+import subprocess
+import sys
 import tomllib
 
 import pytest
@@ -90,3 +93,26 @@ def test_mysql_unsupported_profiles_fail_without_project_output(
 
     assert list(tmp_path.iterdir()) == []
 
+
+@pytest.mark.parametrize("example", [False, True], ids=["mysql", "mysql-example"])
+def test_generated_mysql_contract(tmp_path: Path, example: bool) -> None:
+    if not os.environ.get("KICKSTART_TEST_MYSQL_DSN"):
+        pytest.skip("set KICKSTART_TEST_MYSQL_DSN to a disposable MySQL server")
+
+    ServiceGenerator("api", "python", False, {}, root=str(tmp_path), database="mysql", example=example).create()
+    project = tmp_path / "api"
+    probe = Path(__file__).parents[1] / "fixtures" / "python_mysql_probe.py"
+    # A separate process imports the generated src package, not kickstart's src.
+    result = subprocess.run(
+        [
+            os.environ.get("KICKSTART_GENERATED_PYTHON", sys.executable),
+            str(probe),
+            "example" if example else "plain",
+        ],
+        cwd=project,
+        env={**os.environ, "PYTHONPATH": str(project)},
+        capture_output=True,
+        text=True,
+        timeout=120,
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
