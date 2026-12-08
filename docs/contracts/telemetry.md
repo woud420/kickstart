@@ -155,7 +155,9 @@ CLI event producers depend only on provider-neutral DTOs and a `TelemetrySink`. 
 
 The initial destination is the dedicated `kickstart-cli` project on PostHog Cloud US. Direct capture uses the public `phc_` project token only. A `phx_` personal API key or any read-capable credential must never enter the application, repository, build, logs, tests, or issues.
 
-Every PostHog event sets `$process_person_profile` to `false`. The adapter never identifies, aliases, groups, or sets person properties. GeoIP enrichment is not disabled: because phase one connects directly, PostHog receives the HTTPS connection and may process its source IP and add provider-derived geographic properties. These connection and provider-derived fields are outside the CLI-authored property allowlist and are accepted for the initial deployment.
+Every CLI event sets `$geoip_disable` to `true` to skip IP-based location enrichment, including coordinates, city, and country. Create, install, and upgrade counts use no location data. Every event also sets `$process_person_profile` to `false`. The adapter uses the pseudonymous installation ID and never identifies, aliases, groups, or sets person properties.
+
+Direct HTTPS capture exposes the connection's source IP to PostHog. Storage of that IP is controlled separately by the project's [IP data capture setting](https://posthog.com/docs/privacy/data-storage#discarding-ip-addresses-at-project-level). Older CLI versions that omit `$geoip_disable` rely on the project's GeoIP setting.
 
 Direct public capture can be spoofed. Provider, destination, or token changes require upgraded direct clients, and there is no first-party server kill switch in phase one. A later first-party relay may replace the sink without changing event producers, consent, or identity.
 

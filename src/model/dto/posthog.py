@@ -35,6 +35,7 @@ class PostHogCaptureRequest:
         if occurred_at.tzinfo is None or occurred_at.utcoffset() is None:
             raise ValueError("Telemetry timestamps must be timezone-aware")
         properties = self.envelope.event.properties.as_mapping()
+        properties["$geoip_disable"] = True
         properties["$process_person_profile"] = False
         timestamp = occurred_at.astimezone(UTC).isoformat(timespec="milliseconds").replace("+00:00", "Z")
         return {

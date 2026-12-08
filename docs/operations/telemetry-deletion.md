@@ -38,7 +38,7 @@ Use this procedure in the dedicated `kickstart-cli` PostHog Cloud US project for
    capture = requests.post("https://us.i.posthog.com/i/v0/e/", json={
        "api_key": getpass("Public project capture token: "),
        "event": "$set", "distinct_id": distinct_id,
-       "properties": {"$process_person_profile": True, "$set": {}},
+       "properties": {"$geoip_disable": True, "$process_person_profile": True, "$set": {}},
    }, timeout=15)
    capture.raise_for_status()
    ```
