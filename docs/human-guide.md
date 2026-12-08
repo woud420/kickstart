@@ -30,7 +30,7 @@ Execution model:
 Implemented service extensions:
 
 - `--database postgres`
-- `--database sqlite` (Python/FastAPI containers; see the [SQLite contract](contracts/sqlite-extension.md))
+- `--database sqlite` (Python/FastAPI and TypeScript containers; see the [SQLite contract](contracts/sqlite-extension.md))
 - `--cache redis`
 - `--auth jwt`
 
@@ -38,7 +38,7 @@ Support is intentionally narrow:
 
 - Python/FastAPI container services support Postgres, SQLite, Redis, and JWT.
 - Rust container services support Redis and JWT.
-- TypeScript container services support Postgres and JWT.
+- TypeScript container services support Postgres, SQLite, and JWT.
 
 Other language/runtime/framework combinations fail loudly.
 
