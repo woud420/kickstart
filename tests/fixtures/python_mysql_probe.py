@@ -138,8 +138,11 @@ async def main() -> None:
     await query(ADMIN_URL, f"CREATE USER '{name}'@'%%' IDENTIFIED BY %s", password)
     try:
         await query(ADMIN_URL, f"GRANT ALL PRIVILEGES ON `{name}`.* TO '{name}'@'%'")
-        plugin = await query(ADMIN_URL, "SELECT plugin FROM mysql.user WHERE user = %s", name)
-        assert plugin == (("caching_sha2_password",),), plugin
+        version = await query(ADMIN_URL, "SELECT VERSION()")
+        # MariaDB gives the user mysql_native_password, so the RSA login this guards is only taken on MySQL.
+        if "MariaDB" not in str(version[0][0]):
+            plugin = await query(ADMIN_URL, "SELECT plugin FROM mysql.user WHERE user = %s", name)
+            assert plugin == (("caching_sha2_password",),), plugin
         await check_database(url, name)
     finally:
         await query(ADMIN_URL, f"DROP USER IF EXISTS '{name}'@'%'")

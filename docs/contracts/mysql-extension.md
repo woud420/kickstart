@@ -127,6 +127,12 @@ a four-byte `utf8mb4` round trip, the health payload, that the only route is
 `/healthz` without `--example` and that example HTTP users are not stored in
 MySQL with it, and that `close_pool` leaves no server connections open.
 
+CI runs MySQL 8.4 only. Run by hand on 2026-12-08, the same test also passed on
+MySQL 8.0.46 and 9.7.4 and on MariaDB 12.3.4 and 13.1.2. On MariaDB the probe
+skips its `caching_sha2_password` check: MariaDB assigns
+`mysql_native_password` to the test user, so the first login does not take the
+RSA path and `cryptography` is not exercised there.
+
 To run it locally against a disposable server, generate a `--database mysql`
 service, install its main and dev groups into its own in-project virtualenv
 (the probe imports pytest), then point the test at that interpreter. The DSN's
@@ -146,6 +152,7 @@ connection failures or behavioural failures fail the test.
 
 - Rust, TypeScript, Go and C++ services, Python minimal services, and
   Cloudflare Workers.
-- MariaDB and MySQL versions other than 8.4 are not validated.
+- CI coverage for MariaDB and for MySQL versions other than 8.4. The contract
+  test runs against them by hand, as described under Tests.
 - TLS settings, pool sizing options, an ORM, a migration runner, and
   provisioning a server, volume, backups or replication.
