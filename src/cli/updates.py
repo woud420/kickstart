@@ -13,11 +13,12 @@ from src.model.dto.telemetry import CliUpgradeChecksumStatus, CliUpgradeErrorCat
 from src.model.dto.upgrade import UNKNOWN_TARGET_VERSION, UpgradeResult
 from src.telemetry.events import capture_cli_upgrade_terminal
 from src.utils.handoff import Handoff, HandoffPhase, activate, finalize, load_handoff, unknown_failure
-from src.utils.updater import check_for_update
 
 
 def upgrade() -> None:
     """Upgrade to the latest version."""
+    from src.utils.updater import check_for_update
+
     started_at = monotonic()
     result: UpgradeResult | None = None
     try:

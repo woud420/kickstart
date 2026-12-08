@@ -1,13 +1,26 @@
 """Generate the closed schema-4 shape from TypedDicts and validate its invariants."""
 
 import json
-from typing import Literal, NotRequired, Required, cast, get_args, get_origin, get_type_hints, is_typeddict
+from functools import cache
+from typing import (
+    TYPE_CHECKING,
+    Literal,
+    NotRequired,
+    Required,
+    cast,
+    get_args,
+    get_origin,
+    get_type_hints,
+    is_typeddict,
+)
 
-from jsonschema import Draft202012Validator
 from src.generator.managed_artifacts import ALL_MANAGED_DOCS, OWNERSHIP_PATH_PATTERN, WORKFLOW_PATTERN
 from src.generator.manifest_types import ParsedManifest, ScaffoldManifestV4, SystemScaffoldManifest
 from src.utils.errors import ManifestShapeError
 from src.utils.types import JsonValue
+
+if TYPE_CHECKING:
+    from jsonschema import Draft202012Validator
 
 
 def _shape(annotation: type) -> ParsedManifest:
@@ -158,9 +171,16 @@ def manifest_v4_schema() -> ParsedManifest:
     return schema
 
 
+@cache
+def _v4_validator() -> "Draft202012Validator":
+    from jsonschema import Draft202012Validator
+
+    return Draft202012Validator(manifest_v4_schema())
+
+
 def validate_v4_manifest(manifest: ParsedManifest) -> None:
     """Reject unsupported fields and shapes without discarding recorded metadata."""
-    errors = sorted(_V4_VALIDATOR.iter_errors(manifest), key=lambda e: (list(map(str, e.absolute_path)), e.message))
+    errors = sorted(_v4_validator().iter_errors(manifest), key=lambda e: (list(map(str, e.absolute_path)), e.message))
     if errors:
         error = errors[0]
         path = ".".join(map(str, error.absolute_path)) or "root"
@@ -173,6 +193,8 @@ def manifest_v4_schema_json() -> str:
 
 def validate_legacy_migration_source(manifest: ParsedManifest) -> None:
     """Reject metadata a format conversion would otherwise silently discard."""
+    from jsonschema import Draft202012Validator
+
     schema = _shape(SystemScaffoldManifest)
     schema["required"] = [
         "schema_version",
@@ -210,6 +232,3 @@ def _ownership_rules() -> ParsedManifest:
         "patternProperties": patterns,
         "additionalProperties": {"const": "seed"},
     }
-
-
-_V4_VALIDATOR = Draft202012Validator(manifest_v4_schema())

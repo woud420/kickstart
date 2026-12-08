@@ -18,7 +18,7 @@ from src.utils.handoff import HANDOFF_COMMAND, Handoff, HandoffMode
 
 
 @patch("src.cli.updates.capture_cli_upgrade_terminal")
-@patch("src.cli.updates.check_for_update")
+@patch("src.utils.updater.check_for_update")
 def test_upgrade_command(mock_check_for_update, mock_capture, runner):
     """Test the upgrade command calls check_for_update."""
     update_result = UpgradeResult(
@@ -45,7 +45,7 @@ def test_upgrade_command(mock_check_for_update, mock_capture, runner):
 )
 def test_upgrade_captures_unhandled_terminal_outcomes(error, outcome, category):
     with (
-        patch("src.cli.updates.check_for_update", side_effect=error),
+        patch("src.utils.updater.check_for_update", side_effect=error),
         patch("src.cli.updates.capture_cli_upgrade_terminal") as capture,
         pytest.raises(type(error)),
     ):

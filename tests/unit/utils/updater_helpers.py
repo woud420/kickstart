@@ -5,6 +5,8 @@ import tarfile
 import tempfile
 from pathlib import Path
 from unittest.mock import MagicMock
+
+import requests
 from src.utils import updater
 
 
@@ -90,4 +92,4 @@ def mock_current_release(monkeypatch, version: str = "1.0.0") -> None:
     response = MagicMock()
     response.raise_for_status.return_value = None
     response.json.return_value = payload
-    monkeypatch.setattr(updater.requests, "get", lambda *args, **kwargs: response)
+    monkeypatch.setattr(requests, "get", lambda *args, **kwargs: response)

@@ -4,8 +4,6 @@ from __future__ import annotations
 
 import os
 
-import requests
-
 from .logger import info, warn, success
 from .error_handling import handle_http_operations
 
@@ -13,6 +11,7 @@ from .error_handling import handle_http_operations
 @handle_http_operations("GitHub repository creation", default_return=False, log_errors=True)
 def create_repo(name: str) -> bool:
     """Create a repository under the authenticated user."""
+    import requests
 
     token = os.getenv("GITHUB_TOKEN")
     if not token:

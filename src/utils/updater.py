@@ -24,7 +24,6 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Optional, TypedDict, cast
 
-import requests
 from rich import print
 
 from src import __version__
@@ -184,6 +183,8 @@ def inspect_managed_layout() -> ManagedLayout:
 
 def fetch_release_info(url: str = RELEASE_URL) -> ReleaseInfo:
     """Return the GitHub Releases payload for the latest release."""
+    import requests
+
     response = requests.get(url, timeout=10)
     response.raise_for_status()
     return cast(ReleaseInfo, response.json())
@@ -191,6 +192,8 @@ def fetch_release_info(url: str = RELEASE_URL) -> ReleaseInfo:
 
 def download_to(url: str, destination: Path) -> None:
     """Stream `url` to `destination`. Raises on network/HTTP error."""
+    import requests
+
     with requests.get(url, stream=True, timeout=60) as response:
         response.raise_for_status()
         destination.write_bytes(response.content)
@@ -238,6 +241,8 @@ def check_for_update() -> UpgradeResult:
     the process replaces itself with the staged payload (see `src.utils.handoff`)
     and a later hop reports the terminal result instead.
     """
+    import requests
+
     started_at = time.time()
     print(f"[cyan]Checking for updates (current version: {__version__})...")
 
