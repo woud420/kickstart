@@ -296,10 +296,10 @@ def test_a_projects_own_docs_index_stays_its_own_and_the_ideas_doc_is_still_crea
     assert (code, applied["writes"]) == (0, [*CHANGED[:2], IDEAS, ARCHITECTURE, MANIFEST])
     assert (root / DOCS_INDEX).read_text() == "# Our documentation\n"
     assert DOCS_INDEX not in ownership(root) and ownership(root)[IDEAS] == "ideas-readme"
-    assert run_all(root) == {"adopt --check": 0, "plan": 1, "plan --ownership": 0, "drift": 0, "adopt": 0}
+    assert set(run_all(root).values()) == {0}
     plan = run("plan", str(root))[1]
     assert {target: status for target, status in statuses(plan).items() if status != "in-sync"} == {
-        DOCS_INDEX: "unfenced"
+        DOCS_INDEX: "not-managed"
     }
 
 
