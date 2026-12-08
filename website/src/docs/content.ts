@@ -148,7 +148,7 @@ export const documentationPages: readonly DocPage[] = [
       ] },
       { id: "extensions", title: "Add supported service extensions", blocks: [
         table(["Container service", "Extensions"], [
-          ["Python / FastAPI", "Postgres or SQLite, Redis, JWT"],
+          ["Python / FastAPI", "Postgres, SQLite or MySQL, Redis, JWT"],
           ["TypeScript", "Postgres or SQLite, JWT"],
           ["Rust", "SQLite, Redis, JWT"],
         ]),
@@ -179,7 +179,7 @@ export const documentationPages: readonly DocPage[] = [
           ["AGENTS.md", "Agent orientation: layout, commands, and boundaries"],
           ["CLAUDE.md", "Claude-specific discovery bridge"],
           ["Makefile", "The project's install, verification, and development targets"],
-          ["docs/", "Architecture, contracts, operations, decisions, and ideas; docs/README.md defines each category"],
+          ["docs/", "Architecture, contracts, operations, decisions, ideas, and plans; docs/README.md defines each category"],
           [".kickstart/scaffold.json", "Machine-readable scaffold choices and provenance"],
           [".agents/skills/", "Reusable project workflow guidance"],
         ]),
@@ -229,7 +229,7 @@ export const documentationPages: readonly DocPage[] = [
     sections: [
       { id: "adopt", title: "Check conformance", blocks: [
         code("kickstart adopt path/to/repo --check\nkickstart adopt path/to/repo --check --json"),
-        p("adopt --check is read-only. Level 1 checks the vendor-neutral repo artifacts without requiring a manifest. A repository with scaffold.json claims Level 2 and must also satisfy its manifest and managed-documentation contract. Recorded drift is included in the report."),
+        p("adopt --check is read-only. Level 1 checks the vendor-neutral repo artifacts without requiring a manifest. A repository with scaffold.json claims Level 2 and must also satisfy its manifest and managed-documentation contract. Recorded drift is included in the report. A root-level SPEC.md, rust-spec.md or PLAN-*.md file also fails the check: specifications and plans belong under docs/."),
         p("Exit 0 means the claimed level is satisfied; 1 means gaps or drift; 2 means a usage error."),
       ] },
       { id: "drift-and-plan", title: "Inspect managed drift", blocks: [
@@ -251,7 +251,7 @@ export const documentationPages: readonly DocPage[] = [
       ] },
       { id: "apply-standard", title: "Apply a newer standard", blocks: [
         code("kickstart plan path/to/repo\nkickstart adopt path/to/repo\nkickstart adopt path/to/repo --apply", "See the change, preview, then write"),
-        p("After upgrading kickstart, plan shows how the managed docs differ from the new standard. adopt without --check previews the fenced sections it would re-render, with their diffs, and writes nothing; adding --apply writes them. It needs scaffold.json, respects recorded ownership, and never adds a fence or touches seeds, Makefiles or workflows. Outside fences it does two things: it moves an older architecture README's Layout list below the fence, unchanged, and it creates docs/README.md and docs/ideas/README.md in a repository generated before they joined the standard, when no ownership record covers them and nothing is at their path, and records them in scaffold.json when it keeps ownership records."),
+        p("After upgrading kickstart, plan shows how the managed docs differ from the new standard. adopt without --check previews the fenced sections it would re-render, with their diffs, and writes nothing; adding --apply writes them. It needs scaffold.json, respects recorded ownership, and never adds a fence or touches seeds, Makefiles or workflows. Outside fences it does two things: it moves an older architecture README's Layout list below the fence, unchanged, and it creates docs/README.md, docs/ideas/README.md and docs/plans/README.md in a repository generated before they joined the standard, when no ownership record covers them and nothing is at their path, and records them in scaffold.json when it keeps ownership records."),
         p("Exit 0 means nothing is left for the managed docs; 1 means a managed doc is missing, unfenced, malformed, unreadable or blocked and was left alone; 2 means a usage error, no valid manifest, or a failed write."),
       ] },
       { id: "migration", title: "Review a manifest migration", blocks: [
@@ -298,7 +298,7 @@ export const documentationPages: readonly DocPage[] = [
           ["--lang, -l", "Language; defaults to python, subject to project-type support"],
           ["--runtime", "Service execution model or system platform profile"],
           ["--framework", "Python HTTP framework; fastapi by default, or minimal"],
-          ["--database", "Supported postgres or sqlite extension"],
+          ["--database", "Supported postgres, sqlite or mysql extension"],
           ["--cache", "Supported redis extension"],
           ["--auth", "Supported jwt extension"],
           ["--cloud", "System provider target; defaults to multi"],

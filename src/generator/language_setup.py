@@ -85,7 +85,7 @@ def python_service_content_files(*, framework: str | None = None) -> tuple[Conte
     """Return direct content files for Python services.
 
     The core template plan renders `.env.example` and, with `--example`, the
-    sample migration; the SQLite extension replaces the env file with its own.
+    sample migration; the SQLite and MySQL extensions replace the env file with their own.
     """
     smoke_test = PYTHON_MINIMAL_SMOKE_TEST_CONTENT if framework == "minimal" else PYTHON_FASTAPI_SMOKE_TEST_CONTENT
     return (ContentFile("tests/test_smoke.py", smoke_test),)

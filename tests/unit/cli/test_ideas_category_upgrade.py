@@ -46,12 +46,8 @@ def pre_change_repo(tmp_path: Path, *, ownership: bool = True, regions: bool = T
     (root / MANIFEST).write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n")
     if not regions:
         return root
-    swap(
-        root / "AGENTS.md",
-        "- Use `docs/ideas/` for proposals, experiments, and future directions.\n"
-        "- Read `docs/README.md` for category definitions and file naming rules.\n",
-        "",
-    )
+    swap(root / "AGENTS.md", "- Use `docs/ideas/` for proposals, experiments, and future directions.\n", "")
+    swap(root / "AGENTS.md", "- Read `docs/README.md` for category definitions and file naming rules.\n", "")
     swap(
         root / "docs/decisions/README.md",
         "Proposals, experiments, and future directions live in `docs/ideas/`; when one is resolved, "

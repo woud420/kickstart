@@ -141,7 +141,7 @@ def test_invalid_requests_are_refused_without_writing(
 @pytest.mark.parametrize(
     ("options", "fact", "allowed"),
     [
-        ({}, "extensions.database", ("postgres", "sqlite")),
+        ({}, "extensions.database", ("postgres", "sqlite", "mysql")),
         ({"framework": "minimal"}, "extensions.database", ()),
         ({"lang": "rust"}, "extensions.database", ("sqlite",)),
         ({"lang": "rust"}, "extensions.cache", ("redis",)),

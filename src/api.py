@@ -27,7 +27,7 @@ def create_service(name: str, lang: str, gh: bool, config: GeneratorConfig, *, h
         config: Configuration dictionary
         helm: Include Helm charts
         root: Root directory
-        database: Database extension (postgres: Python/FastAPI and TypeScript containers; sqlite: Python/FastAPI, Rust, and TypeScript containers)
+        database: Database extension (postgres: Python/FastAPI and TypeScript containers; sqlite: Python/FastAPI, Rust, and TypeScript containers; mysql: Python/FastAPI containers)
         cache: Cache extension (implemented: redis for Python/FastAPI and Rust container services)
         auth: Authentication extension (implemented: jwt for Python/FastAPI, Rust, and TypeScript container services)
         framework: HTTP framework (None for FastAPI default, minimal for standard library)

@@ -55,6 +55,7 @@ def test_create_success_python_with_helm_and_gh(
         "docs/operations",
         "docs/decisions",
         "docs/ideas",
+        "docs/plans",
     ])
 
     expected_template_calls = [
@@ -127,7 +128,7 @@ def test_create_rejects_unsupported_rust_service_extension_categories(option, kw
 @pytest.mark.parametrize(
     ("option", "value", "kwargs"),
     [
-        ("database", "mysql", {"database": "mysql"}),
+        ("database", "mongodb", {"database": "mongodb"}),
         ("cache", "memcached", {"cache": "memcached"}),
         ("auth", "oauth", {"auth": "oauth"}),
     ],
@@ -630,6 +631,7 @@ def test_create_cloudflare_worker_uses_worker_flow(mock_execute_create_flow, tmp
         "docs/operations",
         "docs/decisions",
         "docs/ideas",
+        "docs/plans",
     ]
     assert "architecture_title" not in kwargs
     assert architecture_title(kwargs["scaffold_contract"], "edge-api") == "edge-api Cloudflare Worker Architecture Notes"

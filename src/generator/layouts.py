@@ -16,6 +16,7 @@ def scaffold_contract_directories() -> list[str]:
         "docs/operations",
         "docs/decisions",
         "docs/ideas",
+        "docs/plans",
     ]
 
 
@@ -159,6 +160,7 @@ DIRECTORY_PURPOSES: dict[str, str] = {
     "docs/operations": "local development, validation, and deploy notes",
     "docs/decisions": "durable design decisions",
     "docs/ideas": "proposals, experiments, and future directions",
+    "docs/plans": "execution plans for accepted work",
     "docs": "project documentation",
     ".agents/skills": "repo-local agent skills, one directory per skill with a SKILL.md",
     ".kickstart": "machine-readable scaffold metadata",

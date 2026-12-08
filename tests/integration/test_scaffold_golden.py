@@ -18,6 +18,7 @@ REQUIRED_KEY_FILES = (
     "docs/contracts/README.md",
     "docs/decisions/README.md",
     "docs/ideas/README.md",
+    "docs/plans/README.md",
     "docs/operations/README.md",
     "wrangler.toml",
     "package.json",

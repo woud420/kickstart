@@ -8,8 +8,8 @@ one answer per tier.
 Tiers:
 
 - ``smoke``: the headline bootstrap case. Seconds with a warm cache.
-- ``pr``: what CI gates per pull request — the nine fast bootstrap cases
-  plus the scaffold-weight baseline check.
+- ``pr``: what CI gates per pull request — the fast bootstrap cases in
+  ``_PR_BOOTSTRAP_CASES`` plus the scaffold-weight baseline check.
 - ``full``: the whole bootstrap matrix, token savings with baselines, and
   the determinism + website-examples test suites. What the weekly run and
   release validation use.
@@ -78,6 +78,7 @@ _PR_BOOTSTRAP_CASES = (
     "python-cli-kickstart-like",
     "python-service",
     "python-service-sqlite",
+    "python-service-mysql",
     "typescript-worker",
     "typescript-service-sqlite",
     "rust-cli",

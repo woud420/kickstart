@@ -23,7 +23,7 @@ class ServiceExtensionSupport:
     auth: tuple[str, ...] = ()
 
 
-IMPLEMENTED_DATABASE_EXTENSIONS = ("postgres", "sqlite")
+IMPLEMENTED_DATABASE_EXTENSIONS = ("postgres", "sqlite", "mysql")
 IMPLEMENTED_CACHE_EXTENSIONS = ("redis",)
 IMPLEMENTED_AUTH_EXTENSIONS = ("jwt",)
 

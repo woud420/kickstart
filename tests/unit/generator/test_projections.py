@@ -75,6 +75,7 @@ def test_registry_ids_and_targets_are_stable() -> None:
         "operations-readme",
         "decisions-readme",
         "ideas-readme",
+        "plans-readme",
     ]
     assert [projection.target for projection in projections] == [
         "AGENTS.md",
@@ -85,6 +86,7 @@ def test_registry_ids_and_targets_are_stable() -> None:
         "docs/operations/README.md",
         "docs/decisions/README.md",
         "docs/ideas/README.md",
+        "docs/plans/README.md",
     ]
 
 
