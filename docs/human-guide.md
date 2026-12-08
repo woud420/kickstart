@@ -75,7 +75,7 @@ Each command's contract defines its exit codes and output.
 
 | Command | Use it to | Contract |
 | --- | --- | --- |
-| `kickstart plan REPO` | Show how each fenced managed doc differs from what the current standard renders from the manifest. Read-only. | [Plan Command Drift Scope](contracts/plan-drift-scope.md) |
+| `kickstart plan REPO` | Show how each fenced managed doc differs from what the current standard renders from the manifest. A doc the ownership map records as a seed, or does not record, is listed as `not-managed` and not compared. Read-only. | [Plan Command Drift Scope](contracts/plan-drift-scope.md) |
 | `kickstart drift REPO` | Check recorded managed docs, Makefile targets and CI job identities, and that each recorded manifest fact still has evidence in the repository. Read-only. | [Scaffold Drift](contracts/scaffold-drift.md) |
 | `kickstart adopt REPO` | `--check` reports the repo against the standard: Level 1 conformant without a manifest, Level 2 managed with one. Without `--check` it previews the fenced regions that differ from the current standard; `--apply` writes them. | [Adoption Tiers](contracts/adoption-tiers.md), [Managed Region Re-render](contracts/managed-region-rerender.md) |
 | `kickstart amend REPO` | Correct one recorded fact (`--set FACT=VALUE` or `--unset FACT`), such as an extension the project replaced, and re-render the regions rendered from it; `--apply` writes. | [Manifest Amendment](contracts/manifest-amendment.md) |

@@ -153,6 +153,11 @@ def test_an_empty_ownership_map_is_offered_only_the_missing_doc(tmp_path: Path) 
         PLANS: "created"
     }
     assert json.loads((root / MANIFEST).read_text())["ownership"] == {PLANS: "plans-readme"}
+    assert set(run_all(root).values()) == {0}
+    plan = run("plan", str(root))[1]
+    assert {target: status for target, status in statuses(plan).items() if status != "not-managed"} == {
+        PLANS: "in-sync"
+    }
 
 
 def test_a_plans_path_recorded_as_seed_is_never_created(tmp_path: Path) -> None:

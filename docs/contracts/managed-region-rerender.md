@@ -56,6 +56,16 @@ a usage error. The decision and its boundaries are recorded in
   manifest is written only to record the docs created above, no other file is
   created, and no fence is inserted.
 
+## What `kickstart plan` reports
+
+`kickstart plan` compares exactly the docs this command would re-render or
+create ([contract](plan-drift-scope.md)). A doc reported `not-managed` here is
+`not-managed` there: its content is never compared and it does not affect
+`plan`'s exit code. Once `--apply` has run without a finding, `plan` exits 0
+whatever the ownership map records: every managed doc, some, none, or no map
+at all. The reasons are in
+[Plan Follows Recorded Ownership](../decisions/plan-follows-recorded-ownership.md).
+
 ## Repositories generated before a doc joined the standard
 
 A repository generated before `docs/README.md`, `docs/ideas/` or `docs/plans/`
@@ -79,14 +89,12 @@ that ownership is unrecorded. A later `adopt` keeps each doc current while it
 carries kickstart's fence, and creates it again if it is deleted.
 
 An explicitly empty ownership map claims no managed regions. `--apply` creates
-and records each missing doc, but re-renders nothing else, so `plan`, which
-compares against the full standard, reports `content-drift` for every other
-managed doc whose wording the standard changed.
+and records each missing doc and re-renders nothing else. `plan` reports every
+other managed doc `not-managed`, as this command does, and exits 0.
 
 A `docs/README.md` the project already wrote stays the project's: it is
 `not-managed`, never written and not recorded, while the other docs are still
-created. `kickstart plan`, which compares against the full standard,
-reports the project's own file `unfenced`.
+created. `kickstart plan` reports it `not-managed` too.
 
 One step remains manual: optionally add the `docs/ideas/` and `docs/plans/`
 lines to the project-owned `## Layout` list in `docs/architecture/README.md`.

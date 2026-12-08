@@ -92,9 +92,9 @@ because nothing records that it was removed.
 
 A project that does not want one of these docs records its path as `seed` in
 `.kickstart/scaffold.json`, for example `"docs/README.md": "seed"`. `adopt`
-then never creates it, and `plan --ownership`, `drift` and `adopt` never check
-it. A project that already keeps its own `docs/README.md` needs to do nothing:
-an existing file is never written or recorded.
+then never creates it, and `plan`, `plan --ownership`, `drift` and `adopt`
+never check it. A project that already keeps its own `docs/README.md` needs to
+do nothing: an existing file is never written or recorded.
 
 An explicitly empty ownership map lists neither path, so a repository that
 claims no managed regions is offered both docs too. The dry run shows them

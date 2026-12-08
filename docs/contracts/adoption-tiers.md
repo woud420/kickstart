@@ -114,7 +114,8 @@ closes that gap with `adopt --apply`
 
 For schema-4 manifests with an explicit ownership map, fence readiness checks
 only recorded managed regions. Seed and unlisted files remain user-owned and
-do not require fences. An explicitly empty map claims no managed regions.
+do not require fences; `kickstart plan` reports them `not-managed`. An
+explicitly empty map claims no managed regions.
 Manifests without ownership records retain the registered projection fence
 check, including the architecture README's fence, for every managed doc except
 `docs/README.md`, `docs/ideas/README.md` and `docs/plans/README.md`: kickstart

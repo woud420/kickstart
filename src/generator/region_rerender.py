@@ -37,11 +37,11 @@ import re
 import stat
 from typing import Literal, cast
 
-from src.generator.docs_plan import DocsPlanTargetError, candidate_profiles
+from src.generator.docs_plan import DocsPlanTargetError, candidate_profiles, managed_scope
 from src.generator.guarded_write import FileSnapshot, check_snapshot, manifest_path, replace_snapshot, snapshot_file
 from src.generator.layouts import ARCHITECTURE_LAYOUT_OWNERSHIP
 from src.generator.managed_artifacts import ARCHITECTURE_ARTIFACT, DOCS_ADDED_AFTER_OWNERSHIP
-from src.generator.manifest_amend import managed_scope, plan_region
+from src.generator.manifest_amend import plan_region
 from src.generator.manifest_types import ParsedManifest
 from src.utils.types import JsonValue
 from src.generator.markers import find_fenced_region, replace_fenced_region
