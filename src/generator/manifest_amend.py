@@ -25,7 +25,7 @@ import json
 from pathlib import Path
 from typing import Literal
 
-from src.generator.docs_plan import DocsPlanTargetError, candidate_profiles
+from src.generator.docs_plan import DocsPlanTargetError, candidate_profiles, managed_scope
 from src.generator.guarded_write import (
     FileSnapshot,
     check_snapshot,
@@ -33,7 +33,6 @@ from src.generator.guarded_write import (
     replace_snapshot,
     snapshot_file,
 )
-from src.generator.managed_artifacts import UNRECORDED_OWNERSHIP_SCOPE
 from src.generator.manifest_types import ParsedManifest
 from src.generator.markers import find_fenced_region, replace_fenced_region
 from src.generator.projections import DocsProjection, ProjectionProfile, managed_docs_projections
@@ -414,20 +413,6 @@ def _dependent_regions(
         plan_region(root, projection, scope)
         for previous, projection in zip(before, after, strict=True)
         if previous.body != projection.body
-    )
-
-
-def managed_scope(contract: ScaffoldContract) -> frozenset[str]:
-    """Managed region ids the manifest records; without ownership records, the legacy fence scope.
-
-    Shared with ``kickstart adopt --apply`` (``src/generator/region_rerender.py``).
-    """
-    if contract.ownership is None:
-        return UNRECORDED_OWNERSHIP_SCOPE
-    return frozenset(
-        record.artifact_id
-        for record in contract.ownership
-        if record.classification == "managed-region" and record.artifact_id is not None
     )
 
 

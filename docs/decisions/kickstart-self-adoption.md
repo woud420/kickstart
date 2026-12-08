@@ -35,9 +35,11 @@ not a way to suppress missing fences in a managed scaffold: ownership must
 describe who maintains each file. How adoption scopes fence readiness to
 recorded ownership is in [adoption tiers](../contracts/adoption-tiers.md).
 
-`kickstart plan --json` enumerates the standard projection targets and may
-show these authored files as unfenced or missing; `kickstart plan --ownership
---json` inspects the recorded boundary. Neither rewrites them.
+`kickstart plan --json` enumerates the standard projection targets and reports
+these authored files `not-managed`
+([Plan Follows Recorded Ownership](plan-follows-recorded-ownership.md));
+`kickstart plan --ownership --json` inspects the recorded boundary. Neither
+rewrites them.
 
 ## Enforcement
 

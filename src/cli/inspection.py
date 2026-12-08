@@ -23,7 +23,9 @@ def plan(
     """Show how managed docs differ from the standard's render (read-only).
 
     Compares each fenced managed doc against what the current standard would
-    render from `.kickstart/scaffold.json`. `--ownership` instead checks the
+    render from `.kickstart/scaffold.json`. A doc the ownership map records as
+    a seed, or does not record, is the project's own: it is listed as
+    not-managed and never compared. `--ownership` instead checks the
     persisted regions and structural facts, excluding generated-once seeds.
     Exit codes: 0 = in sync, 1 = drift
     or structural findings, 2 = usage error (no repo or no plannable manifest).
@@ -42,9 +44,11 @@ def plan(
     else:
         print(f"[bold]Docs plan for {escape(str(report.root))}[/]")
         for entry in report.entries:
-            if entry.ok:
+            if entry.status == "in-sync":
                 suffix = f" (profile: {escape(entry.profile)})" if entry.profile else ""
                 print(f"  [green]{entry.status}[/]  {escape(entry.target)}{suffix}")
+            elif entry.ok:
+                print(f"  [green]{entry.status}[/]  {escape(entry.target)} ({escape(entry.detail)})")
             else:
                 print(f"  [red]{entry.status}[/]  {escape(entry.target)} ({escape(entry.detail)})")
                 if entry.diff:

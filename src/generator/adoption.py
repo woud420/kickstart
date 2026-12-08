@@ -33,8 +33,7 @@ from typing import Literal
 
 from src.generator.artifact_checks import has_check_target
 from src.generator.drift import DriftReport, inspect_drift
-from src.generator.docs_plan import DocsPlanTargetError, inspect_docs
-from src.generator.managed_artifacts import UNRECORDED_OWNERSHIP_SCOPE
+from src.generator.docs_plan import DocsPlanTargetError, inspect_docs, managed_scope
 from src.generator.scaffold_contract import MANIFEST_PATH, ScaffoldContract, load_parsed_manifest
 from src.generator.system_membership import recorded_member_system, records_system_member
 from src.utils.errors import DriftTargetError, KickstartError, ManifestShapeError
@@ -219,17 +218,7 @@ def _fence_readiness_status(resolved: Path) -> ArtifactStatus:
         manifest = _inspect_manifest(resolved / MANIFEST_PATH)
         if manifest.contract is None:
             raise DocsPlanTargetError(manifest.artifact.issue)
-        ownership = manifest.contract.ownership
-        artifact_ids = (
-            UNRECORDED_OWNERSHIP_SCOPE
-            if ownership is None
-            else frozenset(
-                record.artifact_id
-                for record in ownership
-                if record.classification == "managed-region" and record.artifact_id is not None
-            )
-        )
-        plan = inspect_docs(resolved, artifact_ids=artifact_ids)
+        plan = inspect_docs(resolved, artifact_ids=managed_scope(manifest.contract))
     except DocsPlanTargetError as error:
         return ArtifactStatus(
             path=FENCE_MANAGED_PATH,
