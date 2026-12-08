@@ -28,6 +28,19 @@ ownership fence. A manifest without a non-empty `project.name` is a usage error.
 `adopt --check` drift report reuse the same comparison; `drift` also checks
 Makefile targets, CI workflows and recorded facts.
 
+Which of these docs are compared follows the manifest's ownership, exactly as
+`kickstart adopt` scopes what it writes
+([contract](managed-region-rerender.md#what-is-written),
+[decision](../decisions/plan-follows-recorded-ownership.md)):
+
+| Manifest | Compared | `not-managed` |
+| --- | --- | --- |
+| `ownership` map | Docs recorded as managed regions. Also `docs/README.md`, `docs/ideas/README.md` or `docs/plans/README.md` when no record covers its path and nothing is at it: `would-create`, because `adopt --apply` creates it. | Docs recorded as `seed`, and every other unrecorded doc. An explicitly empty map leaves only a missing one of those three to report. |
+| No ownership records | Every managed doc except those three, and each of the three while nothing is at its path or its file carries kickstart's fence for it. | Anything else at one of the three paths: another file, a directory or a symlink. |
+
+A `not-managed` doc is the project's own. Its content is never compared and it
+does not affect the exit code.
+
 The architecture README's fence holds its title, intro, Selected Capabilities
 and Start Here, all derived from the manifest. Its `## Layout` list sits below
 the `kickstart:end` marker: generation seeds it once, the project owns and
@@ -41,10 +54,12 @@ the regions that `kickstart adopt REPO --apply` re-renders to match it
 ([contract](managed-region-rerender.md)). That is the flow for moving a
 repository to a newer kickstart.
 
-Statuses: `in-sync` (clean); `would-create`, `content-drift` (unified diff
-attached), `unfenced` (pre-fence scaffold or hand-written file — a structural
-fact, content never compared), `malformed-markers`, `unreadable` (all
-findings).
+Statuses: `in-sync`, `not-managed` (both clean); `would-create`,
+`content-drift` (unified diff attached), `unfenced` (pre-fence scaffold or
+hand-written file in the compared scope — a structural fact, content never
+compared), `malformed-markers`, `unreadable` (all findings). Every finding is
+either written by `kickstart adopt REPO --apply` or reported by it as left
+for the project.
 
 Schema 3.2 Worker manifests record `project.language`: TypeScript selects only
 the TypeScript Worker docs profile, and Rust selects only the default profile.

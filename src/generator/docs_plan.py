@@ -7,9 +7,16 @@ Makefile targets, CI workflows, artifact files — belongs to the schema-4.0
 drift check; inserting fences into pre-fence repos belongs to the adopt write
 path. Nothing here mutates the repository.
 
+The comparison follows the manifest's ownership as ``kickstart adopt`` does
+(``docs/contracts/managed-region-rerender.md``): the docs it would re-render
+or create are compared, and every other managed doc is the project's own.
+
 Statuses per managed artifact:
 
 - ``in-sync``: the fenced region matches a candidate render byte-for-byte.
+- ``not-managed``: ownership records the file as a seed, or does not record it
+  and something other than kickstart's fenced doc is at its path; never
+  compared and not a finding.
 - ``would-create``: the managed file is missing.
 - ``content-drift``: the fenced region differs (a unified diff against the
   closest candidate render is attached).
@@ -31,11 +38,13 @@ from __future__ import annotations
 
 import difflib
 import json
+import os
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
 
 from src.generator.artifact_checks import WORKING_TREE, ContentReader, owned_target
+from src.generator.managed_artifacts import DOCS_ADDED_AFTER_OWNERSHIP, UNRECORDED_OWNERSHIP_SCOPE
 from src.generator.markers import FencedRegion, find_fenced_region
 from src.generator.projections import (
     PROFILE_DEFAULT,
@@ -54,6 +63,7 @@ from src.utils.errors import KickstartError, ManifestShapeError, MarkerError
 
 PlanStatus = Literal[
     "in-sync",
+    "not-managed",
     "would-create",
     "content-drift",
     "unfenced",
@@ -62,6 +72,7 @@ PlanStatus = Literal[
 ]
 
 _MISSING_DETAIL = "managed file missing"
+_NOT_MANAGED_DETAIL = "ownership records this file as a seed or does not record it; not compared"
 
 
 class DocsPlanTargetError(KickstartError):
@@ -81,7 +92,7 @@ class DocsPlanEntry:
 
     @property
     def ok(self) -> bool:
-        return self.status == "in-sync"
+        return self.status in ("in-sync", "not-managed")
 
 
 @dataclass(frozen=True)
@@ -118,7 +129,12 @@ class DocsPlanReport:
 def inspect_docs(
     root: Path, *, artifact_ids: frozenset[str] | None = None, reader: ContentReader = WORKING_TREE
 ) -> DocsPlanReport:
-    """Plan the managed docs of an existing repository, read-only."""
+    """Plan the managed docs of an existing repository, read-only.
+
+    ``artifact_ids`` compares exactly those docs. Without it every managed doc
+    gets an entry, compared when ``kickstart adopt`` would re-render or create
+    it and ``not-managed`` otherwise.
+    """
     if not root.is_dir():
         raise DocsPlanTargetError(f"plan target '{root}' is not an existing directory")
     resolved = root.resolve()
@@ -127,12 +143,55 @@ def inspect_docs(
     profiles = candidate_profiles(contract)
     renders = tuple(managed_docs_projections(contract, project_name, profile) for profile in profiles)
 
+    if artifact_ids is not None:
+        entries = tuple(
+            _plan_entry(resolved, profiles, variants, reader)
+            for variants in zip(*renders, strict=True)
+            if variants[0].id in artifact_ids
+        )
+        return DocsPlanReport(root=resolved, entries=entries)
+
+    scope = managed_scope(contract)
+    recorded = None if contract.ownership is None else frozenset(record.path for record in contract.ownership)
     entries = tuple(
-        _plan_entry(resolved, profiles, variants, reader)
+        _scoped_entry(resolved, _plan_entry(resolved, profiles, variants, reader), scope, recorded)
         for variants in zip(*renders, strict=True)
-        if artifact_ids is None or variants[0].id in artifact_ids
     )
     return DocsPlanReport(root=resolved, entries=entries)
+
+
+def managed_scope(contract: ScaffoldContract) -> frozenset[str]:
+    """Managed region ids the manifest records; without ownership records, the legacy fence scope.
+
+    Shared by ``kickstart plan``, ``amend``, ``adopt`` and ``adopt --check``.
+    """
+    if contract.ownership is None:
+        return UNRECORDED_OWNERSHIP_SCOPE
+    return frozenset(
+        record.artifact_id
+        for record in contract.ownership
+        if record.classification == "managed-region" and record.artifact_id is not None
+    )
+
+
+def _scoped_entry(
+    resolved: Path, entry: DocsPlanEntry, scope: frozenset[str], recorded: frozenset[str] | None
+) -> DocsPlanEntry:
+    """Keep the entry for a doc ``kickstart adopt`` would re-render or create; any other doc is ``not-managed``.
+
+    Mirrors ``region_rerender._plan_entry``. A doc added to the standard after
+    ownership was recorded, which no record covers, is created while nothing
+    (a file, a directory or a symlink) is at its path and, without ownership
+    records, kept current while its file carries kickstart's fence.
+    """
+    if entry.artifact_id in scope:
+        return entry
+    if entry.artifact_id in DOCS_ADDED_AFTER_OWNERSHIP and (recorded is None or entry.target not in recorded):
+        if not os.path.lexists(resolved / entry.target):
+            return entry
+        if recorded is None and entry.status in ("in-sync", "content-drift"):
+            return entry
+    return DocsPlanEntry(entry.artifact_id, entry.target, "not-managed", detail=_NOT_MANAGED_DETAIL)
 
 
 def _contract_from_repo(resolved: Path, reader: ContentReader) -> tuple[ScaffoldContract, str]:
