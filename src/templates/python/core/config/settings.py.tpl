@@ -20,6 +20,9 @@ class Settings(BaseSettings):
 {% if database|default('') == 'sqlite' %}
     sqlite_path: Path = Path("data/app.sqlite3")
 {% endif %}
+{% if database|default('') == 'mysql' %}
+    database_url: str = "mysql://app:app@127.0.0.1:3306/app"
+{% endif %}
 
 
 @lru_cache

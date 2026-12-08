@@ -29,6 +29,7 @@ Execution model:
 
 Implemented service extensions:
 
+- `--database mysql` (Python/FastAPI containers; see the [MySQL contract](contracts/mysql-extension.md))
 - `--database postgres`
 - `--database sqlite` (Python/FastAPI and TypeScript containers; see the [SQLite contract](contracts/sqlite-extension.md))
 - `--cache redis`
@@ -36,7 +37,7 @@ Implemented service extensions:
 
 Support is intentionally narrow:
 
-- Python/FastAPI container services support Postgres, SQLite, Redis, and JWT.
+- Python/FastAPI container services support Postgres, SQLite, MySQL, Redis, and JWT.
 - Rust container services support Redis and JWT.
 - TypeScript container services support Postgres, SQLite, and JWT.
 
@@ -46,13 +47,14 @@ Sample code:
 
 - `--example` adds sample users code to a Python/FastAPI container service: an
   in-memory `/users` route, service, entities and DTOs, plus a users migration
-  (the Postgres users schema with `--database postgres`; SQLite keeps its own
-  seed). Every other service profile and project type refuses it.
+  (the Postgres users schema with `--database postgres`; SQLite and MySQL keep
+  their own seeds). Every other service profile and project type refuses it.
 - Without it, a Python service has its health route, its smoke test, and only
   the files its extensions add. `.env.example` lists exactly the generated
   `Settings` fields: `SERVICE_NAME`, `ENVIRONMENT`, `HOST` and `PORT`, plus
-  `SQLITE_PATH` with SQLite. The Postgres, Redis and JWT helpers take their URL
-  or secret as an argument, so they add no settings.
+  `SQLITE_PATH` with SQLite or `DATABASE_URL` with MySQL. The Postgres, Redis
+  and JWT helpers take their URL or secret as an argument, so they add no
+  settings.
 - The manifest does not record `--example`; the sample files are seeds you own.
 
 For Python, selecting Postgres and JWT supplies independent helpers, not a

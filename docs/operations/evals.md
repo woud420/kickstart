@@ -191,7 +191,7 @@ stays off `PATH`, with the newest Python and Poetry you have:
 ```bash
 POETRY=$(command -v poetry) PYTHONPATH=$(pwd) "$(poetry env info --path)/bin/python" scripts/bootstrap_eval.py \
   --python "$(command -v python3.15)" \
-  --cases python-cli-kickstart-like python-lib python-service python-service-sqlite python-service-example python-service-minimal \
+  --cases python-cli-kickstart-like python-lib python-service python-service-sqlite python-service-mysql python-service-example python-service-minimal \
   --output-root /tmp/kickstart-python-canary \
   --cache-root /tmp/kickstart-eval-cache \
   --report /tmp/kickstart-python-canary.md

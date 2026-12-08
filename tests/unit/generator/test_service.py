@@ -128,7 +128,7 @@ def test_create_rejects_unsupported_rust_service_extension_categories(option, kw
 @pytest.mark.parametrize(
     ("option", "value", "kwargs"),
     [
-        ("database", "mysql", {"database": "mysql"}),
+        ("database", "mongodb", {"database": "mongodb"}),
         ("cache", "memcached", {"cache": "memcached"}),
         ("auth", "oauth", {"auth": "oauth"}),
     ],

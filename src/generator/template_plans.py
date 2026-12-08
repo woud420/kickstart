@@ -95,8 +95,8 @@ def python_service_example_templates(database: str | None) -> tuple[TemplateConf
     """Return the sample users domain that ``create service --example`` adds.
 
     The migration follows the database: the generic users schema without one, the
-    Postgres users/profiles schema with Postgres. SQLite keeps its own seed, which
-    its extension writes and its generated tests apply.
+    Postgres users/profiles schema with Postgres. SQLite and MySQL keep their own
+    seeds, which their extensions write.
     """
     migrations = {
         None: "python/core/migrations/001_initial.sql.tpl",
