@@ -61,7 +61,7 @@ def scaffold_docs_projections(contract: ScaffoldContract, profile: ProjectionPro
     bodies = (
         agent_map_content(contract, profile), claude_pointer_content(), agents_skills_readme_content(),
         docs_index_content(), contracts_content(contract, profile), operations_content(contract, profile),
-        decisions_content(), ideas_content(),
+        decisions_content(), ideas_content(), plans_content(),
     )
     return tuple(_fenced_projection(artifact.id, artifact.target, body)
                  for artifact, body in zip(MANAGED_DOCS, bodies, strict=True))
@@ -111,7 +111,9 @@ def agent_map_content(contract: ScaffoldContract, profile: ProjectionProfile = P
         "- Use `docs/decisions/` for durable design decisions; research artifacts land "
         "there as `*-research.md`.\n"
         "- Use `docs/ideas/` for proposals, experiments, and future directions.\n"
-        "- Read `docs/README.md` for category definitions and file naming rules.\n\n"
+        f"{_PLANS_LINE}"
+        "- Read `docs/README.md` for category definitions and file naming rules.\n"
+        f"{_ROOT_LINE}\n"
         "## Validation\n"
         f"{_validation_lines(contract)}\n"
         "## Skills\n"
@@ -128,6 +130,15 @@ def agent_map_content(contract: ScaffoldContract, profile: ProjectionProfile = P
         "- Managed docs are wrapped in `kickstart:begin`/`kickstart:end` comment fences: "
         "do not edit inside a fence; add your content outside it.\n"
     )
+
+
+_PLANS_LINE = (
+    "- Use `docs/plans/` for execution plans; plans are snapshots whose durable content graduates into "
+    "contracts, decisions, and architecture.\n"
+)
+_ROOT_LINE = (
+    "- The repository root holds entry points and build files only; specifications and plans live under `docs/`.\n"
+)
 
 
 _LIFECYCLE_GLOSSES = (
@@ -195,12 +206,16 @@ def docs_index_content() -> str:
         "and operational procedures.\n"
         "- [Decisions](decisions/README.md) — accepted or durably rejected choices, with context, rationale, "
         "and consequences.\n"
-        "- [Ideas](ideas/README.md) — unimplemented proposals, experiments, and future directions.\n\n"
+        "- [Ideas](ideas/README.md) — unimplemented proposals, experiments, and future directions.\n"
+        "- [Plans](plans/README.md) — execution plans for accepted work; each is a snapshot whose durable content "
+        "graduates into contracts, decisions, and architecture.\n\n"
         "## File names\n\n"
         "Use `docs/<category>/<descriptive-topic>.md` with a lowercase kebab-case name and one durable subject per "
         "document. Reserve `README.md` for folder orientation. Keep dates, authors, lifecycle words such as `draft`, "
         "`final` or `latest`, and version suffixes out of file names; put lifecycle status in the document. "
-        "Decision numbers are optional.\n"
+        "Decision numbers are optional.\n\n"
+        "Specifications and plans live here, not at the repository root, which holds entry points and build files "
+        "only: a specification belongs in `contracts/` or `architecture/`, a plan in `plans/`.\n"
     )
 
 
@@ -348,6 +363,19 @@ def ideas_content() -> str:
     )
 
 
+def plans_content() -> str:
+    """Render ``docs/plans/README.md``."""
+    return (
+        "# Plans\n\n"
+        "Record execution plans for accepted work here, one plan per file named after the effort it plans, and "
+        "state each plan's date and status in the document. Proposals that are not accepted yet belong in "
+        "`docs/ideas/`.\n\n"
+        "A plan is a snapshot: once executed, it is not updated. Its durable content graduates into "
+        "`docs/contracts/`, `docs/decisions/`, and `docs/architecture/`, and the plan stays as the record of "
+        "how the work was planned.\n"
+    )
+
+
 def _worker_agent_map_content(contract: ScaffoldContract) -> str:
     deploy_command = contract.resolved_lifecycle().deploy or "make deploy"
     return (
@@ -358,7 +386,9 @@ def _worker_agent_map_content(contract: ScaffoldContract) -> str:
         "records the contract as machine-readable scaffold state for tooling.\n\n"
         "## Documentation\n"
         "- Read `docs/README.md` for category definitions and file naming rules.\n"
-        "- Use `docs/ideas/` for proposals, experiments, and future directions.\n\n"
+        "- Use `docs/ideas/` for proposals, experiments, and future directions.\n"
+        f"{_PLANS_LINE}"
+        f"{_ROOT_LINE}\n"
         "## Code, tests, and config\n"
         "- Worker code: `src/index.ts`\n"
         "- Contract tests: `tests/worker.test.ts`\n"
@@ -380,7 +410,8 @@ def _worker_agent_map_content(contract: ScaffoldContract) -> str:
         "- `docs/README.md`\n"
         "- `docs/contracts/README.md`\n"
         "- `docs/operations/README.md`\n"
-        "- `docs/ideas/README.md`\n\n"
+        "- `docs/ideas/README.md`\n"
+        "- `docs/plans/README.md`\n\n"
         "Regenerate with kickstart when scaffold conventions change.\n"
     )
 

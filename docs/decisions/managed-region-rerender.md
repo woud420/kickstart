@@ -26,6 +26,8 @@ all-or-nothing.
 them and nothing is at their path, and adds their ownership entries to a
 manifest that has an ownership map. Those docs and that manifest write form
 their own all-or-nothing unit; the regions stay independent of it.
+[Plans and Root Placement](plans-and-root-placement.md) (2026-12-08) adds
+`docs/plans/README.md` to those docs.
 
 ## Why
 

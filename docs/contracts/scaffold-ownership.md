@@ -15,7 +15,7 @@ POSIX paths. Each compact typed tag identifies one generated artifact's scope:
 | Tags | Classification | Bounded check |
 | --- | --- | --- |
 | `seed` | Generated once, project-owned | Excluded from inspection |
-| `agent-map`, `claude-pointer`, `agents-skills-readme`, `docs-index`, `contracts-readme`, `operations-readme`, `decisions-readme`, `ideas-readme`, `architecture-readme` | Managed fenced region | Compare only the named fence with the current standard's render |
+| `agent-map`, `claude-pointer`, `agents-skills-readme`, `docs-index`, `contracts-readme`, `operations-readme`, `decisions-readme`, `ideas-readme`, `plans-readme`, `architecture-readme` | Managed fenced region | Compare only the named fence with the current standard's render |
 | `make-check` | Co-owned structural artifact | Check a simple literal `check` target declaration, including target lists |
 | `workflow-presence` | Co-owned structural artifact | Verify file presence, UTF-8 readability and nonempty content |
 | `manifest-shape` | Tool-state structural artifact | Validate the manifest's current schema |
@@ -24,9 +24,9 @@ The shared `managed_artifacts.py` registry supplies approved paths and fence IDs
 to generation, the schema and the consumer; every managed region is
 content-compared. The schema rejects unsupported tags, unsafe paths, mismatched
 region identities and promotion of application files into managed regions. A tag may be changed to `seed` to exclude
-a path from this scoped inspection; removing an entry also removes it from scope. For `docs/README.md` and
-`docs/ideas/README.md`, record `seed` rather than removing the entry: `adopt --apply` creates either doc when the map
-does not list its path and nothing is there.
+a path from this scoped inspection; removing an entry also removes it from scope. For `docs/README.md`,
+`docs/ideas/README.md` and `docs/plans/README.md`, record `seed` rather than removing the entry: `adopt --apply`
+creates any of them when the map does not list its path and nothing is there.
 
 ## Persistence boundary
 
@@ -42,7 +42,7 @@ Ownership is optional for older schema-4 manifests. Migration from 3.x leaves it
 unrecorded. Current user files, even when fenced, do not establish historical
 ownership, generated bases or original-file hashes. No such hashes are persisted.
 [`kickstart amend`](manifest-amendment.md) leaves this map unchanged and re-renders only recorded managed regions that depend on the fact it changes; seeds are never written.
-[`kickstart adopt --apply`](managed-region-rerender.md) re-renders only recorded managed regions and changes this map only to add an entry for each doc it creates: `docs/README.md` or `docs/ideas/README.md` when the map does not list the path and nothing is there ([decision](../decisions/adopt-creates-added-docs.md)). It never adds this map to a manifest that has none. Seeds and unrecorded files that exist are never written.
+[`kickstart adopt --apply`](managed-region-rerender.md) re-renders only recorded managed regions and changes this map only to add an entry for each doc it creates: `docs/README.md`, `docs/ideas/README.md` or `docs/plans/README.md` when the map does not list the path and nothing is there ([decision](../decisions/adopt-creates-added-docs.md)). It never adds this map to a manifest that has none. Seeds and unrecorded files that exist are never written.
 
 ## Read-only consumer
 

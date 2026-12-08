@@ -27,6 +27,7 @@ Outputs:
 - `docs/operations/`
 - `docs/decisions/`
 - `docs/ideas/`
+- `docs/plans/`
 - `.kickstart/scaffold.json`
 - optional GitHub repository creation
 

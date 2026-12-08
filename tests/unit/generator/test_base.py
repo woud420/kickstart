@@ -72,6 +72,7 @@ def test_create_scaffold_contract_docs(base_generator, tmp_path):
         assert (tmp_path / "docs/decisions/README.md").exists()
         assert (tmp_path / "docs/README.md").exists()
         assert (tmp_path / "docs/ideas/README.md").exists()
+        assert (tmp_path / "docs/plans/README.md").exists()
         manifest = json.loads((tmp_path / ".kickstart/scaffold.json").read_text())
         assert manifest["schema_version"] == "4.0"
         assert manifest["project"] == {

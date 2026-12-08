@@ -27,6 +27,7 @@ Every project type gets:
 - `docs/operations/`: project-specific development, validation, packaging, deployment, and runbook notes.
 - `docs/decisions/`: durable architecture and implementation decisions.
 - `docs/ideas/`: proposals, experiments, and future directions that are not decisions yet.
+- `docs/plans/`: execution plans for accepted work. A plan is a snapshot: once executed it is not updated, and its durable content graduates into `docs/contracts/`, `docs/decisions/`, and `docs/architecture/`.
 - `.kickstart/scaffold.json`: kickstart's machine-readable scaffold state (tooling input; not part of the orientation surface).
 - `.github/workflows/ci.yml`: per-language GitHub Actions workflow that runs `make check` (lint + typecheck + tests) on push and pull requests. The workflow is emitted for every standalone service, CLI, library, and frontend; system scaffolds emit `build.yml` and `test.yml` at the same path instead, plus `deploy.yml` for every system runtime except `local`. A system member (see below) gets no `.github/` directory: its system root's `test.yml` runs its `make check`.
 - `.github/dependabot.yml` configures weekly updates for GitHub Actions and the dependency ecosystems used by the scaffold. You own this file after generation. For a system, add any contained projects you want Dependabot to scan to the root configuration.
@@ -35,6 +36,8 @@ This list describes generation guarantees. Adoption checks a smaller, tiered
 interface; see [Adoption Tiers](contracts/adoption-tiers.md).
 
 There is no separate root architecture document. `docs/architecture/` is the canonical architecture location.
+
+The repository root holds entry points and build files only. Specifications and plans live under `docs/`: a specification in `docs/contracts/` or `docs/architecture/`, a plan in `docs/plans/`. Generation writes no specification or plan file, and `kickstart adopt --check` reports a root-level `SPEC.md`, `rust-spec.md` or `PLAN-*.md` file ([rule](contracts/adoption-tiers.md#root-level-specification-and-plan-files)).
 
 ## Generator provenance
 

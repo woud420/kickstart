@@ -1023,6 +1023,12 @@
                 "seed",
                 "operations-readme"
               ]
+            },
+            "^docs/plans/README\\.md$": {
+              "enum": [
+                "seed",
+                "plans-readme"
+              ]
             }
           },
           "propertyNames": {
@@ -1214,6 +1220,7 @@
           "operations-readme",
           "decisions-readme",
           "ideas-readme",
+          "plans-readme",
           "architecture-readme",
           "make-check",
           "workflow-presence",
