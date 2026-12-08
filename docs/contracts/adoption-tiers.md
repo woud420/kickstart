@@ -106,9 +106,9 @@ Pre-fence scaffolds without recorded ownership report `not fence-managed`
 gaps by design. No command inserts a fence: `adopt --apply` reports these docs
 `unfenced` and leaves them alone. Recorded `content-drift` on a fenced
 managed doc is fixed by `adopt --apply`; the drift detail says so. A
-repository generated before `docs/ideas/` joined Level 1 closes that gap with
-`adopt --apply`
-([contract](managed-region-rerender.md#repositories-generated-before-docsideas)).
+repository generated before `docs/ideas/` or `docs/plans/` joined Level 1
+closes that gap with `adopt --apply`
+([contract](managed-region-rerender.md#repositories-generated-before-a-doc-joined-the-standard)).
 
 ## Recorded ownership scope
 
@@ -117,9 +117,9 @@ only recorded managed regions. Seed and unlisted files remain user-owned and
 do not require fences. An explicitly empty map claims no managed regions.
 Manifests without ownership records retain the registered projection fence
 check, including the architecture README's fence, for every managed doc except
-`docs/README.md` and `docs/ideas/README.md`: kickstart recorded ownership before
-it first generated those two, so such a repository never had them. All Level 1
-requirements still apply.
+`docs/README.md`, `docs/ideas/README.md` and `docs/plans/README.md`: kickstart
+recorded ownership before it first generated those three, so such a repository
+never had them. All Level 1 requirements still apply.
 
 A passing check proves only these bounded checks for the declared scope at the
 claimed level. It does not certify the contents of user-owned prose, or prove

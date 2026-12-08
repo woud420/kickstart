@@ -13,6 +13,10 @@ and named once, `DOCS_ADDED_AFTER_OWNERSHIP` in
 `src/generator/managed_artifacts.py`. Every other missing managed doc is still
 reported and left alone.
 
+[Plans and Root Placement](plans-and-root-placement.md) (2026-12-08) adds
+`docs/plans/README.md` (`plans-readme`) to the list. Everything below applies
+to it as it does to the other two.
+
 A doc on the list is created only when no ownership record covers its path
 and nothing (a file, a directory or a symlink) is at that path. It is written
 exactly as generation writes it. When the manifest has an `ownership` map,
