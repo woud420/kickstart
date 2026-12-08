@@ -51,6 +51,21 @@ def test_rust_container_accepts_jwt_auth_extension() -> None:
     assert selection.auth == "jwt"
 
 
+def test_rust_container_accepts_sqlite_database_extension() -> None:
+    selection = validate_service_extensions(
+        language="rust",
+        runtime="container",
+        framework=None,
+        database="sqlite",
+        cache="redis",
+        auth="jwt",
+    )
+
+    assert selection.database == "sqlite"
+    assert selection.cache == "redis"
+    assert selection.auth == "jwt"
+
+
 def test_typescript_container_accepts_postgres_database_extension() -> None:
     selection = validate_service_extensions(
         language="typescript",

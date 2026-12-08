@@ -3,6 +3,7 @@ from pathlib import Path
 import logging
 from src.generator.base import BaseGenerator
 from src.generator.language_setup import (
+    RUST_SQLITE_TEMPLATES,
     cpp_service_content_files,
     go_service_content_files,
     go_service_content_templates,
@@ -186,6 +187,9 @@ class ServiceGenerator(BaseGenerator):
         overrides: dict[str, TemplateVars] = {}
         if self.lang == "rust":
             cargo_vars: dict[str, TemplateValue] = {}
+            if self.database == "sqlite":
+                cargo_vars["database"] = "sqlite"
+                overrides[".gitignore"] = {"database": "sqlite"}
             if self.cache == "redis":
                 cargo_vars["cache"] = "redis"
             if self.auth == "jwt":
@@ -377,18 +381,24 @@ class ServiceGenerator(BaseGenerator):
         """
         include_redis_cache = self.cache == "redis"
         include_jwt_auth = self.auth == "jwt"
+        include_sqlite_database = self.database == "sqlite"
         self.write_template_content_files(
             rust_service_content_templates(
                 include_redis_cache=include_redis_cache,
                 include_jwt_auth=include_jwt_auth,
+                include_sqlite_database=include_sqlite_database,
             )
         )
+        if include_sqlite_database:
+            self.write_template_configs(RUST_SQLITE_TEMPLATES)
         if include_redis_cache:
             self.write_template("src/clients/cache.rs", "rust/extensions/cache/redis.rs.tpl")
         if include_jwt_auth:
             self.write_template("src/handler/auth.rs", "rust/extensions/auth/jwt.rs.tpl")
 
         env_content = DEFAULT_ENV_EXAMPLE
+        if include_sqlite_database:
+            env_content += "SQLITE_PATH=data/app.sqlite3\n"
         if include_redis_cache:
             env_content += "REDIS_URL=redis://127.0.0.1:6379/0\n"
         if include_jwt_auth:
