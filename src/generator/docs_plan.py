@@ -186,11 +186,11 @@ def _scoped_entry(
     """
     if entry.artifact_id in scope:
         return entry
-    unlisted = entry.artifact_id in DOCS_ADDED_AFTER_OWNERSHIP and (recorded is None or entry.target not in recorded)
-    fenced = recorded is None and entry.status in ("in-sync", "content-drift")
-    absent = entry.status == "would-create" and not os.path.lexists(resolved / entry.target)
-    if unlisted and (fenced or absent):
-        return entry
+    if entry.artifact_id in DOCS_ADDED_AFTER_OWNERSHIP and (recorded is None or entry.target not in recorded):
+        if not os.path.lexists(resolved / entry.target):
+            return entry
+        if recorded is None and entry.status in ("in-sync", "content-drift"):
+            return entry
     return DocsPlanEntry(entry.artifact_id, entry.target, "not-managed", detail=_NOT_MANAGED_DETAIL)
 
 

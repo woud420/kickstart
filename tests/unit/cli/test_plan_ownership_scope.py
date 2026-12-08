@@ -2,6 +2,7 @@
 
 import json
 from pathlib import Path
+import shutil
 
 import pytest
 from typer.testing import CliRunner
@@ -14,6 +15,7 @@ runner = CliRunner()
 MANIFEST = ".kickstart/scaffold.json"
 AGENTS = "AGENTS.md"
 DOCS_INDEX = "docs/README.md"
+IDEAS = "docs/ideas/README.md"
 OPERATIONS = "docs/operations/README.md"
 NOT_COMPARED = "ownership records this file as a seed or does not record it; not compared"
 ALL_COMMANDS = [("adopt", "--check"), ("plan",), ("plan", "--ownership"), ("drift",), ("adopt",)]
@@ -162,3 +164,18 @@ def test_anything_at_an_unlisted_added_docs_path_is_the_projects_own(tmp_path: P
     code_adopt, dry_run = run("adopt", str(root))
     assert (code, code_adopt) == (0, 0)
     assert not_managed(plan, "status") == not_managed(dry_run, "action") == {DOCS_INDEX}
+
+
+def test_an_added_doc_behind_a_symlinked_directory_is_a_finding_for_both_commands(tmp_path: Path) -> None:
+    root = service(tmp_path)
+    edit_ownership(root, "unlisted", IDEAS)
+    shutil.rmtree(root / "docs/ideas")
+    (tmp_path / "outside").mkdir()
+    (root / "docs/ideas").symlink_to(tmp_path / "outside", target_is_directory=True)
+
+    code, plan = run("plan", str(root))
+    code_adopt, dry_run = run("adopt", str(root))
+    assert (code, code_adopt) == (1, 1)
+    assert next(entry["status"] for entry in plan["entries"] if entry["target"] == IDEAS) == "unreadable"
+    assert next(entry["action"] for entry in dry_run["entries"] if entry["target"] == IDEAS) == "blocked"
+    assert not list((tmp_path / "outside").iterdir())
