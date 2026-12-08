@@ -55,6 +55,7 @@ def test_create_success_python_with_helm_and_gh(
         "docs/operations",
         "docs/decisions",
         "docs/ideas",
+        "docs/plans",
     ])
 
     expected_template_calls = [
@@ -608,6 +609,7 @@ def test_create_cloudflare_worker_uses_worker_flow(mock_execute_create_flow, tmp
         "docs/operations",
         "docs/decisions",
         "docs/ideas",
+        "docs/plans",
     ]
     assert "architecture_title" not in kwargs
     assert architecture_title(kwargs["scaffold_contract"], "edge-api") == "edge-api Cloudflare Worker Architecture Notes"

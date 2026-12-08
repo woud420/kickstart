@@ -302,6 +302,7 @@ def test_report_json_shape(tmp_path: Path) -> None:
         "operations-readme",
         "decisions-readme",
         "ideas-readme",
+        "plans-readme",
         "architecture-readme",
     }
 

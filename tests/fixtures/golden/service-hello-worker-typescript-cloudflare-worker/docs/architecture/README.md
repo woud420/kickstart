@@ -23,5 +23,6 @@ This list is the project's to maintain: keep it current as directories change. k
 - `docs/decisions/` — durable design decisions
 - `docs/ideas/` — proposals, experiments, and future directions
 - `docs/operations/` — local development, validation, and deploy notes
+- `docs/plans/` — execution plans for accepted work
 - `src/` — application source
 - `tests/` — project tests

@@ -97,6 +97,7 @@ class TestServiceCreation:
             "docs/operations",
             "docs/decisions",
             "docs/ideas",
+            "docs/plans",
             ".kickstart",
             ".agents/skills",
         ]
@@ -401,6 +402,7 @@ class TestProjectStructure:
             "docs/operations",
             "docs/decisions",
             "docs/ideas",
+            "docs/plans",
             ".kickstart",
             ".agents/skills",
         ):

@@ -12,6 +12,8 @@ import src.generator.adoption as adoption
 from src.generator.adoption import (
     LEVEL1_ARTIFACTS,
     MANIFEST_PATH,
+    MISPLACED_ROOT_NAMES,
+    MISPLACED_ROOT_PATTERN,
     AdoptionTargetError,
     inspect_repo,
 )
@@ -47,6 +49,7 @@ def scaffold_conformant_repo(root: Path) -> None:
         "docs/operations",
         "docs/decisions",
         "docs/ideas",
+        "docs/plans",
         ".github/workflows",
     ):
         (root / directory).mkdir(parents=True)
@@ -384,3 +387,41 @@ def test_adoption_contract_lists_exactly_the_level_1_artifacts() -> None:
     contract = (REPO_ROOT / "docs/contracts/adoption-tiers.md").read_text(encoding="utf-8")
     level1 = contract.split("\n## Level 1 — conformant\n", 1)[1].split("\n## ", 1)[0]
     assert re.findall(r"^- `([^`]+)`", level1, re.M) == list(LEVEL1_ARTIFACTS)
+
+
+def test_adoption_contract_states_exactly_the_misplaced_root_names() -> None:
+    contract = (REPO_ROOT / "docs/contracts/adoption-tiers.md").read_text(encoding="utf-8")
+    section = contract.split("\n## Root-level specification and plan files\n", 1)[1].split("\n## ", 1)[0]
+    rule = section.split("whose name is exactly", 1)[1].split(", where", 1)[0]
+    assert set(re.findall(r"`([^`]+)`", rule)) == {*MISPLACED_ROOT_NAMES, MISPLACED_ROOT_PATTERN}
+
+
+@pytest.mark.parametrize("managed", [False, True], ids=["no-manifest", "manifest"])
+def test_root_level_spec_and_plan_files_are_misplaced_without_changing_the_level(tmp_path: Path, managed: bool) -> None:
+    (scaffold_managed_repo if managed else scaffold_conformant_repo)(tmp_path)
+    for name in ("SPEC.md", "rust-spec.md", "PLAN-v0.2.0.md", "PLAN-.md"):
+        (tmp_path / name).write_text("# Plan\n", encoding="utf-8")
+    (tmp_path / "PLAN-link.md").symlink_to(tmp_path / "missing.md")
+
+    report = inspect_repo(tmp_path)
+
+    assert report.misplaced == ("PLAN-.md", "PLAN-link.md", "PLAN-v0.2.0.md", "SPEC.md", "rust-spec.md")
+    assert report.achieved_level == report.claimed_level == ("managed" if managed else "conformant")
+    assert report.missing == ()
+    assert not report.complete
+    payload = json.loads(report.to_json())
+    assert (payload["complete"], payload["misplaced"]) == (False, list(report.misplaced))
+
+
+def test_only_the_named_root_files_are_misplaced(tmp_path: Path) -> None:
+    scaffold_conformant_repo(tmp_path)
+    for name in ("spec.md", "Plan-v2.md", "PLAN.md", "PLAN-v2.txt", "python-spec.md", "SPEC.md.bak", "docs/SPEC.md"):
+        (tmp_path / name).write_text("# Notes\n", encoding="utf-8")
+    (tmp_path / "PLAN-archive.md").mkdir()
+    (tmp_path / "docs/plans/PLAN-v2.md").write_text("# Plan\n", encoding="utf-8")
+
+    report = inspect_repo(tmp_path)
+
+    assert report.misplaced == ()
+    assert report.complete
+    assert json.loads(report.to_json())["misplaced"] == []

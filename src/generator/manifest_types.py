@@ -118,6 +118,7 @@ OwnershipTag = Literal[
     "operations-readme",
     "decisions-readme",
     "ideas-readme",
+    "plans-readme",
     "architecture-readme",
     "make-check",
     "workflow-presence",

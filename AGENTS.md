@@ -53,7 +53,7 @@ Purpose: kickstart generates deterministic starter repos for humans and coding a
 - Refactor only for human/agent clarity or to address a weakly tested path.
 - Do not change generated behavior accidentally. If behavior changes, update tests and say so.
 - Do not edit tests just to make a refactor pass.
-- Do not commit local reports or scratch files. Proposals and experiments worth keeping go in `docs/ideas/`.
+- Do not commit local reports or scratch files. Proposals and experiments worth keeping go in `docs/ideas/`; execution plans for accepted work go in `docs/plans/`, never at the repository root.
 
 ## Validation
 

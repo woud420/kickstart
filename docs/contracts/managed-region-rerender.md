@@ -28,14 +28,15 @@ a usage error. The decision and its boundaries are recorded in
   managed regions. A doc recorded as `seed`, or not recorded and present, is
   `not-managed` and never written. A manifest without ownership (a migrated
   one) keeps the legacy scope `adopt --check` uses, in which every managed doc
-  except `docs/README.md` and `docs/ideas/README.md` is in scope. Either of
-  those two is also in scope there while its file carries kickstart's fence
-  for it; any other file at its path is `not-managed`.
+  except `docs/README.md`, `docs/ideas/README.md` and `docs/plans/README.md`
+  is in scope. Each of those three is also in scope there while its file
+  carries kickstart's fence for it; any other file at its path is
+  `not-managed`.
 - The docs added to the standard after ownership recording began,
-  `docs/README.md` and `docs/ideas/README.md`, are created when no ownership
-  record covers the path and nothing (a file, a directory or a symlink) is at
-  the path. Each is written as generation writes it, with any missing parent
-  directory. When the manifest has an `ownership` map,
+  `docs/README.md`, `docs/ideas/README.md` and `docs/plans/README.md`, are
+  created when no ownership record covers the path and nothing (a file, a
+  directory or a symlink) is at the path. Each is written as generation writes
+  it, with any missing parent directory. When the manifest has an `ownership` map,
   `"<path>": "<artifact id>"` is added to it; nothing else in the manifest
   changes, and it is rewritten in the serialisation generation uses. A
   manifest without ownership records is not written. A parent that is a
@@ -55,33 +56,41 @@ a usage error. The decision and its boundaries are recorded in
   manifest is written only to record the docs created above, no other file is
   created, and no fence is inserted.
 
-## Repositories generated before `docs/ideas/`
+## Repositories generated before a doc joined the standard
 
-kickstart 0.4.6 and older generate neither `docs/README.md` nor `docs/ideas/`,
-and their manifests do not record them. `kickstart adopt REPO` shows both docs
-as `create`, with their full content, next to the `AGENTS.md`,
-`docs/decisions/README.md` and `docs/architecture/README.md` regions it
-re-renders, and `kickstart adopt REPO --apply` writes all of it.
+A repository generated before `docs/README.md`, `docs/ideas/` or `docs/plans/`
+joined the standard lacks that doc, and its manifest does not record it;
+kickstart 0.4.6 and older generate none of the three. `kickstart adopt REPO`
+shows each missing doc as `create`, with its full content, next to the
+regions it re-renders because the standard's wording changed with them
+(`AGENTS.md`, `docs/README.md`, `docs/decisions/README.md` and
+`docs/architecture/README.md`, as far as each differs), and
+`kickstart adopt REPO --apply` writes all of it.
 
-When the manifest records ownership, `--apply` also records both docs in the
-ownership map. For a repository nobody edited, `adopt --check`, `plan`,
+When the manifest records ownership, `--apply` also records each created doc
+in the ownership map. For a repository nobody edited, `adopt --check`, `plan`,
 `plan --ownership`, `drift` and `adopt` then exit 0, and the manifest is
 byte-identical to a fresh generation's.
 
-When the manifest has no ownership records (a migrated one), `--apply` creates
-both docs and leaves the manifest untouched. `adopt --check`, `plan` and
-`adopt` then exit 0; `plan --ownership` and `drift` still report that
-ownership is unrecorded. A later `adopt` keeps each doc current while it
+When the manifest has no ownership records (a migrated or schema 3.x one),
+`--apply` creates the docs and leaves the manifest untouched. `adopt --check`,
+`plan` and `adopt` then exit 0; `plan --ownership` and `drift` still report
+that ownership is unrecorded. A later `adopt` keeps each doc current while it
 carries kickstart's fence, and creates it again if it is deleted.
 
+An explicitly empty ownership map claims no managed regions. `--apply` creates
+and records each missing doc, but re-renders nothing else, so `plan`, which
+compares against the full standard, reports `content-drift` for every other
+managed doc whose wording the standard changed.
+
 A `docs/README.md` the project already wrote stays the project's: it is
-`not-managed`, never written and not recorded, while `docs/ideas/README.md` is
-still created. `kickstart plan`, which compares against the full standard,
+`not-managed`, never written and not recorded, while the other docs are still
+created. `kickstart plan`, which compares against the full standard,
 reports the project's own file `unfenced`.
 
-One step remains manual: optionally add a `docs/ideas/` line to the
-project-owned `## Layout` list in `docs/architecture/README.md`. `adopt` never
-touches that list.
+One step remains manual: optionally add the `docs/ideas/` and `docs/plans/`
+lines to the project-owned `## Layout` list in `docs/architecture/README.md`.
+`adopt` never touches that list.
 
 ## Actions
 
