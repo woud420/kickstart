@@ -13,6 +13,7 @@ This directory collects public and generated contract documentation for the kick
 - [Managed Region Re-render](managed-region-rerender.md): `kickstart adopt` dry run and `--apply`, what they write, actions, exit codes and JSON.
 - [Backstage Export](backstage-export.md): derived/declared/passthrough field classes and re-export semantics.
 - [External I/O Export](external-io-export.md): declared partial maps, source citations, and read-only JSON/Markdown export.
+- [MySQL Extension](mysql-extension.md): `--database mysql` for Python/FastAPI container services.
 - [Python Postgres and JWT](python-postgres-jwt.md): generated Postgres and JWT helpers for Python/FastAPI container services, and migration ownership.
 - [SQLite Extension](sqlite-extension.md): `--database sqlite` for Python/FastAPI container services.
 - [Pseudonymous CLI Telemetry](telemetry.md): default-on policy, persistent opt-out, identity, closed event allowlists, privacy, and provider boundaries.
