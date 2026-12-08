@@ -16,6 +16,7 @@
 # Behavior: prints progress, exits non-zero on any failure (the script lives in
 # both ci.yml::integration-test and release.yml::binary smoke steps).
 set -euo pipefail
+export KICKSTART_TELEMETRY_DISABLED=1
 
 if [[ $# -lt 2 ]]; then
   echo "usage: $0 KICKSTART_CMD TARGET_DIR [APP_DIR] [RC_FILE]" >&2
