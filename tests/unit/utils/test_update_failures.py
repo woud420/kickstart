@@ -19,7 +19,7 @@ def test_upgrade_already_up_to_date(mock_print):
     response = MagicMock()
     response.raise_for_status.return_value = None
     response.json.return_value = payload
-    with patch("src.utils.updater.requests.get", return_value=response):
+    with patch("requests.get", return_value=response):
         result = updater.check_for_update()
     assert result.target_version == "1.0.0"
     assert result.outcome.value == "already_current"
@@ -39,7 +39,7 @@ def test_upgrade_missing_archive_for_host(mock_print, monkeypatch):
     response = MagicMock()
     response.raise_for_status.return_value = None
     response.json.return_value = payload
-    with patch("src.utils.updater.requests.get", return_value=response):
+    with patch("requests.get", return_value=response):
         result = updater.check_for_update()
     assert result.target_version == "1.1.0"
     assert result.outcome.value == "failed"
@@ -51,7 +51,7 @@ def test_upgrade_missing_archive_for_host(mock_print, monkeypatch):
 @patch("src.utils.updater.__version__", "1.0.0")
 @patch("src.utils.updater.print")
 def test_upgrade_release_lookup_failure(mock_print):
-    with patch("src.utils.updater.requests.get", side_effect=requests.ConnectionError("offline")):
+    with patch("requests.get", side_effect=requests.ConnectionError("offline")):
         result = updater.check_for_update()
     assert result.target_version == "unknown"
     assert result.outcome.value == "failed"
@@ -66,7 +66,7 @@ def test_upgrade_invalid_json(mock_print):
     response = MagicMock()
     response.raise_for_status.return_value = None
     response.json.side_effect = json.JSONDecodeError("bad", "", 0)
-    with patch("src.utils.updater.requests.get", return_value=response):
+    with patch("requests.get", return_value=response):
         updater.check_for_update()
     messages = [c.args[0] for c in mock_print.call_args_list]
     assert any("Update failed" in m for m in messages)
@@ -79,7 +79,7 @@ def test_upgrade_invalid_release_metadata_is_categorized(mock_print):
     response.raise_for_status.return_value = None
     response.json.return_value = {}
 
-    with patch("src.utils.updater.requests.get", return_value=response):
+    with patch("requests.get", return_value=response):
         result = updater.check_for_update()
 
     assert result.target_version == "unknown"
@@ -106,21 +106,32 @@ def test_upgrade_unsupported_platform_is_categorized(mock_print):
 
 
 _ARCHIVE = "kickstart-linux-x64-py3.14.tar.gz"
-_UPGRADE_STAGES = ("download_to", "requests.get", "_extract_archive_launcher", "install_binary")
+_UPGRADE_STAGES = (
+    "src.utils.updater.download_to",
+    "requests.get",
+    "src.utils.updater._extract_archive_launcher",
+    "src.utils.updater.install_binary",
+)
 
 
 @pytest.mark.parametrize(
     ("failing_stage", "error", "with_sha", "error_category", "checksum_status"),
     [
-        pytest.param("download_to", requests.ConnectionError("private detail"), False, "download", "not_reached", id="download"),
+        pytest.param(
+            "src.utils.updater.download_to", requests.ConnectionError("private detail"), False, "download", "not_reached",
+            id="download",
+        ),
         pytest.param(
             "requests.get", requests.ConnectionError("private detail"), True, "checksum_fetch", "failed", id="checksum-fetch"
         ),
         pytest.param(
-            "_extract_archive_launcher", RuntimeError("private detail"), False, "archive_extraction", "not_published",
-            id="extraction",
+            "src.utils.updater._extract_archive_launcher", RuntimeError("private detail"), False, "archive_extraction",
+            "not_published", id="extraction",
         ),
-        pytest.param("install_binary", OSError("private detail"), False, "installation", "not_published", id="install"),
+        pytest.param(
+            "src.utils.updater.install_binary", OSError("private detail"), False, "installation", "not_published",
+            id="install",
+        ),
     ],
 )
 @patch("src.utils.updater.__version__", "1.0.0")
@@ -129,7 +140,7 @@ def test_upgrade_stage_failure_is_categorized(
     mock_print, tmp_path, failing_stage, error, with_sha, error_category, checksum_status
 ):
     """A failing upgrade stage is categorized; earlier stages succeed and later ones never run."""
-    success = {"_extract_archive_launcher": {"return_value": tmp_path / "kickstart"}}
+    success = {"src.utils.updater._extract_archive_launcher": {"return_value": tmp_path / "kickstart"}}
     payload = release_payload("v1.1.0", _ARCHIVE, with_sha=with_sha)
 
     with ExitStack() as stack:
@@ -137,8 +148,8 @@ def test_upgrade_stage_failure_is_categorized(
         stack.enter_context(patch("src.utils.updater.expected_archive_name", return_value=_ARCHIVE))
         stack.enter_context(patch("src.utils.updater.resolve_current_install_layout", return_value=(tmp_path, None)))
         for stage in _UPGRADE_STAGES[: _UPGRADE_STAGES.index(failing_stage)]:
-            stack.enter_context(patch(f"src.utils.updater.{stage}", **success.get(stage, {})))
-        stack.enter_context(patch(f"src.utils.updater.{failing_stage}", side_effect=error))
+            stack.enter_context(patch(stage, **success.get(stage, {})))
+        stack.enter_context(patch(failing_stage, side_effect=error))
         result = updater.check_for_update()
 
     assert result.error_category.value == error_category
@@ -174,7 +185,7 @@ def test_upgrade_checksum_mismatch_aborts(mock_print, tmp_path, monkeypatch):
         return response
 
     monkeypatch.setattr(updater, "current_entrypoint_path", lambda: tmp_path / "bin" / "kickstart")
-    with patch("src.utils.updater.requests.get", side_effect=fake_get):
+    with patch("requests.get", side_effect=fake_get):
         result = updater.check_for_update()
 
     assert result.target_version == "1.1.0"
