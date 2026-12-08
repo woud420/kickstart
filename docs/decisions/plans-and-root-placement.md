@@ -26,8 +26,9 @@ repository root holds.
   does for the docs index and `docs/ideas/`.
 
 The owner settled where plans live, what the root holds, and what happens to
-a completed plan's durable content on 2026-07-17, and asked for exactly these
-three root names to be reported.
+a completed plan's durable content on 2026-07-17, and named these three root
+files as the ones to report. Reporting only those three is this change's
+reading of that request.
 
 Schema 4.0 records no documentation mapping. The documentation map is the
 generated docs index and the scaffold contract's list of generated docs, and
