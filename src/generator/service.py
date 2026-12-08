@@ -201,6 +201,9 @@ class ServiceGenerator(BaseGenerator):
             if self.auth == "jwt":
                 readme_vars: TemplateVars = {"database": "postgres"} if self.database == "postgres" else {}
                 overrides["README.md"] = {**readme_vars, "auth": "jwt"}
+            if self.database == "sqlite":
+                overrides[".gitignore"] = {"database": "sqlite"}
+                overrides["Dockerfile"] = {"database": "sqlite"}
         elif self.lang == "python":
             overrides["pyproject.toml"] = self._python_dependency_plan().template_vars()
         return overrides
@@ -424,16 +427,19 @@ class ServiceGenerator(BaseGenerator):
         a health route, and a small test harness.
         """
         include_postgres_database = self.database == "postgres"
+        include_sqlite_database = self.database == "sqlite"
         include_jwt_auth = self.auth == "jwt"
         self.write_template_configs(
             typescript_service_templates(
                 include_postgres_database=include_postgres_database,
+                include_sqlite_database=include_sqlite_database,
                 include_jwt_auth=include_jwt_auth,
             )
         )
         self.write_content_files(
             typescript_service_content_files(
                 include_postgres_database=include_postgres_database,
+                include_sqlite_database=include_sqlite_database,
                 include_jwt_auth=include_jwt_auth,
                 service_name=self.name,
             )

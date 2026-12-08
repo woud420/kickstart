@@ -532,6 +532,37 @@ def test_create_typescript_structure_with_postgres_database(
     mock_create_directories.assert_called_once_with(["migrations"])
 
 
+@patch.object(ServiceGenerator, 'write_content')
+@patch.object(ServiceGenerator, 'write_template')
+def test_create_typescript_structure_with_sqlite_database(mock_write_template, mock_write_content):
+    generator = ServiceGenerator("test-service", "typescript", False, {}, database="sqlite")
+    generator._create_typescript_structure()
+
+    mock_write_template.assert_has_calls(
+        [
+            call("src/config/env.ts", "typescript/src/config/env.ts.tpl", database="sqlite"),
+            call("src/clients/database.ts", "typescript/extensions/sqlite/database.ts.tpl"),
+            call("tests/database.test.ts", "typescript/extensions/sqlite/database.test.ts.tpl"),
+            call("migrations/001_initial.sql", "typescript/extensions/sqlite/migration.sql.tpl"),
+            call(".dockerignore", "typescript/extensions/sqlite/dockerignore.tpl"),
+            call("docs/operations/sqlite.md", "typescript/extensions/sqlite/operations.md.tpl"),
+        ],
+        any_order=True,
+    )
+    written = [c.args[1] for c in mock_write_template.call_args_list]
+    assert "typescript/src/clients/database.ts.tpl" not in written
+    assert "typescript/extensions/database/migrations.sql.tpl" not in written
+    assert generator._profile_extension_vars() == {
+        "package.json": {},
+        ".gitignore": {"database": "sqlite"},
+        "Dockerfile": {"database": "sqlite"},
+    }
+    mock_write_content.assert_called_once_with(
+        ".env.example",
+        "HOST=0.0.0.0\nPORT=8080\nLOG_LEVEL=info\nSQLITE_PATH=data/app.sqlite3\n",
+    )
+
+
 def test_typescript_alias_normalizes_to_template_directory():
     generator = ServiceGenerator("test-service", "ts", False, {})
 

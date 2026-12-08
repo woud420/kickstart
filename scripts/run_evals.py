@@ -79,6 +79,7 @@ _PR_BOOTSTRAP_CASES = (
     "python-service",
     "python-service-sqlite",
     "typescript-worker",
+    "typescript-service-sqlite",
     "rust-cli",
     "frontend",
     "local-system",
