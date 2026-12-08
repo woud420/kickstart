@@ -82,6 +82,23 @@ FACT_RULES: tuple[FactRule, ...] = (
         ),
     ),
     FactRule(
+        "extensions.database",
+        "mysql",
+        (
+            *_dependencies(
+                "asyncmy",
+                "aiomysql",
+                "pymysql",
+                "mysqlclient",
+                "mysql-connector-python",
+                "mysql2",
+                "mysql-async",
+                "github.com/go-sql-driver/mysql",
+            ),
+            *_DATABASE_CLIENT,
+        ),
+    ),
+    FactRule(
         "extensions.cache",
         "redis",
         (

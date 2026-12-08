@@ -74,6 +74,11 @@ POSTGRES_DEPENDENCIES: tuple[PythonDependency, ...] = (
     PythonDependency("psycopg", ">=3.2,<4", ("binary",)),
 )
 SQLITE_DEPENDENCIES: tuple[PythonDependency, ...] = (PythonDependency("aiosqlite", ">=0.22.1,<1"),)
+# asyncmy needs cryptography for MySQL 8's default caching_sha2_password login but does not declare it.
+MYSQL_DEPENDENCIES: tuple[PythonDependency, ...] = (
+    PythonDependency("asyncmy", ">=0.2.18,<1"),
+    PythonDependency("cryptography", ">=46,<52"),
+)
 REDIS_DEPENDENCIES: tuple[PythonDependency, ...] = (PythonDependency("redis", ">=7,<8", ("hiredis",)),)
 # bcrypt directly: passlib is unmaintained and breaks with bcrypt>=4.1.
 JWT_DEPENDENCIES: tuple[PythonDependency, ...] = (
