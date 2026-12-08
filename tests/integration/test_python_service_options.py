@@ -21,6 +21,7 @@ EXTENSIONS = [
     pytest.param({}, id="default"),
     pytest.param({"database": "postgres"}, id="postgres"),
     pytest.param({"database": "sqlite"}, id="sqlite"),
+    pytest.param({"database": "mysql"}, id="mysql"),
     pytest.param({"cache": "redis"}, id="redis"),
     pytest.param({"auth": "jwt"}, id="jwt"),
     pytest.param({"database": "postgres", "cache": "redis", "auth": "jwt"}, id="postgres-redis-jwt"),
@@ -61,6 +62,8 @@ def test_env_example_lists_exactly_the_settings_generated_code_reads(
     expected = {"service_name", "environment", "host", "port"}
     if options.get("database") == "sqlite":
         expected.add("sqlite_path")
+    if options.get("database") == "mysql":
+        expected.add("database_url")
     assert fields == expected
     assert _env_keys(project) == {field.upper() for field in fields}
     for field in fields:
@@ -89,7 +92,7 @@ def test_service_without_example_has_only_a_health_route(tmp_path: Path, options
     assert "users" not in (project / "src/main.py").read_text()
     assert "users" not in (project / "src/routes/__init__.py").read_text()
     assert (project / "src/routes/health.py").is_file() and (project / "tests/test_smoke.py").is_file()
-    assert (project / "migrations").exists() == (options.get("database") == "sqlite")
+    assert (project / "migrations").exists() == (options.get("database") in ("sqlite", "mysql"))
     for path in project.rglob("*.py"):
         ast.parse(path.read_text())
 
@@ -103,7 +106,8 @@ def test_example_adds_the_sample_users_code(tmp_path: Path, options: dict[str, s
     assert "app.include_router(users_router)" in (project / "src/main.py").read_text()
     assert "UserService" in (project / "src/api/__init__.py").read_text()
     migration = (project / "migrations/001_initial.sql").read_text()
-    assert ("example_items" if options.get("database") == "sqlite" else "CREATE TABLE IF NOT EXISTS users") in migration
+    owns_seed = options.get("database") in ("sqlite", "mysql")
+    assert ("example_items" if owns_seed else "CREATE TABLE IF NOT EXISTS users") in migration
 
 
 @pytest.mark.parametrize(

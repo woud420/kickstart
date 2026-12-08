@@ -131,6 +131,41 @@ jobs:
           KICKSTART_GENERATED_PYTHON: ${{ runner.temp }}/postgres-contract/.venv/bin/python
         run: poetry run pytest tests/integration/test_python_postgres.py -v
 
+  python-mysql-contract:
+    name: Python MySQL contract
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: kickstart_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd "mysqladmin ping --host=127.0.0.1 --silent"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    steps:
+      - uses: actions/checkout@v7
+      - name: Set up Python + Poetry
+        uses: ./.github/actions/setup-python-poetry
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          poetry-version: ${{ env.POETRY_VERSION }}
+      - name: Install generated project dependencies in isolation
+        env:
+          POETRY_VIRTUALENVS_IN_PROJECT: "true"
+        run: |
+          poetry run kickstart create service mysql-contract --lang python --database mysql --root "$RUNNER_TEMP"
+          poetry -C "$RUNNER_TEMP/mysql-contract" install --no-root --no-interaction
+      - name: Exercise generated code and migration on MySQL
+        env:
+          KICKSTART_TEST_MYSQL_DSN: mysql://root:root@127.0.0.1:3306/kickstart_test
+          KICKSTART_GENERATED_PYTHON: ${{ runner.temp }}/mysql-contract/.venv/bin/python
+        run: poetry run pytest tests/integration/test_python_mysql.py -v
+
   integration-test:
     name: Integration Test - Generate Projects
     runs-on: ubuntu-latest

@@ -162,6 +162,10 @@ DEFAULT_CASES: tuple[BootstrapCase, ...] = (
         args=("create", "service", "local-api", "--lang", "python", "--database", "sqlite"),
     ),
     BootstrapCase(
+        slug="python-service-mysql",
+        args=("create", "service", "orders-api", "--lang", "python", "--database", "mysql"),
+    ),
+    BootstrapCase(
         slug="python-service-example",
         args=(
             "create",

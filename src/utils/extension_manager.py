@@ -12,6 +12,7 @@ from dataclasses import dataclass
 from typing import Protocol
 from src.stack.python_dependencies import (
     JWT_DEPENDENCIES,
+    MYSQL_DEPENDENCIES,
     POSTGRES_DEPENDENCIES,
     REDIS_DEPENDENCIES,
     SQLITE_DEPENDENCIES,
@@ -96,6 +97,23 @@ class ExtensionManager:
             directories=("migrations",),
         )
         self._register_extension(Extension(sqlite_config))
+        mysql_config = ExtensionConfig(
+            name="mysql",
+            extension_type="database",
+            templates=(
+                TemplateConfig("src/clients/database.py", "python/extensions/mysql/client.py.tpl"),
+                TemplateConfig("tests/unit/clients/test_database.py", "python/extensions/mysql/test_client.py.tpl"),
+                TemplateConfig("src/config/settings.py", "python/core/config/settings.py.tpl", {"database": "mysql"}),
+                TemplateConfig(".env.example", "python/extensions/mysql/env.example.tpl"),
+                TemplateConfig(".gitignore", "python/extensions/mysql/gitignore.tpl"),
+                TemplateConfig(".dockerignore", "python/extensions/mysql/dockerignore.tpl"),
+                TemplateConfig("migrations/001_initial.sql", "python/extensions/mysql/migration.sql.tpl"),
+                TemplateConfig("docs/operations/mysql.md", "python/extensions/mysql/operations.md.tpl"),
+            ),
+            dependencies=MYSQL_DEPENDENCIES,
+            directories=("migrations",),
+        )
+        self._register_extension(Extension(mysql_config))
 
         redis_config = ExtensionConfig(
             name="redis",
