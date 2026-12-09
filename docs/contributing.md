@@ -45,6 +45,17 @@ Keep fixture updates in the same commit as the generator change that required th
 make check
 ```
 
+Run the `deslop-please` scan from the repository root.
+
+```bash
+deslop-please --allow .deslop-please.allow
+```
+
+The [allowlist](../.deslop-please.allow) records why two tests need real elapsed time.
+The scanner matches each exception by lint and fully qualified function name.
+A clock in another function still fails the scan. Additional clock calls inside
+either listed function share its exception.
+
 Use `make package` to build the wheel/source distribution and `make binary` to build the local kickstart binary (a PyInstaller `--onedir` payload under `dist/kickstart/`).
 kickstart supports Python `>=3.12,<3.15`; GitHub Actions tests Python 3.12, 3.13, and 3.14 on Linux and macOS. Release archives and other install paths: [Install Binaries](operations/install-binaries.md).
 

@@ -1,0 +1,7 @@
+# Poll the live MySQL server for up to ten seconds after closing the pool so a
+# leaked session fails the probe and a disconnect still in progress can finish.
+time-in-test tests.fixtures.python_mysql_probe.check_database
+
+# A commit hook waits for ownership lookup. Measuring ten paths across four
+# manifests catches slowdowns even when each manifest is inspected exactly once.
+time-in-test tests.unit.generator.inspection.test_ownership_lookup.test_ten_paths_inspect_each_manifest_once_within_a_second_without_writes
