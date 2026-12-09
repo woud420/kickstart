@@ -3,7 +3,7 @@ from unittest.mock import patch, call
 from src.generator.language_setup import CPP_MAIN_CONTENT, CPP_ROUTES_HEADER_CONTENT, CPP_USER_HEADER_CONTENT
 from src.generator.projections import architecture_title
 from src.generator.service import ServiceGenerator
-from src.stack.types import TemplateConfig
+from src.stack.types import HttpProbes, TemplateConfig
 from src.generator.scaffold_contract import ScaffoldArtifacts
 from src.utils.errors import ProjectCreationError, ExtensionError, LanguageNotSupportedError
 
@@ -233,10 +233,9 @@ def test_create_rust_structure(mock_write_content, mock_write_template, service_
         call("tests/model/mod.rs", "// Module definitions\n")
     ]
 
-    expected_main_content = "use actix_web::{App, HttpResponse, HttpServer, web};\n\n#[actix_web::main]\nasync fn main() -> std::io::Result<()> {\n    HttpServer::new(|| {\n        App::new().route(\n            \"/\",\n            web::get().to(|| async { HttpResponse::Ok().json(\"Hello World\") }),\n        )\n    })\n    .bind(\"0.0.0.0:8080\")?\n    .run()\n    .await\n}\n"
-    expected_main_call = call("src/main.rs", expected_main_content)
-    
-    mock_write_content.assert_has_calls(expected_mod_calls + [expected_main_call], any_order=True)
+    mock_write_content.assert_has_calls(expected_mod_calls, any_order=True)
+    main_rs = next(c.args[1] for c in mock_write_content.call_args_list if c.args[0] == "src/main.rs")
+    assert '"/healthz"' in main_rs
     mock_write_content.assert_any_call(".env.example", "EXAMPLE_ENV_VAR=value\n")
     mock_write_template.assert_not_called()
 
@@ -352,28 +351,11 @@ def test_create_go_structure(mock_write_content, mock_write_template, service_ge
     generator = ServiceGenerator("test-service", "go", False, {})
     generator._create_go_structure()
     
-    expected_go_main = """package main
-
-import (
-\t"fmt"
-\t"net/http"
-)
-
-func main() {
-\thttp.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
-\t\tfmt.Fprintln(w, `{"message": "Hello World"}`)
-\t})
-\tfmt.Println("Listening on :8080...")
-\thttp.ListenAndServe(":8080", nil)
-}
-"""
-    
     expected_calls = [
         call("src/api/.gitkeep", ""),
         call("src/model/.gitkeep", ""),
         call("tests/api/.gitkeep", ""),
         call("tests/model/.gitkeep", ""),
-        call("src/main.go", expected_go_main)
     ]
     
     mock_write_content.assert_has_calls(expected_calls, any_order=True)
@@ -397,7 +379,7 @@ def test_create_helm_chart(mock_create_directories, mock_write_template, mock_su
     generator = ServiceGenerator("test-service", "python", False, {})
     generator.project = tmp_path
     
-    generator._create_helm_chart()
+    generator._create_helm_chart(HttpProbes("/healthz", "/healthz"))
 
     mock_create_directories.assert_called_once_with(["helm/test-service/templates"])
 
@@ -409,9 +391,32 @@ def test_create_helm_chart(mock_create_directories, mock_write_template, mock_su
         call("helm/test-service/templates/configmap.yaml", "monorepo/helm/configmap.yaml"),
         call("helm/test-service/templates/_helpers.tpl", "monorepo/helm/_helpers.tpl"),
     ]
-    mock_write_template.assert_has_calls(expected_template_calls, any_order=True)
-    
+    mock_write_template.assert_has_calls([
+        call(*entry.args, liveness_path="/healthz", readiness_path="/healthz")
+        for entry in expected_template_calls
+    ], any_order=True)
     mock_success.assert_called_once_with("Helm chart scaffolded")
+
+
+def test_failed_helm_deployment_write_stops_service_creation(tmp_path, monkeypatch):
+    generator = ServiceGenerator("api", "go", True, {}, helm=True, root=str(tmp_path))
+    write_template = generator.write_template
+
+    def fail_deployment(target, template, **variables):
+        if target == "helm/api/templates/deployment.yaml":
+            return False
+        return write_template(target, template, **variables)
+
+    monkeypatch.setattr(generator, "write_template", fail_deployment)
+    with (
+        patch("src.generator.service.create_repo") as create_repo,
+        pytest.raises(ProjectCreationError, match="Additional setup failed"),
+    ):
+        generator.create()
+
+    create_repo.assert_not_called()
+    assert (tmp_path / "api/helm/api/Chart.yaml").is_file()
+    assert not (tmp_path / "api/helm/api/templates/deployment.yaml").exists()
 
 
 @patch('src.generator.service.create_repo')

@@ -27,15 +27,15 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PATH="/app/.venv/bin:$PATH"
 
-RUN groupadd --system app \
-    && useradd --system --gid app --home-dir /app --create-home app
+RUN groupadd --system --gid 999 app \
+    && useradd --system --uid 999 --gid app --home-dir /app --create-home app
 
 WORKDIR /app
 
 COPY --from=builder --chown=app:app /app/.venv /app/.venv
 COPY --from=builder --chown=app:app /app/src /app/src
 
-USER app
+USER 999:999
 
 EXPOSE 8080
 

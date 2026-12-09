@@ -58,7 +58,9 @@ class StackProfileRegistry:
         """Normalize system workspace tooling aliases, preserving unknown values for validation."""
         return self._normalize(workspace_tooling, self.workspace_tooling)
 
-    def service_selection(self, language: str, runtime: str = "container", *, helm: bool = False) -> ServiceSelection:
+    def service_selection(
+        self, language: str, runtime: str = "container", *, helm: bool = False, framework: str | None = None
+    ) -> ServiceSelection:
         """Validate and describe a service scaffold selection."""
         normalized_language = self.normalize_language(language)
         normalized_runtime = self.normalize_service_runtime(runtime)
@@ -93,12 +95,20 @@ class StackProfileRegistry:
         if helm and normalized_runtime == "cloudflare-workers":
             raise ValueError("Cloudflare Workers runtime does not support Helm service charts.")
 
+        probes = None
+        if helm:
+            profile_framework = (framework or "fastapi") if normalized_language == "python" else None
+            probes = defaults.service_probes.get((normalized_language, profile_framework))
+            if probes is None:
+                raise ValueError(f"No HTTP probes for the {language_profile.display_name} service profile; remove --helm.")
+
         artifact_tool = "helm" if helm and normalized_runtime == "container" else runtime_profile.artifact_tools[0]
         return ServiceSelection(
             language=normalized_language,
             runtime=normalized_runtime,
             artifact_tool=artifact_tool,
             templates=templates.service_templates(normalized_language, normalized_runtime),
+            helm_probes=probes,
             smoke_commands=language_profile.smoke_commands.get(normalized_runtime, ()),
         )
 

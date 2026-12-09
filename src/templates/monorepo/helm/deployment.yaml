@@ -30,11 +30,11 @@ spec:
                 name: {{ '{{ include "' ~ service_name ~ '.fullname" . }}' }}-config
           readinessProbe:
             httpGet:
-              path: /readyz
+              path: {{ readiness_path | default("/readyz") }}
               port: http
           livenessProbe:
             httpGet:
-              path: /healthz
+              path: {{ liveness_path | default("/healthz") }}
               port: http
           resources:
 {{ '{{- toYaml .Values.resources | nindent 12 }}' }}
