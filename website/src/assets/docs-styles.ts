@@ -19,7 +19,7 @@ export const docsStyles = `
 .docs-heading { margin-bottom: 40px; padding-bottom: 30px; border-bottom: 1px solid var(--rule); }
 .docs-eyebrow { margin-bottom: 20px; color: var(--accent); font-family: var(--font-mono); font-size: 11px; }
 .docs-eyebrow span { margin-inline: 8px; color: var(--muted); }
-.docs-heading h1 { margin-bottom: 20px; font-family: var(--font-display); font-size: clamp(32px, 3.4vw, 44px); font-weight: 680; line-height: 1.12; letter-spacing: 0; text-wrap: pretty; }
+.docs-heading h1 { margin-bottom: 20px; font-size: clamp(32px, 3.4vw, 44px); line-height: 1.12; text-wrap: pretty; }
 .docs-lead { margin: 0; color: var(--muted); font-size: 18px; line-height: 1.6; }
 .docs-section { margin-bottom: 40px; scroll-margin-top: 28px; }
 .docs-section h2 { margin: 0 0 16px; font-family: var(--font-body); font-size: 23px; font-weight: 700; line-height: 1.25; letter-spacing: 0; }
@@ -30,8 +30,9 @@ export const docsStyles = `
 .docs-section ul { padding-left: 22px; }
 .docs-section li { margin-bottom: 8px; }
 .docs-section p code, .docs-section li code { padding: 2px 5px; background: var(--faint); border-radius: var(--radius-small); font-family: var(--font-mono); font-size: .83em; overflow-wrap: anywhere; }
-.docs-code { overflow: hidden; margin: 20px 0; border: 1px solid var(--rule); border-radius: var(--radius); background: var(--code); color: var(--code-ink); }
-.docs-code-head { display: flex; align-items: center; justify-content: space-between; padding: 9px 16px; border-bottom: 1px solid var(--code-muted); color: var(--code-muted); font-family: var(--font-mono); font-size: 10px; letter-spacing: .02em; }
+.docs-code { overflow: hidden; margin: 20px 0; border: 1px solid var(--rule); border-radius: var(--radius); background: var(--code); }
+.docs-code-head { display: flex; align-items: center; justify-content: space-between; padding: 9px 16px; border-bottom: 1px solid var(--rule); font-family: var(--font-mono); font-size: 10px; letter-spacing: .02em; }
+.docs-code-head span { color: var(--muted); }
 .docs-code pre { margin: 0; padding: 18px; overflow-x: auto; font-family: var(--font-mono); font-size: 12px; line-height: 1.8; tab-size: 2; }
 .docs-code code { font-family: inherit; }
 .docs-note { margin: 24px 0; padding: 16px 20px; border-left: 2px solid var(--accent); background: var(--accent-tint); }
@@ -78,6 +79,7 @@ export const docsStyles = `
   .docs-heading h1 { font-size: 32px; }
   .docs-lead { font-size: 17px; }
   .docs-section h2 { font-size: 22px; }
+  .docs-code-head .copy { min-height: 44px; }
   .docs-code pre { padding: 14px; font-size: 11px; white-space: pre-wrap; overflow-wrap: anywhere; }
   .docs-note { padding: 14px 16px; }
 }

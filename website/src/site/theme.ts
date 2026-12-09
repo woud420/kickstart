@@ -1,17 +1,25 @@
-export const siteTheme = {
-  ink: "#101010",
-  paper: "#f7f4ed",
-  muted: "#666158",
-  rule: "#ded7ca",
-  faint: "#ebe6dc",
-  accent: "#a1372f",
-  accentTint: "#f1e5de",
-  code: "#191815",
-  codeInk: "#f7f4ed",
-  codeMuted: "#c2baab",
-  fontBody: '"Atkinson Hyperlegible", "Avenir Next", Avenir, ui-sans-serif, system-ui, sans-serif',
-  fontDisplay: '"Fraunces", "Iowan Old Style", "Palatino Linotype", Georgia, ui-serif, serif',
-  fontMono: '"IBM Plex Mono", "SFMono-Regular", Consolas, ui-monospace, monospace',
+export const lightPalette = {
+  ink: "#292c2e",
+  paper: "#f5f7f9",
+  muted: "#67696c",
+  rule: "#dde0e2",
+  faint: "#eef0f3",
+  grid: "#e4e6e9",
+  code: "#ebedf0",
+  accent: "#676944",
+  "accent-tint": "#e9ebdd",
 } as const;
 
-export const fontStylesheetUrl = "https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Fraunces:opsz,wght@9..144,500..800&family=IBM+Plex+Mono:wght@400;500;700&display=swap";
+export const darkPalette = {
+  ink: "#e3e5e7",
+  paper: "#161719",
+  muted: "#a3a5a7",
+  rule: "#313335",
+  faint: "#1a1c1d",
+  grid: "#242527",
+  code: "#1d1e20",
+  accent: "#93966f",
+  "accent-tint": "#292a1c",
+} as const satisfies Record<keyof typeof lightPalette, string>;
+
+export const fontStylesheetUrl = "https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Geist+Mono:wght@400;600&display=swap";

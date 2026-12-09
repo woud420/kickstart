@@ -30,8 +30,8 @@ claims aligned with those sources and the supported release. Search is deferred
 for this first documentation release; every page is accessible through navigation.
 
 Landing pages and documentation share `src/site/theme.ts` and `src/site/shell.ts`:
-Fraunces display headings, Atkinson Hyperlegible prose, IBM Plex Mono code/UI,
-the paper/red palette, head metadata, favicon, header, and copy controls. Shared
+Geist Mono for page titles, code, and controls, Atkinson Hyperlegible for prose,
+light and dark olive palettes, head metadata, favicon, header, and copy controls. Shared
 copy behavior lives in `src/assets/copy-script.ts`; docs load that small asset
 without the landing page's example-tab payload.
 
@@ -53,8 +53,8 @@ The release workflow runs `bun run deploy:release`
   the account and `Zone: Read` on `kickstart-cli.org`.
 
 Alchemy state is a local file, so each deploy adopts the existing Worker and
-the `kickstart-cli.org` and `www` custom domains by name. Alchemy is pinned to
-`2.0.0-beta.83` because v2 is still in beta. Zone hardening (SSL, HTTPS
+the `kickstart-cli.org` and `www` custom domains by name. The Alchemy version is
+pinned in `package.json`. Zone hardening (SSL, HTTPS
 redirects, bot protection) is set in the Cloudflare dashboard, not in
 `alchemy.run.ts`.
 
@@ -84,5 +84,5 @@ If the Worker name or account subdomain changes, update
 This proves the deployed Worker responds; it does not prove custom-domain
 DNS, TLS or bot-policy behavior. Check the public site and its `/healthz`
 version manually in a browser after a release. Renaming the health path does
-not avoid domain-wide Bot Fight Mode. The historical v0.4.6 workflow remains
-failed; this check applies after the PR is merged and deployed.
+not avoid domain-wide Bot Fight Mode. The public-domain check in the historical
+v0.4.6 release workflow failed.
