@@ -4,7 +4,7 @@ from typing import Protocol, cast
 
 from rich import print
 
-from src.cli.options import CreateCommandOptions, CreateOptions
+from src.cli.creation.options import CreateCommandOptions, CreateOptions
 from src.utils.errors import MissingCreateArgumentsError
 from src.utils.types import GeneratorConfig
 

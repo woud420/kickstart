@@ -12,9 +12,9 @@ from rich.prompt import Confirm, Prompt
 
 from src import __version__
 from src.api import create_cli, create_frontend, create_lib, create_service, create_system
-from src.cli.dispatch import ProjectCreators, dispatch_project_creation
-from src.cli.options import CreateCommandOptions, CreateOptions
-from src.cli.prompts import ConfirmReader, PromptReader, prompt_for_missing_args
+from src.cli.creation.dispatch import ProjectCreators, dispatch_project_creation
+from src.cli.creation.options import CreateCommandOptions, CreateOptions
+from src.cli.creation.prompts import ConfirmReader, PromptReader, prompt_for_missing_args
 from src.model.dto.telemetry import ScaffoldCreateContext, ScaffoldCreateErrorCategory, ScaffoldCreateOutcome
 from src.telemetry.events import capture_scaffold_create_terminal, classify_scaffold_create_exception
 from src.utils.config import load_config

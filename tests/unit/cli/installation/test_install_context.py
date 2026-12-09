@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 import typer
 
-from src.cli.install_context import report_failure, resolve_context
+from src.cli.installation.context import report_failure, resolve_context
 from src.utils.errors import KickstartError
 
 
@@ -13,7 +13,7 @@ def test_resolve_context_defaults_to_xdg(tmp_path, monkeypatch):
     """When --target is omitted the resolved install_dir falls back to ~/.local/bin."""
     monkeypatch.setenv("HOME", str(tmp_path))
     monkeypatch.setenv("SHELL", "/bin/zsh")
-    monkeypatch.setattr("src.cli.install_context.path_contains", lambda *_args, **_kw: False)
+    monkeypatch.setattr("src.cli.installation.context.path_contains", lambda *_args, **_kw: False)
     ctx = resolve_context(target=None, shell=None, rc_file=None)
     assert ctx.install_dir.name == "bin"
     assert ctx.shell == "zsh"

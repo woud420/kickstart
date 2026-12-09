@@ -11,7 +11,7 @@ from rich import get_console, print
 from rich.markup import escape
 
 from src import __version__
-from src.cli.install_context import (
+from src.cli.installation.context import (
     InstallContext,
     apply_path_update,
     clean_path_block,

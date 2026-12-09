@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 from src.utils import updater
 
-from tests.unit.utils.updater_helpers import managed_install, nested_install
+from tests.unit.utils.updater.helpers import managed_install, nested_install
 
 
 def test_resolve_recovers_root_from_nested_payload(tmp_path, monkeypatch):

@@ -9,7 +9,7 @@ import pytest
 import requests
 from src.utils import updater
 
-from tests.unit.utils.updater_helpers import release_archive, release_payload
+from tests.unit.utils.updater.helpers import release_archive, release_payload
 
 
 @patch("src.utils.updater.__version__", "1.0.0")

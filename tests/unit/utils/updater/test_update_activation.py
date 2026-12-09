@@ -9,7 +9,7 @@ from src.model.dto.telemetry import (
 )
 from src.utils import handoff, updater
 
-from tests.unit.utils.updater_helpers import (
+from tests.unit.utils.updater.helpers import (
     managed_install,
     nested_install,
     private_tempdir,

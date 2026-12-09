@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 from src.utils import updater
 
-from tests.unit.utils.updater_helpers import release_archive
+from tests.unit.utils.updater.helpers import release_archive
 
 
 def test_extract_archive_launcher_returns_inside_launcher(tmp_path):

@@ -11,11 +11,11 @@ from src.cli.create import CREATE_EPILOG, create
 from src.cli.drift import drift
 from src.cli.exports import export_app
 from src.cli.inspection import adopt, plan
-from src.cli.installation import install, uninstall
+from src.cli.installation.commands import install, uninstall
 from src.cli.migrate import migrate
 from src.cli.ownership import ownership
 from src.cli.telemetry import telemetry_app
-from src.cli.updates import managed_layout_handoff, upgrade
+from src.cli.installation.updates import managed_layout_handoff, upgrade
 from src.utils.handoff import HANDOFF_COMMAND
 
 
