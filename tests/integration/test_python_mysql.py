@@ -44,7 +44,7 @@ def test_python_mysql_generation_records_the_database_and_writes_its_seeds(
     )
     assert {path: manifest["ownership"][path] for path in SEEDS} == dict.fromkeys(SEEDS, "seed")
     dependencies = tomllib.loads((project / "pyproject.toml").read_text())["tool"]["poetry"]["dependencies"]
-    assert dependencies["asyncmy"] == ">=0.2.18,<1"
+    assert dependencies["asyncmy"] == ">=0.3.0,<0.4"
     assert dependencies["cryptography"] == ">=46,<52"
     assert not {"asyncpg", "psycopg", "aiosqlite"} & set(dependencies)
     assert f'database_url: str = "{LOCAL_URL}"' in (project / "src/config/settings.py").read_text()

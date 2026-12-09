@@ -160,9 +160,12 @@ jobs:
         run: |
           poetry run kickstart create service mysql-contract --lang python --database mysql --root "$RUNNER_TEMP"
           poetry -C "$RUNNER_TEMP/mysql-contract" install --no-root --no-interaction
+      - name: Read the MySQL authentication key from the service container
+        run: docker exec "${{ job.services.mysql.id }}" cat /var/lib/mysql/public_key.pem > "$RUNNER_TEMP/mysql-public-key.pem"
       - name: Exercise generated code and migration on MySQL
         env:
           KICKSTART_TEST_MYSQL_DSN: mysql://root:root@127.0.0.1:3306/kickstart_test
+          KICKSTART_TEST_MYSQL_PUBLIC_KEY_FILE: ${{ runner.temp }}/mysql-public-key.pem
           KICKSTART_GENERATED_PYTHON: ${{ runner.temp }}/mysql-contract/.venv/bin/python
         run: poetry run pytest tests/integration/test_python_mysql.py -v
 

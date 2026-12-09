@@ -24,6 +24,8 @@ from src.main import create_app
 EXAMPLE = sys.argv[1] == "example"
 SEED = Path("migrations/001_initial.sql")
 ADMIN_URL = os.environ["KICKSTART_TEST_MYSQL_DSN"]
+KEY_FILE = os.environ.get("KICKSTART_TEST_MYSQL_PUBLIC_KEY_FILE")
+SERVER_PUBLIC_KEY = Path(KEY_FILE).read_bytes() if KEY_FILE else None
 
 
 async def query(url: str, statement: str, *args: str | int) -> tuple[tuple[str | int, ...], ...]:
@@ -37,6 +39,7 @@ async def query(url: str, statement: str, *args: str | int) -> tuple[tuple[str |
             password=options.password,
             database=options.database,
             autocommit=True,
+            server_public_key=SERVER_PUBLIC_KEY,
         ) as connection,
         connection.cursor() as cursor,
     ):
@@ -108,7 +111,7 @@ async def check_constraints(pool: asyncmy.Pool) -> None:
 
 async def check_database(url: str, user: str) -> None:
     os.environ["DATABASE_URL"] = url
-    pool = await create_pool(Settings().database_url)
+    pool = await create_pool(Settings().database_url, server_public_key=SERVER_PUBLIC_KEY)
     try:
         health = await health_check(pool)
         assert health["status"] == "ok" and health["database"] == "mysql", health
@@ -139,7 +142,7 @@ async def main() -> None:
     try:
         await query(ADMIN_URL, f"GRANT ALL PRIVILEGES ON `{name}`.* TO '{name}'@'%'")
         version = await query(ADMIN_URL, "SELECT VERSION()")
-        # MariaDB gives the user mysql_native_password, so the RSA login this guards is only taken on MySQL.
+        # The fresh MySQL account exercises RSA before the server caches its credentials.
         if "MariaDB" not in str(version[0][0]):
             plugin = await query(ADMIN_URL, "SELECT plugin FROM mysql.user WHERE user = %s", name)
             assert plugin == (("caching_sha2_password",),), plugin

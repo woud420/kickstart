@@ -15,7 +15,7 @@ tests and guide are user-owned seeds after creation.
 ## Dependency
 
 The client uses [asyncmy](https://github.com/long2ice/asyncmy)
-`>=0.2.18,<1` and `cryptography>=46,<52`. No ORM, query builder or migration
+`>=0.3.0,<0.4` and `cryptography>=46,<52`. No ORM, query builder or migration
 tool is generated.
 
 - asyncmy is an asyncio driver with a connection pool and explicit
@@ -57,9 +57,10 @@ connection.
 
 - `connection_options(url)`: the decoded host, port, user, password and
   database. The password is left out of the options' `repr`.
-- `create_pool(url)`: an asyncmy pool using `utf8mb4` and autocommit. It opens
-  its first connection immediately, so a wrong URL or unreachable server fails
-  when the pool is created.
+- `create_pool(url, *, ssl=None, server_public_key=None)`: an asyncmy pool using
+  `utf8mb4` and autocommit. Supply a verifying `ssl.SSLContext` for TLS or
+  trusted server public key bytes for RSA password authentication. It opens its
+  first connection immediately.
 - `transaction(pool)`: an `async with` block on one pooled connection.
 - `health_check(pool)`: runs `SELECT VERSION()` and returns
   `{"status": "ok", "database": "mysql", "version": ...}` without applying a
@@ -102,8 +103,11 @@ server to the owner; a documented command adds no new generated artifact to
 record or keep in sync. Any reachable MySQL server works instead.
 
 `.env` is excluded from Git and Docker build contexts because `DATABASE_URL`
-carries the password. TLS is not configured: when the server requires it, pass
-an `ssl` context to `asyncmy.create_pool` in the generated client.
+carries the password. With asyncmy 0.3, the first `caching_sha2_password` login
+requires TLS or a trusted server public key. The local example reads the key
+directly from the disposable container. Use a verifying TLS context for deployed
+services. Pinning a key protects the password exchange on an unencrypted
+connection, while queries and results remain unencrypted.
 
 ## Tests
 
@@ -119,15 +123,16 @@ It generates a MySQL service, installs its dependencies from its
 `tests/fixtures/python_mysql_probe.py` with and without `--example`. The probe
 creates a disposable database and a `caching_sha2_password` user whose password
 needs percent-encoding, then connects through `Settings.database_url` and
-`create_pool`, so the first login takes the RSA path that needs
-`cryptography`. It applies the generated seed twice and checks the InnoDB,
+`create_pool` with the server public key read directly from the test container.
+This exercises the RSA path that needs `cryptography`. The probe applies the
+generated seed twice and checks the InnoDB,
 `utf8mb4` table, autocommit, commit and rollback through `transaction`, that an
 abandoned open transaction is discarded, NOT NULL and foreign-key enforcement,
 a four-byte `utf8mb4` round trip, the health payload, that the only route is
 `/healthz` without `--example` and that example HTTP users are not stored in
 MySQL with it, and that `close_pool` leaves no server connections open.
 
-CI runs MySQL 8.4 only. Run by hand on 2026-12-08, the same test also passed on
+CI runs MySQL 8.4 only. Before the asyncmy 0.3 upgrade, the test also passed on
 MySQL 8.0.46 and 9.7.4 and on MariaDB 12.3.4 and 13.1.2. On MariaDB the probe
 skips its `caching_sha2_password` check: MariaDB assigns
 `mysql_native_password` to the test user, so the first login does not take the
@@ -136,11 +141,14 @@ RSA path and `cryptography` is not exercised there.
 To run it locally against a disposable server, generate a `--database mysql`
 service, install its main and dev groups into its own in-project virtualenv
 (the probe imports pytest), then point the test at that interpreter. The DSN's
-user must be able to create databases and users:
+user must be able to create databases and users. Set
+`KICKSTART_TEST_MYSQL_PUBLIC_KEY_FILE` to the trusted public key for MySQL's
+`caching_sha2_password` login:
 
 ```bash
 POETRY_VIRTUALENVS_IN_PROJECT=true poetry -C /absolute/path/to/generated-project install --no-root
 KICKSTART_TEST_MYSQL_DSN=mysql://root:root@127.0.0.1:3306/kickstart_test \
+KICKSTART_TEST_MYSQL_PUBLIC_KEY_FILE=/absolute/path/to/mysql-public-key.pem \
 KICKSTART_GENERATED_PYTHON=/absolute/path/to/generated-project/.venv/bin/python \
 poetry run pytest tests/integration/test_python_mysql.py -v
 ```
@@ -154,5 +162,5 @@ connection failures or behavioural failures fail the test.
   Cloudflare Workers.
 - CI coverage for MariaDB and for MySQL versions other than 8.4. The contract
   test runs against them by hand, as described under Tests.
-- TLS settings, pool sizing options, an ORM, a migration runner, and
+- Environment-based TLS settings, pool sizing options, an ORM, a migration runner, and
   provisioning a server, volume, backups or replication.

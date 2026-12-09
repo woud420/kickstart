@@ -1,5 +1,6 @@
 """Unit tests for the generated MySQL helpers (no server required)."""
 
+from ssl import SSLContext, create_default_context
 from types import TracebackType
 from typing import cast
 
@@ -119,15 +120,19 @@ def test_database_url_is_configured_from_the_environment(monkeypatch: pytest.Mon
 
 async def test_create_pool_uses_utf8mb4_and_autocommit(monkeypatch: pytest.MonkeyPatch) -> None:
     pool = FakePool()
-    received: dict[str, str | int | bool] = {}
+    received: dict[str, str | int | bool | SSLContext | bytes | None] = {}
 
-    async def fake_create_pool(**options: str | int | bool) -> FakePool:
+    async def fake_create_pool(**options: str | int | bool | SSLContext | bytes | None) -> FakePool:
         received.update(options)
         return pool
 
     monkeypatch.setattr(asyncmy, "create_pool", fake_create_pool)
 
-    assert await database.create_pool("mysql://app:app@127.0.0.1:3306/app") is pool
+    tls = create_default_context()
+    public_key = b"trusted test key"
+    assert await database.create_pool(
+        "mysql://app:app@127.0.0.1:3306/app", ssl=tls, server_public_key=public_key
+    ) is pool
     assert received == {
         "host": "127.0.0.1",
         "port": 3306,
@@ -136,6 +141,8 @@ async def test_create_pool_uses_utf8mb4_and_autocommit(monkeypatch: pytest.Monke
         "database": "app",
         "charset": "utf8mb4",
         "autocommit": True,
+        "ssl": tls,
+        "server_public_key": public_key,
     }
 
 
