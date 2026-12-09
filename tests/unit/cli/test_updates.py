@@ -2,7 +2,6 @@
 
 from pathlib import Path
 from unittest.mock import patch
-import time
 
 import pytest
 
@@ -84,7 +83,7 @@ def _stage_with_manifest(tmp_path: Path, *, mode: HandoffMode = HandoffMode.REPA
         bundle_launcher=staged,
         target_version="1.0.0",
         checksum_status=CliUpgradeChecksumStatus.NOT_REACHED,
-        started_at=time.time() - 7,
+        started_at=1_700_000_000,
     )
     handoff.write(stage_dir)
     return stage_dir, handoff
@@ -118,7 +117,8 @@ def test_handoff_activate_phase_repairs_layout_then_execs_finalize(runner, tmp_p
 def test_handoff_finalize_phase_reports_once_and_exits_zero(runner, tmp_path):
     stage_dir, handoff = _stage_with_manifest(tmp_path)
 
-    with patch("src.cli.updates.capture_cli_upgrade_terminal") as capture:
+    with patch("src.cli.updates.time") as clock, patch("src.cli.updates.capture_cli_upgrade_terminal") as capture:
+        clock.time.return_value = handoff.started_at + 7
         result = runner.invoke(app, [HANDOFF_COMMAND, "--stage-dir", str(stage_dir), "--phase", "finalize"])
 
     assert result.exit_code == 0, result.stdout
@@ -128,7 +128,7 @@ def test_handoff_finalize_phase_reports_once_and_exits_zero(runner, tmp_path):
     captured, duration = capture.call_args.args
     assert captured.outcome is CliUpgradeOutcome.REPAIRED
     assert captured.target_version == "1.0.0"
-    assert 6 <= duration < 60, "duration must span the whole chain, not just the final hop"
+    assert duration == 7
     assert capture.call_args.kwargs["cli_version"] == "1.0.0"
 
 

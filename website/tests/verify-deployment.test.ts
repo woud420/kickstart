@@ -9,15 +9,16 @@ const token = "b".repeat(64);
 const healthy = { status: "ok", service: "kickstart-site", version: "0.4.6" };
 
 describe("deployment verification", () => {
-  it("creates independent tokens with a digest and a fifteen-minute lifetime", () => {
-    const before = Date.now();
+  it("creates independent tokens with a digest and a fifteen-minute lifetime", ({ onTestFinished }) => {
+    const issuedAt = Date.UTC(2026, 0, 1);
+    vi.useFakeTimers({ now: issuedAt, toFake: ["Date"] });
+    onTestFinished(() => { vi.useRealTimers(); });
     const first = prepareDeployProbe();
     const second = prepareDeployProbe();
     expect(first.DEPLOY_PROBE_TOKEN).toMatch(/^[a-f0-9]{64}$/);
     expect(first.DEPLOY_PROBE_TOKEN).not.toBe(second.DEPLOY_PROBE_TOKEN);
     expect(first.DEPLOY_PROBE_SHA256).toBe(createHash("sha256").update(first.DEPLOY_PROBE_TOKEN).digest("hex"));
-    expect(Number(first.DEPLOY_PROBE_EXPIRES_AT)).toBeGreaterThanOrEqual(before + 900_000);
-    expect(Number(first.DEPLOY_PROBE_EXPIRES_AT)).toBeLessThanOrEqual(Date.now() + 900_000);
+    expect(Number(first.DEPLOY_PROBE_EXPIRES_AT)).toBe(issuedAt + 900_000);
   });
 
   it("verifies the real Worker handler with the generated credential", async () => {

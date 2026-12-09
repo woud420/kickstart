@@ -1,14 +1,15 @@
 import { createHash } from "node:crypto";
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import worker from "../src/index";
 
 const token = "a".repeat(64);
+const expiresAt = Date.UTC(2026, 0, 1);
 const env = {
   SERVICE_NAME: "kickstart-site",
   PROJECT_VERSION: "0.4.6",
   DEPLOY_PROBE_SHA256: createHash("sha256").update(token).digest("hex"),
-  DEPLOY_PROBE_EXPIRES_AT: String(Date.now() + 60_000),
+  DEPLOY_PROBE_EXPIRES_AT: String(expiresAt),
 };
 
 async function request(path: string, options: RequestInit = {}, bindings = env) {
@@ -19,6 +20,9 @@ async function request(path: string, options: RequestInit = {}, bindings = env) 
 }
 
 describe("workers.dev deployment access", () => {
+  beforeEach(() => { vi.useFakeTimers({ now: expiresAt - 1, toFake: ["Date"] }); });
+  afterEach(() => { vi.useRealTimers(); });
+
   it.each(["/", "/generate", "/assets/site.js", "/assets/site.css", "/.well-known/security.txt"])(
     "never serves %s, even with the deployment token", async (path) => {
       const response = await request(path, { headers: { authorization: `Bearer ${token}` } });
@@ -33,14 +37,16 @@ describe("workers.dev deployment access", () => {
     expect(response.headers.get("cache-control")).toBe("no-store");
   });
 
-  it("returns only health metadata for an authorized deployment", async () => {
+  it("serves only health metadata until the credential's expiry instant", async () => {
     const response = await request("/healthz", { headers: { authorization: `Bearer ${token}` } });
     expect(response.status).toBe(200);
     expect(response.headers.get("cache-control")).toBe("no-store");
     expect(await response.json()).toEqual({ status: "ok", service: "kickstart-site", version: "0.4.6" });
+    vi.setSystemTime(expiresAt);
+    expect((await request("/healthz", { headers: { authorization: `Bearer ${token}` } })).status).toBe(404);
   });
 
-  it.each(["0", "invalid", "", String(Date.now() - 1)])("rejects expired or invalid expiry %s", async (expiry) => {
+  it.each(["0", "invalid", "", String(expiresAt - 2)])("rejects expired or invalid expiry %s", async (expiry) => {
     const response = await request("/healthz", { headers: { authorization: `Bearer ${token}` } }, {
       ...env, DEPLOY_PROBE_EXPIRES_AT: expiry,
     });
