@@ -187,7 +187,7 @@ export const documentationPages: readonly DocPage[] = [
       ] },
       { id: "ownership", title: "Know what you own", blocks: [
         p("Application code, domain decisions, and user-written documentation belong to you. Managed documentation sections use explicit kickstart fences. The scaffold manifest records the inputs and, where available, the per-file ownership envelope."),
-        p("plan compares managed projections inside their fences. It does not compare your prose outside them. Files emitted once as starting points are not promises that kickstart will regenerate or maintain your application."),
+        p("plan uses the same recorded ownership as adopt. It compares managed projections inside their fences. Seeds and other project-owned docs are reported as not-managed and do not count as drift."),
         note("Keep the boundary intact", "Do not edit scaffold.json to claim features the generator did not produce, or remove ownership markers to hide drift. Use the inspection commands to understand a mismatch first."),
       ] },
       { id: "verification", title: "Use the project's checks", blocks: [
@@ -234,7 +234,7 @@ export const documentationPages: readonly DocPage[] = [
       ] },
       { id: "drift-and-plan", title: "Inspect managed drift", blocks: [
         code("kickstart drift path/to/repo --json\nkickstart plan path/to/repo\nkickstart plan path/to/repo --ownership"),
-        p("drift checks recorded managed docs and structural facts such as Makefile targets and CI job identities. plan shows managed-document differences. --ownership inspects the recorded envelope. These commands do not rewrite the repo; generated-once seeds and prose outside managed fences remain user-owned."),
+        p("drift checks recorded managed docs and structural facts such as Makefile targets and CI job identities. plan compares the docs adopt can re-render or create. It reports project-owned docs as not-managed, a clean status. --ownership inspects the recorded envelope. These commands do not rewrite the repo."),
         p("drift and adopt --check also confirm that the facts scaffold.json records still have evidence in the repo. A manifest that records extensions.auth: jwt needs a JWT dependency or auth handler, and one that records artifacts.iac: terraform needs infra/terraform/. Only existence is checked, never file contents. A fact with no evidence fails the check; a value with no rule is reported as unchecked."),
         p("Older manifests can lack ownership coverage. That is an explicit limitation, not proof that the repo has no drift. Read the command's report before interpreting its exit status."),
       ] },
@@ -277,7 +277,7 @@ export const documentationPages: readonly DocPage[] = [
           ["adopt PATH --check", "Read-only conformance and recorded-drift report"],
           ["adopt PATH", "Preview managed docs re-rendered to the current standard; --apply writes them"],
           ["drift PATH", "Read-only classed drift report"],
-          ["plan PATH", "Read-only managed-document diff"],
+          ["plan PATH", "Read-only diff for docs in adopt's managed scope"],
           ["plan PATH --ownership", "Read-only ownership inspection"],
           ["ownership PATH... [--staged]", "Read-only per-file ownership lookup across nested manifests"],
           ["migrate PATH", "Preview a manifest migration; --apply writes it"],

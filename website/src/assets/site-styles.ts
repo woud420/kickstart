@@ -1,26 +1,26 @@
-import { siteTheme } from "../site/theme";
+import { darkPalette, lightPalette } from "../site/theme";
+
+function paletteProperties(palette: Record<string, string>, indent: string): string {
+  return Object.entries(palette).map(([name, value]) => `--${name}: ${value};`).join(`\n${indent}`);
+}
 
 export const siteStyles = `
 :root {
   color-scheme: light;
-  --ink: ${siteTheme.ink};
-  --paper: ${siteTheme.paper};
-  --muted: ${siteTheme.muted};
-  --rule: ${siteTheme.rule};
-  --faint: ${siteTheme.faint};
-  --grid: ${siteTheme.rule};
-  --code: ${siteTheme.code};
-  --code-ink: ${siteTheme.codeInk};
-  --code-muted: ${siteTheme.codeMuted};
-  --accent: ${siteTheme.accent};
-  --accent-tint: ${siteTheme.accentTint};
-  --font-body: ${siteTheme.fontBody};
-  --font-display: ${siteTheme.fontDisplay};
-  --font-mono: ${siteTheme.fontMono};
+  ${paletteProperties(lightPalette, "  ")}
+  --font-body: "Atkinson Hyperlegible", "Avenir Next", Avenir, ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Geist Mono", "SFMono-Regular", Consolas, ui-monospace, monospace;
   --radius: 6px;
   --radius-small: 4px;
   --shell: min(1080px, calc(100% - 36px));
   --section-space: clamp(56px, 7vw, 88px);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    ${paletteProperties(darkPalette, "    ")}
+  }
 }
 
 * {
@@ -167,11 +167,11 @@ nav a:hover,
 
 h1 {
   margin-bottom: 18px;
-  font-family: var(--font-display);
+  font-family: var(--font-mono);
   font-size: clamp(48px, 5.4vw, 76px);
-  font-weight: 680;
+  font-weight: 600;
   line-height: 1;
-  letter-spacing: 0;
+  letter-spacing: -0.03em;
 }
 
 .tagline {
@@ -249,7 +249,7 @@ h1 {
 }
 
 #command::before {
-  color: var(--code-muted);
+  color: var(--accent);
 }
 
 .link-row {
@@ -310,7 +310,6 @@ h1 {
 .docs-code .copy {
   border-color: var(--rule);
   background: var(--paper);
-  color: var(--ink);
 }
 
 .terminal .copy:hover,
@@ -389,7 +388,7 @@ h1 {
 .terminal {
   padding: 20px;
   background: var(--code);
-  color: var(--code-ink);
+  color: var(--ink);
 }
 
 .copy-row {
@@ -398,7 +397,7 @@ h1 {
   justify-content: space-between;
   gap: 12px;
   margin-bottom: 16px;
-  color: var(--code-muted);
+  color: var(--muted);
   font-family: var(--font-mono);
   font-size: 13px;
 }
@@ -446,23 +445,6 @@ h1 {
 
 .tree-count {
   color: var(--muted);
-}
-
-.terminal .agent-path {
-  color: var(--code-ink);
-}
-
-.terminal .agent-legend {
-  color: var(--code-ink);
-}
-
-.terminal .agent-legend::before {
-  background: var(--accent);
-}
-
-.terminal .tree-label,
-.terminal .tree-count {
-  color: var(--code-muted);
 }
 
 .terminal pre {
@@ -649,7 +631,7 @@ h2 {
   box-decoration-break: clone;
   padding: 0.08em 0.3em;
   border-radius: 3px;
-  background: var(--faint);
+  background: var(--code);
   color: var(--ink);
   font-family: var(--font-mono);
   font-size: 0.84em;
