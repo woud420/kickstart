@@ -4,6 +4,8 @@ TypeScript CLI scaffold with oclif-backed commands, Bun package management, and 
 
 ## Development
 
+Use Bun and Node.js 22.18+ on the 22.x line, or Node.js 24+ on an even-numbered release line, for Oxlint.
+
 ```bash
 make dev
 make test

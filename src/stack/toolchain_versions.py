@@ -24,6 +24,11 @@ def _next_minor(version: str) -> str:
 
 
 BUN_VERSION: Final[str] = "1.4.4"
+OXLINT_NODE_VERSION: Final[str] = "24"
+OXLINT_NODE_REQUIRES: Final[str] = "^22.18.0 || ^24.0.0 || >=26.0.0"
+OXLINT_CONFIG_VERSION: Final[str] = "0.2.0"
+OXLINT_VERSION: Final[str] = "1.97.0"
+TSRS_VERSION: Final[str] = "7.1.0-rc.2"
 TYPESCRIPT_VERSION: Final[str] = "7.0.2"
 TYPESCRIPT_COMPAT_VERSION: Final[str] = "6.0.2"
 PYTHON_MATRIX: Final[tuple[str, ...]] = ("3.12", "3.13", "3.14", "3.15")
@@ -50,6 +55,11 @@ def toolchain_vars() -> dict[str, TemplateValue]:
     """
     return {
         "bun_version": BUN_VERSION,
+        "oxlint_node_version": OXLINT_NODE_VERSION,
+        "oxlint_node_requires": OXLINT_NODE_REQUIRES,
+        "oxlint_config_version": OXLINT_CONFIG_VERSION,
+        "oxlint_version": OXLINT_VERSION,
+        "tsrs_version": TSRS_VERSION,
         "typescript_version": TYPESCRIPT_VERSION,
         "typescript_compat_version": TYPESCRIPT_COMPAT_VERSION,
         "python_docker_tag": PYTHON_DOCKER_TAG,

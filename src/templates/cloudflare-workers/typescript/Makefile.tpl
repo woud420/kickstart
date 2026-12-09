@@ -24,7 +24,7 @@ typecheck: install
 	@$(BUN_ENV) $(BUN) run typecheck
 
 lint: install
-	@$(call log,Running ESLint)
+	@$(call log,Running Oxlint)
 	@$(BUN_ENV) $(BUN) run lint
 
 fmt: install

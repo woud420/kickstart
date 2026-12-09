@@ -18,7 +18,7 @@ def _expected_monorepo_dirs():
     return [
         "apps",
         "packages",
-        "config/eslint",
+        "config/oxlint",
         "config/tsconfig",
         "infra/docker",
         "infra/terraform/modules/example_module",

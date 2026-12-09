@@ -5,6 +5,7 @@
   "type": "module",
   "packageManager": "bun@{{ bun_version }}",
   "engines": {
+    "node": "{{ oxlint_node_requires }}",
     "bun": ">={{ bun_version }} <2"
   },
   "scripts": {
@@ -13,8 +14,8 @@
     "preview": "vite preview --host 0.0.0.0",
     "test": "vitest run --globals --environment=node",
     "typecheck": "tsc -b --noEmit",
-    "lint": "eslint .",
-    "lint:fix": "eslint . --fix",
+    "lint": "oxlint . --deny-warnings",
+    "lint:fix": "oxlint . --fix",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },
@@ -23,17 +24,16 @@
     "react-dom": "^18.0.0"
   },
   "devDependencies": {
-    "@eslint/js": "^9.18.0",
+    "@cloudflare/oxlint-config": "{{ oxlint_config_version }}",
     "@typescript/native": "npm:typescript@{{ typescript_version }}",
     "@types/bun": "^1.3.0",
     "@types/react": "^18.0.0",
     "@types/react-dom": "^18.0.0",
     "@vitejs/plugin-react": "^4.0.0",
-    "eslint": "^9.18.0",
-    "eslint-plugin-react-hooks": "^5.1.0",
+    "oxlint": "{{ oxlint_version }}",
     "prettier": "^3.4.2",
     "typescript": "npm:@typescript/typescript6@{{ typescript_compat_version }}",
-    "typescript-eslint": "^8.20.0",
+    "tsrs": "{{ tsrs_version }}",
     "vite": "^5.0.0",
     "vitest": "^3.0.0"
   }

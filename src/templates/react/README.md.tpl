@@ -4,6 +4,8 @@ A modern React application.
 
 ## Getting Started
 
+Use Bun and Node.js 22.18+ on the 22.x line, or Node.js 24+ on an even-numbered release line, for Oxlint.
+
 1. Install dependencies:
 ```bash
 bun install

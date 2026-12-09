@@ -257,7 +257,7 @@ def operations_content(contract: ScaffoldContract, profile: ProjectionProfile = 
             "# Operations\n\n"
             "- `make install`: install package dependencies.\n"
             "- `make test`: run generated CLI smoke tests.\n"
-            "- `make lint`: run the language linter (and clippy for Rust, ESLint for TypeScript).\n"
+            "- `make lint`: run the language linter (and clippy for Rust, Oxlint for TypeScript).\n"
             "- `make fmt`: format sources in place.\n"
             "- `make typecheck`: run the language type checker.\n"
             f"- `make check`: run lint + typecheck + tests; {ci}.\n\n"

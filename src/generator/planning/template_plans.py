@@ -26,7 +26,7 @@ def frontend_template_plan() -> TemplatePlan:
             TemplateConfig("src/App.tsx", "src/App.tsx.tpl"),
             TemplateConfig("src/main.tsx", "src/main.tsx.tpl"),
             TemplateConfig("tests/App.test.tsx", "tests/App.test.tsx.tpl"),
-            *typescript_lint_format_templates("_shared/typescript/eslint.config.react.mjs.tpl"),
+            *typescript_lint_format_templates(),
             *language_ci_workflow("typescript"),
             *dependabot_config("bun", docker=True),
         ]
