@@ -1,5 +1,5 @@
 import { decodeJwt, decodeProtectedHeader, SignJWT, type JWTPayload } from "jose";
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createJwtAuth } from "../src/handler/auth.js";
 
@@ -8,14 +8,24 @@ const TEST_ISSUER = "test-issuer";
 const environment = { JWT_SECRET: TEST_SECRET, JWT_ISSUER: TEST_ISSUER };
 const auth = createJwtAuth(environment);
 
+const ISSUED_AT = 1_700_000_000;
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(ISSUED_AT * 1000);
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+});
+
 function validClaims(): JWTPayload {
-  const now = Math.floor(Date.now() / 1000);
   return {
     sub: "user-123",
     type: "access",
     iss: TEST_ISSUER,
-    iat: now,
-    exp: now + 60,
+    iat: ISSUED_AT,
+    exp: ISSUED_AT + 60,
   };
 }
 
@@ -43,7 +53,7 @@ describe("JWT auth", () => {
       type: "access",
       iss: TEST_ISSUER,
     });
-    expect(payload.iat).toBeGreaterThan(0);
+    expect(payload.iat).toBe(ISSUED_AT);
     expect(payload.exp).toBe((payload.iat ?? 0) + 1800);
     expect(await auth.verifyAccessToken(token)).toEqual({
       subject: "user-123",
@@ -57,8 +67,22 @@ describe("JWT auth", () => {
       JWT_ACCESS_TOKEN_SECONDS: "60",
     });
     const payload = decodeJwt(await shortLived.createAccessToken("user-123"));
-    expect(payload.iat).toBeGreaterThan(0);
+    expect(payload.iat).toBe(ISSUED_AT);
     expect(payload.exp).toBe((payload.iat ?? 0) + 60);
+  });
+
+  it("accepts an access token until its expiry second", async () => {
+    const shortLived = createJwtAuth({ ...environment, JWT_ACCESS_TOKEN_SECONDS: "60" });
+    const token = await shortLived.createAccessToken("user-123");
+
+    vi.setSystemTime((ISSUED_AT + 59) * 1000);
+    expect(await shortLived.verifyAccessToken(token)).toEqual({
+      subject: "user-123",
+      tokenType: "access",
+    });
+
+    vi.setSystemTime((ISSUED_AT + 60) * 1000);
+    expect(await shortLived.verifyAccessToken(token)).toBeNull();
   });
 
   it("rejects malformed and tampered tokens", async () => {
@@ -90,11 +114,10 @@ describe("JWT auth", () => {
 
   it("rejects expired, not-yet-valid and future-issued tokens", async () => {
     const claims = validClaims();
-    const now = Math.floor(Date.now() / 1000);
     for (const invalid of [
-      { ...claims, exp: now - 1 },
-      { ...claims, nbf: now + 60 },
-      { ...claims, iat: now + 60 },
+      { ...claims, exp: ISSUED_AT - 1 },
+      { ...claims, nbf: ISSUED_AT + 60 },
+      { ...claims, iat: ISSUED_AT + 60 },
     ]) {
       expect(await auth.verifyAccessToken(await signedToken(invalid))).toBeNull();
     }
@@ -107,7 +130,7 @@ describe("JWT auth", () => {
     });
     const claims = {
       ...validClaims(),
-      iat: Math.floor(Date.now() / 1000) - 120,
+      iat: ISSUED_AT - 120,
     };
     expect(await shortLived.verifyAccessToken(await signedToken(claims))).toBeNull();
   });
