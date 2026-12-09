@@ -3,13 +3,13 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
 from src.generator.base import BaseGenerator
-from src.generator.file_plan import ContentFile
-from src.generator.layouts import cli_directories, library_directories
-from src.generator.scaffold_contract import ScaffoldArtifacts, ScaffoldContract
+from src.generator.planning.file_plan import ContentFile
+from src.generator.planning.layouts import cli_directories, library_directories
+from src.generator.manifest.scaffold_contract import ScaffoldArtifacts, ScaffoldContract
 from src.generator.specs import CliSpec, LibrarySpec
 from src.generator.system_membership import place_project
-from src.generator.template_plan import TemplatePlan
-from src.generator.template_plans import cli_template_plan, library_template_plan
+from src.generator.planning.template_plan import TemplatePlan
+from src.generator.planning.template_plans import cli_template_plan, library_template_plan
 from src.stack.registry import stack_registry
 from src.stack.templates import rust_toolchain_template
 from src.stack.types import TemplateConfig

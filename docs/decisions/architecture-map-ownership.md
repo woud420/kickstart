@@ -62,7 +62,7 @@ line naming it would be false and uneditable.
   `fenced-content` check.
 - Every managed doc is a pure function of the manifest:
   `managed_docs_projections(contract, project_name, profile)` in
-  `src/generator/projections.py` re-renders all seven, and
+  `src/generator/managed_docs/projections.py` re-renders all seven, and
   `architecture_readme_content(contract, project_name)` is the fence body. One
   function, `architecture_title`, gives the title to both generation and
   planning.

@@ -16,7 +16,7 @@ from src.generator.frontend import FrontendGenerator
 from src.generator.lib import CLIGenerator, LibraryGenerator
 from src.generator.monorepo import SystemGenerator
 from src.generator.service import ServiceGenerator
-from tests.unit.generator.test_region_rerender import ARCHITECTURE, legacy_readme
+from tests.unit.generator.changes.test_region_rerender import ARCHITECTURE, legacy_readme
 
 runner = CliRunner()
 

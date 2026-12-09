@@ -5,18 +5,18 @@ from collections.abc import Callable, Sequence
 from dataclasses import replace
 from pathlib import Path
 
-from src.generator.create_flow import CreateStep, run_create_steps
-from src.generator.file_plan import ContentFile
-from src.generator.layouts import render_architecture_layout
-from src.generator.projections import (
+from src.generator.planning.create_flow import CreateStep, run_create_steps
+from src.generator.planning.file_plan import ContentFile
+from src.generator.planning.layouts import render_architecture_layout
+from src.generator.managed_docs.projections import (
     PROFILE_DEFAULT,
     ProjectionProfile,
     architecture_readme_projection,
     scaffold_docs_projections,
 )
-from src.generator.scaffold_contract import MANIFEST_PATH, ScaffoldContract
-from src.generator.ownership_plan import plan_generated_ownership
-from src.generator.template_plan import TemplatePlan, TemplatePlanEntry
+from src.generator.manifest.scaffold_contract import MANIFEST_PATH, ScaffoldContract
+from src.generator.manifest.ownership_plan import plan_generated_ownership
+from src.generator.planning.template_plan import TemplatePlan, TemplatePlanEntry
 from src.stack.toolchain_versions import toolchain_vars
 from src.stack.types import TemplateConfig
 from src.utils.fs import get_template_engine, write_file

@@ -1,0 +1,609 @@
+"""Integration tests for end-to-end project creation workflows.
+
+These tests validate the complete project creation process from CLI input
+to final project structure, ensuring all components work together correctly.
+"""
+
+from collections.abc import Iterator
+import os
+import pytest
+import tempfile
+import shutil
+import json
+from pathlib import Path
+from unittest.mock import patch
+
+from src.api import create_service, create_frontend, create_lib, create_cli, create_system
+from src.generator.service import ServiceGenerator
+from src.generator.frontend import FrontendGenerator
+from src.generator.lib import LibraryGenerator
+from src.generator.manifest.manifest_types import ParsedManifest
+from src.generator.system import SystemGenerator
+from src.utils.errors import ProjectCreationError, LanguageNotSupportedError
+from src.utils.types import GeneratorConfig
+
+
+@pytest.fixture
+def temp_project_dir() -> Iterator[Path]:
+    """Create a temporary directory for test projects."""
+    temp_dir = Path(tempfile.mkdtemp())
+    yield temp_dir
+    shutil.rmtree(temp_dir, ignore_errors=True)
+
+
+@pytest.fixture  
+def mock_config() -> GeneratorConfig:
+    """Mock configuration for testing."""
+    return {
+        "default_language": "python",
+        "github_username": "testuser",
+        "github_token": "fake_token"
+    }
+
+
+def _generate_service(root: Path, config: GeneratorConfig, name: str, lang: str, **options: str | bool) -> Path:
+    """Generate a service under ``root`` without GitHub and return its project directory."""
+    ServiceGenerator(name=name, lang=lang, gh=False, config=config, root=str(root), **options).create()
+    return root / name
+
+
+def _generate_system(root: Path, config: GeneratorConfig, name: str, **options: str | bool) -> Path:
+    """Generate a system through the public API without GitHub and return its project directory."""
+    create_system(name=name, gh=False, config=config, root=str(root), **options)
+    return root / name
+
+
+def _manifest(project_path: Path) -> ParsedManifest:
+    return json.loads((project_path / ".kickstart/scaffold.json").read_text())
+
+
+class TestServiceCreation:
+    """Test end-to-end service creation workflows."""
+    
+    def test_python_service_creation_complete_workflow(self, temp_project_dir: Path, mock_config: GeneratorConfig):
+        """Test complete Python service creation workflow.
+        
+        Validates:
+        - Directory structure creation
+        - Template file generation
+        - Language-specific files
+        - Error handling for edge cases
+        """
+        service_name = "test-python-service"
+
+        with patch('src.utils.github.create_repo') as mock_github:
+            mock_github.return_value = True
+
+            generator = ServiceGenerator(
+                name=service_name,
+                lang="python", 
+                gh=True,
+                config=mock_config,
+                helm=False,
+                root=str(temp_project_dir)
+            )
+            generator.create()
+        
+        project_path = temp_project_dir / service_name
+
+        assert project_path.exists()
+        assert project_path.is_dir()
+
+        expected_dirs = [
+            "src", "src/api", "src/model",
+            "tests", "tests/unit/api", "tests/unit/model",
+            "docs/architecture",
+            "docs/contracts",
+            "docs/operations",
+            "docs/decisions",
+            "docs/ideas",
+            "docs/plans",
+            ".kickstart",
+            ".agents/skills",
+        ]
+        for expected_dir in expected_dirs:
+            assert (project_path / expected_dir).exists(), f"Missing directory: {expected_dir}"
+
+        python_files = [
+            "src/__init__.py",
+            "src/api/__init__.py", 
+            "src/model/__init__.py",
+            "src/main.py",
+            "tests/__init__.py",
+            "tests/unit/api/__init__.py",
+            "tests/unit/model/__init__.py",
+        ]
+        for py_file in python_files:
+            assert (project_path / py_file).exists(), f"Missing Python file: {py_file}"
+
+        main_py_content = (project_path / "src/main.py").read_text()
+        assert "FastAPI" in main_py_content
+        assert "app = create_app()" in main_py_content
+
+        arch_readme = project_path / "docs/architecture/README.md"
+        assert arch_readme.exists()
+        assert service_name in arch_readme.read_text()
+        assert (project_path / "AGENTS.md").exists()
+        agents_doc = (project_path / "AGENTS.md").read_text()
+        assert "docs/architecture/" in agents_doc
+        assert "orientation surface" in agents_doc
+        assert "before changing generated conventions" not in agents_doc
+        assert agents_doc.startswith("<!-- kickstart:begin agent-map -->\n")
+        assert agents_doc.endswith("<!-- kickstart:end agent-map -->\n")
+        assert "## Validation" in agents_doc
+        assert "## Skills" in agents_doc
+        assert "<!-- kickstart:begin architecture-readme -->" in arch_readme.read_text()
+        claude_doc = (project_path / "CLAUDE.md").read_text()
+        assert claude_doc.startswith("<!-- kickstart:begin claude-pointer -->\n")
+        assert "AGENTS.md" in claude_doc
+        skills_readme = (project_path / ".agents/skills/README.md").read_text()
+        assert "SKILL.md" in skills_readme
+        claude_skills = project_path / ".claude/skills"
+        assert claude_skills.is_symlink()
+        assert claude_skills.readlink() == Path("../.agents/skills")
+        assert (project_path / ".kickstart/scaffold.json").exists()
+        manifest = _manifest(project_path)
+        assert manifest["project"] == {
+            "name": service_name,
+            "kind": "service",
+            "language": "python",
+            "framework": "fastapi",
+            "repo_layout": "single-project",
+        }
+        assert manifest["execution"] == {"models": ["container"], "platforms": ["local"]}
+        assert manifest["artifacts"] == {"image": "dockerfile"}
+        assert manifest["extensions"] == {}
+
+    def test_python_service_extension_manifest(self, temp_project_dir: Path, mock_config: GeneratorConfig):
+        """Test Python service extensions are recorded in the scaffold manifest."""
+        service_name = "test-python-service-extensions"
+
+        project_path = _generate_service(
+            temp_project_dir, mock_config, service_name, "python", database="postgres", cache="redis", auth="jwt"
+        )
+        manifest = _manifest(project_path)
+
+        assert manifest["extensions"] == {"auth": "jwt", "cache": "redis", "database": "postgres"}
+        assert (project_path / "src/clients/database.py").exists()
+        assert (project_path / "src/clients/cache.py").exists()
+        assert (project_path / "src/handler/auth.py").exists()
+    
+    def test_rust_service_creation_with_helm(self, temp_project_dir: Path, mock_config: GeneratorConfig):
+        """Test Rust service creation with Helm charts."""
+        service_name = "test-rust-service"
+        
+        project_path = _generate_service(temp_project_dir, mock_config, service_name, "rust", helm=True)
+
+        rust_files = [
+            "src/main.rs",
+            "src/api/mod.rs",
+            "src/model/mod.rs"
+        ]
+        for rust_file in rust_files:
+            assert (project_path / rust_file).exists(), f"Missing Rust file: {rust_file}"
+
+        main_rs_content = (project_path / "src/main.rs").read_text()
+        assert "actix_web" in main_rs_content
+        assert "HttpServer::new" in main_rs_content
+
+        helm_path = project_path / "helm" / service_name
+        assert helm_path.exists()
+        assert (helm_path / "Chart.yaml").exists()
+        assert (helm_path / "values.yaml").exists()
+        assert (helm_path / "templates/deployment.yaml").exists()
+        assert (helm_path / "templates/service.yaml").exists()
+        assert (helm_path / "templates/configmap.yaml").exists()
+        assert (helm_path / "templates/_helpers.tpl").exists()
+
+        deployment_yaml = (helm_path / "templates/deployment.yaml").read_text()
+        assert f'name: {{{{ include "{service_name}.fullname" . }}}}' in deployment_yaml
+        assert "example-service" not in deployment_yaml
+        assert "}}  labels" not in deployment_yaml
+        assert "}}spec" not in deployment_yaml
+        manifest = _manifest(project_path)
+        assert manifest["execution"] == {"models": ["container"], "platforms": ["kubernetes"]}
+        assert manifest["artifacts"] == {"image": "dockerfile", "kubernetes": "helm"}
+
+    @pytest.mark.parametrize(
+        ("extension", "value", "module_dir", "dependency", "environment"),
+        [
+            ("cache", "redis", "clients", "redis = ", "REDIS_URL=redis://127.0.0.1:6379/0"),
+            ("auth", "jwt", "handler", "jsonwebtoken = ", "JWT_SECRET=change-me-change-me"),
+        ],
+        ids=["redis-cache", "jwt-auth"],
+    )
+    def test_rust_service_extension(
+        self,
+        temp_project_dir: Path,
+        mock_config: GeneratorConfig,
+        extension,
+        value,
+        module_dir,
+        dependency,
+        environment,
+    ):
+        service_name = f"test-rust-{value}-service"
+        project_path = _generate_service(temp_project_dir, mock_config, service_name, "rust", **{extension: value})
+        manifest = _manifest(project_path)
+
+        assert manifest["extensions"] == {extension: value}
+        assert (project_path / f"src/{module_dir}/mod.rs").read_text() == f"pub mod {extension};\n"
+        assert (project_path / f"src/{module_dir}/{extension}.rs").exists()
+        assert f"mod {module_dir};" in (project_path / "src/main.rs").read_text()
+        assert dependency in (project_path / "Cargo.toml").read_text()
+        assert environment in (project_path / ".env.example").read_text()
+
+    def test_typescript_service_postgres_database_extension(self, temp_project_dir: Path, mock_config: GeneratorConfig):
+        """Test TypeScript service generation with Postgres database support."""
+        service_name = "test-typescript-postgres-service"
+
+        project_path = _generate_service(temp_project_dir, mock_config, service_name, "typescript", database="postgres")
+        manifest = _manifest(project_path)
+
+        assert manifest["extensions"] == {"database": "postgres"}
+        assert (project_path / "src/clients/database.ts").exists()
+        assert (project_path / "migrations/001_initial.sql").exists()
+        assert '"pg": "^8.13.1"' in (project_path / "package.json").read_text()
+        assert "DATABASE_URL: z.string().url()" in (project_path / "src/config/env.ts").read_text()
+        assert "DATABASE_URL=postgres://postgres:postgres@127.0.0.1:5432/postgres" in (
+            project_path / ".env.example"
+        ).read_text()
+
+    def test_typescript_cloudflare_worker_creation(self, temp_project_dir: Path, mock_config: GeneratorConfig):
+        """Test TypeScript Cloudflare Worker service creation."""
+        service_name = "test-worker-service"
+
+        project_path = _generate_service(
+            temp_project_dir, mock_config, service_name, "typescript", runtime="cloudflare-workers"
+        )
+
+        assert (project_path / "wrangler.toml").exists()
+        assert (project_path / "package.json").exists()
+        assert (project_path / "src/index.ts").exists()
+        assert (project_path / "tests/worker.test.ts").exists()
+        assert (project_path / "AGENTS.md").exists()
+        assert (project_path / "docs/contracts/README.md").exists()
+        assert (project_path / "docs/operations/README.md").exists()
+        assert not (project_path / "Dockerfile").exists()
+        manifest = _manifest(project_path)
+        assert manifest["project"] == {
+            "name": service_name,
+            "kind": "service",
+            "language": "typescript",
+            "repo_layout": "single-project",
+        }
+        assert manifest["execution"] == {
+            "models": ["cloudflare-worker"],
+            "platforms": ["cloudflare-workers"],
+        }
+        assert manifest["artifacts"] == {"worker": "wrangler"}
+        assert manifest["provider"] == {"targets": ["cloudflare"]}
+        assert manifest["lifecycle"] == {
+            "install": "make install",
+            "test": "make test",
+            "check": "make check",
+            "dev": "make dev",
+            "deploy": "make deploy",
+        }
+
+        worker_source = (project_path / "src/index.ts").read_text()
+        assert "ExportedHandler" in worker_source
+        assert "/healthz" in worker_source
+
+        agents_doc = (project_path / "AGENTS.md").read_text()
+        assert "src/index.ts" in agents_doc
+        assert "tests/worker.test.ts" in agents_doc
+        assert "wrangler.toml" in agents_doc
+        assert "make check" in agents_doc
+        assert "make dev" in agents_doc
+        assert "make deploy" in agents_doc
+        assert ".kickstart/scaffold.json" in agents_doc
+        assert "orientation surface" in agents_doc
+        assert "before changing generated conventions" not in agents_doc
+        assert agents_doc.startswith("<!-- kickstart:begin agent-map -->\n")
+        assert agents_doc.endswith("<!-- kickstart:end agent-map -->\n")
+        assert "## Skills" in agents_doc
+        assert (project_path / ".agents/skills/README.md").exists()
+        assert (project_path / ".claude/skills").is_symlink()
+
+        contracts_doc = (project_path / "docs/contracts/README.md").read_text()
+        assert "Scaffold identity" in contracts_doc
+        assert "Execution model: `cloudflare-worker`" in contracts_doc
+        assert "Verification contract" in contracts_doc
+        assert "tests/worker.test.ts" in contracts_doc
+
+        operations_doc = (project_path / "docs/operations/README.md").read_text()
+        assert "Lifecycle flow" in operations_doc
+        assert "1. Install dependencies: `make install`" in operations_doc
+        assert "2. Verify scaffold contract: `make check`" in operations_doc
+        assert "3. Run local worker runtime: `make dev`" in operations_doc
+        assert "4. Deploy to Cloudflare Workers: `make deploy`" in operations_doc
+
+        readme = (project_path / "README.md").read_text()
+        assert "Verification contract" in readme
+        assert "Lifecycle flow" in readme
+        assert "This profile is an explicit scaffold contract" in readme
+        assert "make check" in readme
+
+    def test_rust_cloudflare_worker_creation(self, temp_project_dir: Path, mock_config: GeneratorConfig):
+        """Test Rust Cloudflare Worker service creation."""
+        service_name = "test-rust-worker"
+
+        project_path = _generate_service(
+            temp_project_dir, mock_config, service_name, "rust", runtime="cloudflare-workers"
+        )
+
+        assert (project_path / "wrangler.toml").exists()
+        assert (project_path / "Cargo.toml").exists()
+        assert (project_path / "src/lib.rs").exists()
+        assert not (project_path / "Dockerfile").exists()
+
+        cargo_toml = (project_path / "Cargo.toml").read_text()
+        assert 'crate-type = ["cdylib"]' in cargo_toml
+        assert 'worker = "0.8"' in cargo_toml
+    
+    def test_service_creation_error_handling(self, temp_project_dir: Path, mock_config: GeneratorConfig):
+        """Test error handling during service creation."""
+        service_name = "test-service-errors"
+
+        existing_dir = temp_project_dir / service_name
+        existing_dir.mkdir()
+        
+        generator = ServiceGenerator(
+            name=service_name,
+            lang="python",
+            gh=False,
+            config=mock_config,
+            root=str(temp_project_dir)
+        )
+
+        with pytest.raises(ProjectCreationError, match="was not created"):
+            generator.create()
+
+        assert not (existing_dir / "src").exists()
+
+
+class TestProjectStructure:
+    """Common scaffold directories across project kinds."""
+
+    @pytest.mark.parametrize(
+        ("generator_class", "name", "options", "directories"),
+        [
+            (FrontendGenerator, "test-react-app", {}, ("src", "public", "tests")),
+            (LibraryGenerator, "test-python-lib", {"lang": "python"}, ("src", "tests")),
+            (
+                SystemGenerator,
+                "test-system",
+                {"helm": True, "workspace_tooling": "bun-turbo"},
+                ("services", "libs", "frontend", "infra"),
+            ),
+        ],
+        ids=["react-frontend", "python-library", "helm-system"],
+    )
+    def test_generator_directories(
+        self,
+        temp_project_dir: Path,
+        mock_config: GeneratorConfig,
+        generator_class,
+        name,
+        options,
+        directories,
+    ):
+        with patch("src.utils.github.create_repo"):
+            generator = generator_class(name=name, gh=False, config=mock_config, root=str(temp_project_dir), **options)
+            generator.create()
+
+        project_path = temp_project_dir / name
+        assert project_path.exists()
+        for directory in (
+            *directories,
+            "docs/architecture",
+            "docs/contracts",
+            "docs/operations",
+            "docs/decisions",
+            "docs/ideas",
+            "docs/plans",
+            ".kickstart",
+            ".agents/skills",
+        ):
+            assert (project_path / directory).exists()
+
+
+class TestAPIFunctions:
+    """Test the high-level API functions used by CLI."""
+    
+    @pytest.mark.parametrize(
+        ("create", "name", "options"),
+        [
+            (create_service, "api-test-service", {"lang": "python", "helm": False}),
+            (create_frontend, "api-test-frontend", {}),
+            (create_lib, "api-test-lib", {"lang": "python"}),
+        ],
+        ids=["service", "frontend", "lib"],
+    )
+    def test_create_api(self, temp_project_dir: Path, mock_config: GeneratorConfig, create, name, options):
+        with patch("src.utils.github.create_repo"):
+            create(name=name, gh=False, config=mock_config, root=str(temp_project_dir), **options)
+
+        project_path = temp_project_dir / name
+        assert project_path.exists()
+        assert (project_path / "src").exists()
+    
+    @pytest.mark.parametrize(
+        ("lang", "paths", "project_fields"),
+        [
+            pytest.param(
+                "python",
+                ("src/main.py", "src/cli/app.py", "src/cli/commands/check.py", "src/clients", "src/model/dto.py",
+                 "src/operations"),
+                {"cli_framework": "typer", "command_root": "src/cli/commands", "entrypoint": "src/main.py",
+                 "src_root_files": ["__init__.py", "main.py"]},
+                id="python",
+            ),
+            pytest.param(
+                "rust",
+                ("src/main.rs", "src/cli/args.rs", "src/cli/dispatch.rs", "src/clients/mod.rs", "src/model/dto.rs",
+                 "src/operations/mod.rs"),
+                {"cli_framework": "clap", "command_root": "src/cli", "entrypoint": "src/main.rs",
+                 "src_root_files": ["main.rs"]},
+                id="rust",
+            ),
+            pytest.param(
+                "typescript",
+                ("bin/dev.js", "bin/run.js", "src/base-command.ts", "src/commands/check.ts", "src/clients/index.ts",
+                 "src/model/dto.ts", "src/operations/index.ts"),
+                {"cli_framework": "oclif", "command_root": "src/commands", "entrypoint": "bin/run.js",
+                 "src_root_files": ["base-command.ts"]},
+                id="typescript",
+            ),
+        ],
+    )
+    def test_create_cli_api(
+        self, temp_project_dir: Path, mock_config: GeneratorConfig, lang: str, paths: tuple[str, ...],
+        project_fields: dict[str, str | list[str]],
+    ):
+        """create_cli lays out the modular CLI architecture and records it for each language."""
+        cli_name = f"api-test-{lang}-cli"
+
+        create_cli(name=cli_name, lang=lang, gh=False, config=mock_config, root=str(temp_project_dir))
+
+        project_path = temp_project_dir / cli_name
+        for path in paths:
+            assert (project_path / path).exists(), path
+        project = _manifest(project_path)["project"]
+        assert project["architecture"] == "modular-cli"
+        assert project["operation_root"] == "src/operations"
+        for field, value in project_fields.items():
+            assert project[field] == value, field
+
+    def test_create_system_api_renders_kustomize(self, temp_project_dir: Path, mock_config: GeneratorConfig):
+        """Test that create_system renders Kustomize by default."""
+        system_name = "api-test-kustomize-system"
+        
+        project_path = _generate_system(temp_project_dir, mock_config, system_name)
+        assert project_path.exists()
+        assert (project_path / "services").exists()
+        assert (project_path / "infra/k8s/base/deployment.yaml").exists()
+
+    def test_create_system_api_is_workspace_neutral(self, temp_project_dir: Path, mock_config: GeneratorConfig):
+        """Test the create_system API function."""
+        system_name = "api-test-system"
+
+        project_path = _generate_system(temp_project_dir, mock_config, system_name, cloud="aws")
+        manifest = _manifest(project_path)
+
+        assert project_path.exists()
+        assert (project_path / "services").exists()
+        assert (project_path / "tools").exists()
+        assert not (project_path / "package.json").exists()
+        assert manifest["composition"]["workspace_tooling"] == "none"
+
+    def test_create_system_api_with_cloudflare(self, temp_project_dir: Path, mock_config: GeneratorConfig):
+        """Test that Cloudflare systems render Cloudflare Terraform only."""
+        system_name = "api-test-cloudflare-system"
+
+        project_path = _generate_system(
+            temp_project_dir, mock_config, system_name, cloud="cloudflare", knowledge="none"
+        )
+        main_tf = (project_path / "infra/terraform/env/dev/main.tf").read_text()
+        variables_tf = (project_path / "infra/terraform/env/dev/variables.tf").read_text()
+        tfvars = (project_path / "infra/terraform/env/dev/terraform.tfvars.example").read_text()
+
+        assert 'source  = "cloudflare/cloudflare"' in main_tf
+        assert 'provider "cloudflare"' in main_tf
+        assert 'provider_targets = ["cloudflare"]' in tfvars
+        assert "cloudflare_account_id" in variables_tf
+        assert "aws_region" not in variables_tf
+        assert "gcp_project_id" not in variables_tf
+
+    def test_create_system_api_with_cloudflare_workers_runtime(
+        self, temp_project_dir: Path, mock_config: GeneratorConfig
+    ):
+        """Test that Cloudflare Workers runtime renders Worker runtime docs."""
+        system_name = "api-test-worker-runtime-system"
+
+        project_path = _generate_system(
+            temp_project_dir, mock_config, system_name, cloud="cloudflare", runtime="cloudflare-workers", knowledge="none"
+        )
+
+        assert (project_path / "infra/cloudflare/workers/README.md").exists()
+        assert (project_path / "infra/cloudflare/workers/wrangler.example.toml").exists()
+        assert not (project_path / "infra/k8s/base/deployment.yaml").exists()
+
+
+class TestErrorRecovery:
+    """Test error recovery and graceful degradation."""
+    
+    def test_missing_python_templates_leave_no_partial_service(self, tmp_path):
+        generator = ServiceGenerator("demo", "python", False, {}, root=str(tmp_path))
+        generator.lang_template_dir = tmp_path / "missing-templates" / "python"
+
+        with pytest.raises(LanguageNotSupportedError, match="python"):
+            generator.create()
+
+        assert not (tmp_path / "demo").exists()
+
+    def test_permission_error_handling(self, temp_project_dir: Path, mock_config: GeneratorConfig):
+        """Permission failures surface as a specific error, never a quiet success.
+
+        Skipped when running as root (e.g. some containers), where read-only
+        permission bits don't apply and the failure cannot be provoked.
+        """
+        if os.geteuid() == 0:
+            pytest.skip("permission bits are ignored when running as root")
+
+        service_name = "test-permissions"
+
+        readonly_dir = temp_project_dir / "readonly"
+        readonly_dir.mkdir()
+        readonly_dir.chmod(0o444)
+
+        try:
+            generator = ServiceGenerator(
+                name=service_name,
+                lang="python",
+                gh=False,
+                config=mock_config,
+                root=str(readonly_dir)
+            )
+
+            with pytest.raises(ProjectCreationError):
+                generator.create()
+
+        finally:
+            readonly_dir.chmod(0o755)
+
+
+class TestTemplateRendering:
+    """Test template rendering and variable substitution."""
+    
+    def test_jinja2_template_features(self, temp_project_dir: Path):
+        """Test advanced Jinja2 template features work correctly."""
+        from src.utils.fs import write_file
+
+        template_content = """
+Project: {{ name }}
+{% if description %}
+Description: {{ description }}
+{% endif %}
+Languages:
+{% for lang in languages %}
+- {{ lang }}
+{% endfor %}
+        """.strip()
+        
+        output_file = temp_project_dir / "jinja_test.txt"
+        write_file(
+            output_file, 
+            template_content,
+            name="TestProject",
+            description="A test project",
+            languages=["Python", "Rust", "Go"]
+        )
+        
+        content = output_file.read_text()
+        assert "Project: TestProject" in content
+        assert "Description: A test project" in content
+        assert "- Python" in content
+        assert "- Rust" in content
+        assert "- Go" in content

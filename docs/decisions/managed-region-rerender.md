@@ -62,7 +62,7 @@ README's `## Layout` list inside it. Replacing that fence whole would delete a
 list the project owns, and the project would have to rebuild it from git
 history, so the carry-over moves the fenced section below the fence instead.
 It is one named, typed step (`carry_layout_over` in
-`src/generator/region_rerender.py`), not a general heuristic. For a README
+`src/generator/changes/region_rerender.py`), not a general heuristic. For a README
 kickstart 0.4.6 wrote and the project did not change, the result is
 byte-identical to what the current generator writes.
 

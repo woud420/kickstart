@@ -26,7 +26,7 @@ Run the live Helm contract with a disposable local kind cluster:
 
 ```bash
 kind create cluster --name kickstart-helm
-KICKSTART_TEST_KIND_CLUSTER=kickstart-helm poetry run pytest -q -s tests/integration/test_container_service_address.py
+KICKSTART_TEST_KIND_CLUSTER=kickstart-helm poetry run pytest -q -s tests/integration/services/test_container_service_address.py
 kind delete cluster --name kickstart-helm
 ```
 

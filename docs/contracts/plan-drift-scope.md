@@ -7,7 +7,7 @@ shape.
 ## Covered
 
 The content-comparison scope follows the registry-rendered markdown projections
-(`src/generator/projections.py`, with identities in `managed_artifacts.py`):
+(`src/generator/managed_docs/projections.py`, with identities in `managed_artifacts.py`):
 
 - `AGENTS.md`
 - `CLAUDE.md`

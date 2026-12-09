@@ -3,7 +3,7 @@ from functools import partial
 from pathlib import Path
 import logging
 from src.generator.base import BaseGenerator
-from src.generator.language_setup import (
+from src.generator.planning.language_setup import (
     RUST_SQLITE_TEMPLATES,
     cpp_service_content_files,
     go_service_content_files,
@@ -14,29 +14,29 @@ from src.generator.language_setup import (
     typescript_service_content_files,
     typescript_service_templates,
 )
-from src.generator.template_plans import python_service_core_template_plan
+from src.generator.planning.template_plans import python_service_core_template_plan
 from src.utils.logger import success
 from src.utils.github import create_repo
 from src.utils.extension_manager import ExtensionManager
 from src.stack.registry import stack_registry
 from src.stack.python_dependencies import PythonDependencyPlan, python_service_dependency_plan
 from src.stack.types import HttpProbes, TemplateConfig
-from src.generator.layouts import python_package_directories, service_directories, worker_directories
-from src.generator.projections import PROFILE_TYPESCRIPT_CLOUDFLARE_WORKER, ProjectionProfile
-from src.generator.scaffold_contract import (
+from src.generator.planning.layouts import python_package_directories, service_directories, worker_directories
+from src.generator.managed_docs.projections import PROFILE_TYPESCRIPT_CLOUDFLARE_WORKER, ProjectionProfile
+from src.generator.manifest.scaffold_contract import (
     ScaffoldArtifacts,
     ScaffoldContract,
     ScaffoldLifecycle,
     ScaffoldServiceExtensions,
 )
-from src.generator.service_capabilities import (
+from src.generator.planning.service_capabilities import (
     ServiceExtensionSelection,
     validate_service_example,
     validate_service_extensions,
 )
 from src.generator.specs import ServiceSpec
 from src.generator.system_membership import place_project
-from src.generator.template_plan import TemplatePlan
+from src.generator.planning.template_plan import TemplatePlan
 from src.utils.types import GeneratorConfig, TemplateValue, TemplateVars
 from src.utils.error_handling import safe_operation_context
 from src.utils.errors import LanguageNotSupportedError

@@ -7,8 +7,8 @@ from rich.markup import escape
 import typer
 
 from src.cli.failures import exit_with_error
-from src.generator.drift import DriftReport, inspect_drift
-from src.generator.fact_check import FactStatus
+from src.generator.inspection.drift import DriftReport, inspect_drift
+from src.generator.inspection.fact_check import FactStatus
 from src.utils.errors import DriftTargetError
 
 

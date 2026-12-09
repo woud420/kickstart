@@ -27,7 +27,7 @@ seed exclusion, bounded by four rules:
 1. **Existence only.** Evidence is a path that exists or a dependency name that
    a dependency manifest declares. The check never compares seed contents with a
    render, never judges behaviour, and never runs repository commands.
-2. **Closed, typed rule table.** `src/generator/fact_rules.py` lists the
+2. **Closed, typed rule table.** `src/generator/inspection/fact_rules.py` lists the
    accepted evidence for each recorded value. Adding a rule is a reviewed change
    to that table and to the [drift contract](../contracts/scaffold-drift.md),
    which documents every rule and every field that is not checked.

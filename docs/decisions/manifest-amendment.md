@@ -9,7 +9,7 @@ Status: accepted.
 `kickstart amend` is the one manifest write outside migration, in the
 narrowest form that lets a project keep its recorded facts true. It changes
 **one recorded fact** per invocation, chosen from a closed, typed list
-(`AMENDABLE_FACTS` in `src/generator/manifest_amend.py`), and writes only
+(`AMENDABLE_FACTS` in `src/generator/changes/manifest_amend.py`), and writes only
 `.kickstart/scaffold.json` and the **whole fenced regions kickstart already
 owns** whose render depends on that fact. It plans by default and writes only
 with `--apply`. The [command contract](../contracts/manifest-amendment.md)

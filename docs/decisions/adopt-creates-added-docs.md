@@ -10,7 +10,7 @@ Status: accepted.
 standard after kickstart began recording ownership: `docs/README.md`
 (`docs-index`) and `docs/ideas/README.md` (`ideas-readme`). The list is closed
 and named once, `DOCS_ADDED_AFTER_OWNERSHIP` in
-`src/generator/managed_artifacts.py`. Every other missing managed doc is still
+`src/generator/manifest/managed_artifacts.py`. Every other missing managed doc is still
 reported and left alone.
 
 [Plans and Root Placement](plans-and-root-placement.md) (2026-12-08) adds

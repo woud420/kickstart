@@ -6,22 +6,22 @@ Purpose: kickstart generates deterministic starter repos for humans and coding a
 
 - Public API: `src/api.py`
 - CLI parsing and dispatch: `src/cli/`
-- Explicit export commands: `src/cli/exports.py`; external I/O data/validation: `src/generator/external_io_*.py`
+- Explicit export commands: `src/cli/exports.py`; external I/O data/validation: `src/generator/exports/external_io_*.py`
 - Generator specs: `src/generator/specs.py`
-- Directory plans: `src/generator/layouts.py`
-- Managed docs projections: `src/generator/projections.py`
-- Ownership fences: `src/generator/markers.py`
-- Docs drift plan: `src/generator/docs_plan.py`
-- Persisted ownership plan and bounded inspection: `src/generator/ownership_plan.py`, `src/generator/ownership_check.py`
-- Per-path ownership lookup for commit hooks (`kickstart ownership`): `src/generator/ownership_lookup.py`
-- Classed scaffold drift and CI structural checks: `src/generator/drift.py`, `src/generator/workflow_check.py`
-- Recorded-fact evidence rules and their existence-only check: `src/generator/fact_rules.py`, `src/generator/fact_check.py`
-- Recorded-fact amendment and its guarded writes: `src/cli/amend.py`, `src/generator/manifest_amend.py`, `src/generator/guarded_write.py`
-- Managed-region re-render (`adopt` dry run and `--apply`, Layout carry-over): `src/cli/adopt_apply.py`, `src/generator/region_rerender.py`
-- Backstage export: `src/generator/backstage_export.py`
-- Template plans: `src/generator/template_plans.py`
-- Language setup plans: `src/generator/language_setup.py`
-- Scaffold metadata: `src/generator/scaffold_contract.py`
+- Directory plans: `src/generator/planning/layouts.py`
+- Managed docs projections: `src/generator/managed_docs/projections.py`
+- Ownership fences: `src/generator/managed_docs/markers.py`
+- Docs drift plan: `src/generator/inspection/docs_plan.py`
+- Persisted ownership plan and bounded inspection: `src/generator/manifest/ownership_plan.py`, `src/generator/inspection/ownership_check.py`
+- Per-path ownership lookup for commit hooks (`kickstart ownership`): `src/generator/inspection/ownership_lookup.py`
+- Classed scaffold drift and CI structural checks: `src/generator/inspection/drift.py`, `src/generator/inspection/workflow_check.py`
+- Recorded-fact evidence rules and their existence-only check: `src/generator/inspection/fact_rules.py`, `src/generator/inspection/fact_check.py`
+- Recorded-fact amendment and its guarded writes: `src/cli/amend.py`, `src/generator/changes/manifest_amend.py`, `src/generator/changes/guarded_write.py`
+- Managed-region re-render (`adopt` dry run and `--apply`, Layout carry-over): `src/cli/adopt_apply.py`, `src/generator/changes/region_rerender.py`
+- Backstage export: `src/generator/exports/backstage_export.py`
+- Template plans: `src/generator/planning/template_plans.py`
+- Language setup plans: `src/generator/planning/language_setup.py`
+- Scaffold metadata: `src/generator/manifest/scaffold_contract.py`
 - System membership (projects created inside a system's slots): `src/generator/system_membership.py`
 - Stack registry and defaults: `src/stack/`
 - Templates: `src/templates/`

@@ -2,7 +2,7 @@
 
 Python/FastAPI container services support Postgres alone or together with JWT
 and/or Redis. Python's minimal framework does not support these extensions.
-The capability registry is `src/generator/service_capabilities.py`.
+The capability registry is `src/generator/planning/service_capabilities.py`.
 
 ## Generated behavior
 
@@ -79,7 +79,7 @@ that interpreter:
 POETRY_VIRTUALENVS_IN_PROJECT=true poetry -C /absolute/path/to/generated-project install --no-root
 KICKSTART_TEST_POSTGRES_DSN=postgresql://postgres:postgres@localhost:5432/kickstart_test \
 KICKSTART_GENERATED_PYTHON=/absolute/path/to/generated-project/.venv/bin/python \
-poetry run pytest tests/integration/test_python_postgres.py -v
+poetry run pytest tests/integration/services/test_python_postgres.py -v
 ```
 
 Without the DSN these database tests skip. With a DSN, missing dependencies,

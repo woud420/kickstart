@@ -20,9 +20,9 @@ from dataclasses import dataclass, replace
 from fnmatch import fnmatchcase
 from pathlib import Path, PurePosixPath
 
-from src.generator.manifest_types import MANIFEST_PATH, ProjectKind
-from src.generator.scaffold_contract import ScaffoldContract, load_parsed_manifest
-from src.generator.template_plan import TemplatePlan
+from src.generator.manifest.manifest_types import MANIFEST_PATH, ProjectKind
+from src.generator.manifest.scaffold_contract import ScaffoldContract, load_parsed_manifest
+from src.generator.planning.template_plan import TemplatePlan
 from src.utils.errors import ManifestShapeError, UnsupportedOptionError
 from src.utils.logger import info
 

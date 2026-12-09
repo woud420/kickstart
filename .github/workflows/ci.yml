@@ -129,7 +129,7 @@ jobs:
         env:
           KICKSTART_TEST_POSTGRES_DSN: postgresql://postgres:postgres@localhost:5432/kickstart_test
           KICKSTART_GENERATED_PYTHON: ${{ runner.temp }}/postgres-contract/.venv/bin/python
-        run: poetry run pytest tests/integration/test_python_postgres.py -v
+        run: poetry run pytest tests/integration/services/test_python_postgres.py -v
 
   python-mysql-contract:
     name: Python MySQL contract
@@ -167,7 +167,7 @@ jobs:
           KICKSTART_TEST_MYSQL_DSN: mysql://root:root@127.0.0.1:3306/kickstart_test
           KICKSTART_TEST_MYSQL_PUBLIC_KEY_FILE: ${{ runner.temp }}/mysql-public-key.pem
           KICKSTART_GENERATED_PYTHON: ${{ runner.temp }}/mysql-contract/.venv/bin/python
-        run: poetry run pytest tests/integration/test_python_mysql.py -v
+        run: poetry run pytest tests/integration/services/test_python_mysql.py -v
 
   integration-test:
     name: Integration Test - Generate Projects

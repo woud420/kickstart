@@ -1,9 +1,9 @@
 from src.generator.base import BaseGenerator
-from src.generator.layouts import frontend_directories
-from src.generator.scaffold_contract import ScaffoldArtifacts, ScaffoldContract
+from src.generator.planning.layouts import frontend_directories
+from src.generator.manifest.scaffold_contract import ScaffoldArtifacts, ScaffoldContract
 from src.generator.specs import FrontendSpec
 from src.generator.system_membership import place_project
-from src.generator.template_plans import frontend_template_plan
+from src.generator.planning.template_plans import frontend_template_plan
 from src.utils.github import create_repo
 from src.utils.types import GeneratorConfig
 

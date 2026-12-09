@@ -6,7 +6,7 @@ from rich import print
 from rich.markup import escape
 
 from src.cli.failures import exit_with_error
-from src.generator.manifest_migration import apply_migration, plan_migration
+from src.generator.changes.manifest_migration import apply_migration, plan_migration
 from src.utils.errors import ManifestMigrationError
 
 
