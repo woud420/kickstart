@@ -7,7 +7,7 @@ import pytest
 import typer
 from typer.testing import CliRunner
 
-from src.cli.install_context import report_failure
+from src.cli.installation.context import report_failure
 from src.cli.main import app
 from src.utils.errors import KickstartError
 from src.utils.handoff import HANDOFF_COMMAND
@@ -42,7 +42,7 @@ def test_install_failure_keeps_literal_message(marker: str, capsys: pytest.Captu
 @pytest.mark.parametrize("marker", ["[/oops]", "[red]name"])
 def test_install_status_keeps_literal_path(marker: str, tmp_path: Path, single_file_binary: Path) -> None:
     target = tmp_path / marker
-    with patch("src.cli.installation.current_binary_path", return_value=single_file_binary):
+    with patch("src.cli.installation.commands.current_binary_path", return_value=single_file_binary):
         result = CliRunner().invoke(
             app,
             ["install", "--check", "--target", str(target), "--shell", "zsh"],
@@ -57,7 +57,7 @@ def test_install_status_keeps_literal_path(marker: str, tmp_path: Path, single_f
 @pytest.mark.parametrize("marker", ["[/oops]", "[red]name"])
 def test_handoff_failure_keeps_literal_path(marker: str, tmp_path: Path) -> None:
     stage = tmp_path / marker
-    with patch("src.cli.updates.capture_cli_upgrade_terminal") as capture:
+    with patch("src.cli.installation.updates.capture_cli_upgrade_terminal") as capture:
         result = CliRunner().invoke(
             app,
             [HANDOFF_COMMAND, "--stage-dir", str(stage), "--phase", "finalize"],
