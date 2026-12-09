@@ -97,7 +97,7 @@ def system_directories(selection: SystemSelection) -> list[str]:
     if selection.uses_bun_turbo:
         directories[1:1] = [
             "packages",
-            "config/eslint",
+            "config/oxlint",
             "config/tsconfig",
         ]
         workflows_index = directories.index(".github/workflows") + 1

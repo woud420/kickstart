@@ -5,6 +5,7 @@
   "type": "module",
   "packageManager": "bun@{{ bun_version }}",
   "engines": {
+    "node": "{{ oxlint_node_requires }}",
     "bun": ">={{ bun_version }} <2"
   },
   "scripts": {
@@ -13,8 +14,8 @@
     "start": "bun dist/main.js",
     "test": "vitest run",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "lint": "eslint .",
-    "lint:fix": "eslint . --fix",
+    "lint": "oxlint . --deny-warnings",
+    "lint:fix": "oxlint . --fix",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },
@@ -32,17 +33,17 @@
     "zod": "^3.24.2"
   },
   "devDependencies": {
-    "@eslint/js": "^9.18.0",
+    "@cloudflare/oxlint-config": "{{ oxlint_config_version }}",
     "@typescript/native": "npm:typescript@{{ typescript_version }}",
     "@types/bun": "^1.3.0",
     "@types/node": "^22.13.1",
 {% if database == "postgres" %}
     "@types/pg": "^8.11.11",
 {% endif %}
-    "eslint": "^9.18.0",
+    "oxlint": "{{ oxlint_version }}",
     "prettier": "^3.4.2",
     "typescript": "npm:@typescript/typescript6@{{ typescript_compat_version }}",
-    "typescript-eslint": "^8.20.0",
+    "tsrs": "{{ tsrs_version }}",
     "vitest": "^3.0.0"
   }
 }

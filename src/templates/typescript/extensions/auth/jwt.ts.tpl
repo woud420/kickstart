@@ -49,6 +49,7 @@ export function createJwtAuth(environment: NodeJS.ProcessEnv = process.env): Jwt
         }
         return { subject: payload.sub, tokenType: "access" };
       } catch (error) {
+        // oxlint-disable-next-line @nkzw/no-instanceof -- Only JOSE errors represent invalid tokens.
         if (error instanceof errors.JOSEError) {
           return null;
         }

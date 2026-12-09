@@ -2,18 +2,14 @@ interface Env {
   SERVICE_NAME?: string;
 }
 
-function jsonResponse(body: unknown, init?: ResponseInit): Response {
-  return new Response(JSON.stringify(body), {
-    ...init,
-    headers: {
-      "content-type": "application/json; charset=utf-8",
-      ...init?.headers,
-    },
+function jsonResponse(body: unknown): Response {
+  return Response.json(body, {
+    headers: { "content-type": "application/json; charset=utf-8" },
   });
 }
 
 export default {
-  async fetch(request, env) {
+  async fetch(request: Pick<Request, "url">, env: Env) {
     const url = new URL(request.url);
     const service = env.SERVICE_NAME ?? "hello-worker";
 

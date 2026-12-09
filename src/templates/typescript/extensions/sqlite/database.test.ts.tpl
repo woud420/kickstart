@@ -5,16 +5,16 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
-  type DatabaseClient,
   healthCheck,
   openDatabase,
   transaction,
   withDatabase,
 } from "../src/clients/database.js";
+import type { DatabaseClient } from "../src/clients/database.js";
 
 const migration = readFileSync(new URL("../migrations/001_initial.sql", import.meta.url), "utf8");
 
-function itemNames(database: DatabaseClient): unknown[] {
+function itemNames(database: DatabaseClient): Array<unknown> {
   return database
     .prepare("SELECT name FROM example_items ORDER BY id")
     .all()
@@ -102,7 +102,7 @@ describe("sqlite database client", () => {
 
   it("closes the connection after success, async work and failure", async () => {
     const path = join(directory, "app.sqlite3");
-    const opened: DatabaseClient[] = [];
+    const opened: Array<DatabaseClient> = [];
     await withDatabase(path, (database) => opened.push(database));
     await withDatabase(path, async (database) => {
       await Promise.resolve();

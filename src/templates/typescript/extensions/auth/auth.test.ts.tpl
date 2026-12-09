@@ -1,4 +1,5 @@
-import { decodeJwt, decodeProtectedHeader, SignJWT, type JWTPayload } from "jose";
+import { decodeJwt, decodeProtectedHeader, SignJWT } from "jose";
+import type { JWTPayload } from "jose";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createJwtAuth } from "../src/handler/auth.js";

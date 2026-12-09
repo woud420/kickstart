@@ -1,4 +1,5 @@
-import { Pool, type PoolConfig, type QueryResult } from "pg";
+import { Pool } from "pg";
+import type { PoolConfig, QueryResult } from "pg";
 
 export type DatabaseClient = Pool;
 

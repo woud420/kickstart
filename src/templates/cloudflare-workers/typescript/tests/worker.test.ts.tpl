@@ -4,7 +4,7 @@ import worker from "../src/index";
 
 describe("Cloudflare Worker", () => {
   it("returns health status", async () => {
-    const request = new Request("https://example.test/healthz") as Parameters<typeof worker.fetch>[0];
+    const request = new Request("https://example.test/healthz");
 
     const response = await worker.fetch(
       request,

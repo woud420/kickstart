@@ -1,6 +1,6 @@
 {
   "aws-kubernetes-system": {
-    "content_bytes": 35424,
+    "content_bytes": 35548,
     "files": 46
   },
   "cpp-service": {
@@ -8,7 +8,7 @@
     "files": 22
   },
   "frontend": {
-    "content_bytes": 16287,
+    "content_bytes": 16411,
     "files": 27
   },
   "go-service": {
@@ -16,7 +16,7 @@
     "files": 27
   },
   "local-system": {
-    "content_bytes": 24254,
+    "content_bytes": 24378,
     "files": 23
   },
   "python-cli": {
@@ -36,7 +36,7 @@
     "files": 30
   },
   "typescript-worker": {
-    "content_bytes": 17138,
+    "content_bytes": 17418,
     "files": 25
   }
 }

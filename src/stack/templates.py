@@ -206,12 +206,10 @@ def typescript_tooling_templates() -> tuple[TemplateConfig, ...]:
     )
 
 
-def typescript_lint_format_templates(
-    eslint_template: str = "_shared/typescript/eslint.config.mjs.tpl",
-) -> tuple[TemplateConfig, ...]:
-    """Return the ESLint and Prettier templates every TypeScript scaffold ships."""
+def typescript_lint_format_templates() -> tuple[TemplateConfig, ...]:
+    """Return the Oxlint and Prettier templates every TypeScript scaffold ships."""
     return (
-        TemplateConfig("eslint.config.mjs", eslint_template),
+        TemplateConfig("oxlint.config.ts", "_shared/typescript/oxlint.config.ts.tpl"),
         TemplateConfig(".prettierrc.json", "_shared/typescript/prettierrc.json.tpl"),
         TemplateConfig(".prettierignore", "_shared/typescript/prettierignore.tpl"),
     )

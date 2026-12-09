@@ -9,6 +9,7 @@ This profile is an explicit scaffold contract, not an architecture generator.
 - Cloudflare Workers runtime
 - Wrangler
 - Bun package workflow
+- Node.js 22.18+ on the 22.x line, or Node.js 24+ on an even-numbered release line, for Oxlint
 - Strict TypeScript
 - Vitest
 
@@ -25,7 +26,7 @@ Deploy requires Cloudflare authentication through Wrangler. For CI, prefer `CLOU
 
 ## Verification contract
 
-- Run `make check` before handoff; it executes `make typecheck` and `make test`.
+- Run `make check` before handoff; it runs lint, typechecking, and tests.
 - Keep `src/index.ts` on the `ExportedHandler<Env>` contract.
 - Keep `tests/worker.test.ts` green for `/healthz` behavior.
 - Treat `.kickstart/scaffold.json` as the source of truth for profile identity and lifecycle metadata.

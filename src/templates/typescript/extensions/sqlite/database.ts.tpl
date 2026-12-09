@@ -11,11 +11,11 @@ export function openDatabase(path: string): DatabaseClient {
 
 export async function withDatabase<T>(
   path: string,
-  use: (database: DatabaseClient) => T | Promise<T>,
+  run: (database: DatabaseClient) => T | Promise<T>,
 ): Promise<T> {
   const database = openDatabase(path);
   try {
-    return await use(database);
+    return await run(database);
   } finally {
     database.close();
   }
@@ -33,7 +33,12 @@ export function transaction<T>(database: DatabaseClient, work: () => T): T {
   }
 }
 
-export function healthCheck(database: DatabaseClient): { status: "ok"; database: "sqlite" } {
+interface DatabaseHealth {
+  status: "ok";
+  database: "sqlite";
+}
+
+export function healthCheck(database: DatabaseClient): DatabaseHealth {
   database.prepare("SELECT 1").get();
   return { status: "ok", database: "sqlite" };
 }
