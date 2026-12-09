@@ -8,13 +8,12 @@ function request(path: string) {
 }
 
 describe("shared website shell", () => {
-  it("gives the landing page and docs the same fonts, favicon, and core styles", async () => {
+  it("gives the landing page and docs the same fonts, favicon, and light and dark themes", async () => {
     const home = await (await request("/")).text();
     const docs = await (await request("/docs/get-started")).text();
     const fontLink = /<link href="(https:\/\/fonts.googleapis.com[^\"]+)" rel="stylesheet"/.exec(home)?.[1];
-    expect(fontLink).toContain("Fraunces");
     expect(fontLink).toContain("Atkinson+Hyperlegible");
-    expect(fontLink).toContain("IBM+Plex+Mono");
+    expect(fontLink).toContain("Geist+Mono");
     expect(docs).toContain(`href="${fontLink}"`);
     const favicon = /<link rel="icon" href="([^\"]+)"/.exec(home)?.[1];
     expect(favicon).toBeDefined();
@@ -24,8 +23,12 @@ describe("shared website shell", () => {
       expect(html).toContain('aria-label="Main navigation"');
       expect(html).toContain('aria-label="kickstart home"');
       expect(html).toContain('href="#main">Skip to content</a>');
-      expect(html).not.toContain("Geist");
+      expect(html).toContain('name="theme-color" content="#f5f7f9" media="(prefers-color-scheme: light)"');
+      expect(html).toContain('name="theme-color" content="#161719" media="(prefers-color-scheme: dark)"');
     }
+    const css = await (await request("/assets/site.css")).text();
+    expect(css).toMatch(/:root\s*\{[^}]*--paper: #f5f7f9;[^}]*--accent: #676944;/);
+    expect(css).toMatch(/@media \(prefers-color-scheme: dark\)\s*\{\s*:root\s*\{[^}]*--paper: #161719;[^}]*--accent: #93966f;/);
   });
 
   it("routes docs header links back to the landing page sections", async () => {
