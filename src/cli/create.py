@@ -80,7 +80,7 @@ def create(
         help="Language: python, rust, typescript, go, cpp (services); python, rust, typescript (libs/CLIs)",
     ),
     gh: bool = typer.Option(False, "--gh", help="Create GitHub repo"),
-    helm: bool = typer.Option(False, "--helm", help="Add Helm scaffolding (services or systems only)"),
+    helm: bool = typer.Option(False, "--helm", help="Add a Helm chart for an HTTP container service or a Kubernetes system"),
     database: Optional[str] = typer.Option(
         None,
         "--database",

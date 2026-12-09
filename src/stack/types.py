@@ -75,6 +75,12 @@ class WorkspaceToolingProfile:
 
 
 @dataclass(frozen=True)
+class HttpProbes:
+    liveness: str
+    readiness: str
+
+
+@dataclass(frozen=True)
 class ServiceSelection:
     """Validated service scaffold selection."""
 
@@ -83,6 +89,7 @@ class ServiceSelection:
     artifact_tool: str
     templates: tuple[TemplateConfig, ...]
     smoke_commands: tuple[str, ...]
+    helm_probes: HttpProbes | None = None
 
 
 @dataclass(frozen=True)

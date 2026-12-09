@@ -1,4 +1,5 @@
 from dataclasses import replace
+from functools import partial
 from pathlib import Path
 import logging
 from src.generator.base import BaseGenerator
@@ -19,7 +20,7 @@ from src.utils.github import create_repo
 from src.utils.extension_manager import ExtensionManager
 from src.stack.registry import stack_registry
 from src.stack.python_dependencies import PythonDependencyPlan, python_service_dependency_plan
-from src.stack.types import TemplateConfig
+from src.stack.types import HttpProbes, TemplateConfig
 from src.generator.layouts import python_package_directories, service_directories, worker_directories
 from src.generator.projections import PROFILE_TYPESCRIPT_CLOUDFLARE_WORKER, ProjectionProfile
 from src.generator.scaffold_contract import (
@@ -129,7 +130,7 @@ class ServiceGenerator(BaseGenerator):
         validate_service_example(
             language=self.lang, runtime=self.runtime, framework=self.framework, example=self.example
         )
-        profile = stack_registry.service_selection(self.lang, self.runtime, helm=self.helm)
+        profile = stack_registry.service_selection(self.lang, self.runtime, helm=self.helm, framework=self.framework)
 
         if profile.runtime == "cloudflare-workers":
             self._create_cloudflare_worker_project()
@@ -168,7 +169,7 @@ class ServiceGenerator(BaseGenerator):
             )),
             success_message=success_message,
             language_setup_fn=self._setup_service_specific,
-            additional_setup_fn=self._setup_helm_if_requested,
+            additional_setup_fn=partial(self._create_helm_chart, profile.helm_probes) if profile.helm_probes else None,
             github_create_fn=github_create_fn if self.gh else None
         )
 
@@ -312,14 +313,6 @@ class ServiceGenerator(BaseGenerator):
 
             return True
 
-    def _setup_helm_if_requested(self) -> bool:
-        if not self.helm:
-            return True
-
-        with safe_operation_context("Helm chart creation", log_errors=True):
-            self._create_helm_chart()
-            return True
-
     def _create_python_structure(self) -> None:
         """Create Python-specific project structure.
 
@@ -459,17 +452,8 @@ class ServiceGenerator(BaseGenerator):
             self.create_directories(["migrations"])
             self.write_template("migrations/001_initial.sql", "typescript/extensions/database/migrations.sql.tpl")
 
-    def _create_helm_chart(self) -> None:
-        """Create Helm chart structure and files.
-        
-        Generates a complete Helm chart for Kubernetes deployment including:
-        - Chart.yaml with metadata
-        - values.yaml with default configuration
-        - deployment.yaml template for application deployment
-        - Proper Helm chart directory structure
-        
-        The chart is created in helm/{service_name}/ directory.
-        """
+    def _create_helm_chart(self, probes: HttpProbes) -> bool:
+        """Render the service chart with the selected HTTP routes."""
         chart_root = f"helm/{self.name}"
         self.create_directories([f"{chart_root}/templates"])
 
@@ -481,6 +465,9 @@ class ServiceGenerator(BaseGenerator):
             )
             for template in stack_registry.helm_template_configs()
         )
-        self.write_template_configs(service_chart_templates)
-
+        if not self.write_template_configs(service_chart_templates, {
+            "liveness_path": probes.liveness, "readiness_path": probes.readiness,
+        }):
+            return False
         success("Helm chart scaffolded")
+        return True

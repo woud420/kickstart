@@ -17,6 +17,6 @@ COPY --from=build /app/dist ./dist
 {% if database == "sqlite" %}
 RUN mkdir -p data && chown bun:bun data
 {% endif %}
-USER bun
+USER 1000:1000
 EXPOSE 8080
 CMD ["bun", "dist/main.js"]

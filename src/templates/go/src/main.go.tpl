@@ -1,14 +1,12 @@
 package main
 
 import (
-	"fmt"
+	"log"
 	"net/http"
+
+	"{{ package_name }}/src/api"
 )
 
 func main() {
-	http.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
-		fmt.Fprintln(w, `{"message": "Hello World"}`)
-	})
-	fmt.Println("Listening on :8080...")
-	http.ListenAndServe(":8080", nil)
+	log.Fatal(http.ListenAndServe(":8080", api.NewHandler()))
 }
