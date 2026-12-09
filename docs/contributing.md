@@ -22,7 +22,7 @@ The change rules and source map are in [`AGENTS.md`](../AGENTS.md). Also:
 The TypeScript Cloudflare Worker scaffold has a committed golden fixture at:
 
 - `tests/fixtures/golden/service-hello-worker-typescript-cloudflare-worker`
-- validated by `tests/integration/test_scaffold_golden.py`
+- validated by `tests/integration/scaffolds/test_scaffold_golden.py`
 
 When intentional generator changes affect this scaffold — including version bumps, which change `generated_by` inside the fixture's `.kickstart/scaffold.json` — regenerate and review the fixture diff:
 
@@ -34,7 +34,7 @@ rm -rf tests/fixtures/golden/service-hello-worker-typescript-cloudflare-worker
 mkdir -p tests/fixtures/golden/service-hello-worker-typescript-cloudflare-worker
 cp -R "$tmpdir/hello-worker/." tests/fixtures/golden/service-hello-worker-typescript-cloudflare-worker/
 
-PYTHONPATH=$(pwd) poetry run pytest tests/integration/test_scaffold_golden.py
+PYTHONPATH=$(pwd) poetry run pytest tests/integration/scaffolds/test_scaffold_golden.py
 ```
 
 Keep fixture updates in the same commit as the generator change that required them.
@@ -67,12 +67,12 @@ Follow the [Release Policy](release-policy.md).
 
 ## Where To Add Things
 
-- New project directories: `src/generator/layouts.py`
-- New template mappings: `src/generator/template_plans.py` or `src/stack/templates.py`
+- New project directories: `src/generator/planning/layouts.py`
+- New template mappings: `src/generator/planning/template_plans.py` or `src/stack/templates.py`
 - New stack choices: `src/stack/defaults.py`
 - Toolchain pins for generated projects: `src/stack/toolchain_versions.py`
 - Generated Python service dependencies: `src/stack/python_dependencies.py`
-- New language setup files: `src/generator/language_setup.py`
+- New language setup files: `src/generator/planning/language_setup.py`
 - New rendered files: `src/templates/`
 - System output: `src/generator/monorepo.py` and `src/templates/monorepo/` (historical paths for `system`)
 

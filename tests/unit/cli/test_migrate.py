@@ -5,7 +5,7 @@ from pathlib import Path
 from typer.testing import CliRunner
 
 from src.cli.main import app
-from src.generator.scaffold_contract import ScaffoldContract
+from src.generator.manifest.scaffold_contract import ScaffoldContract
 
 runner = CliRunner()
 

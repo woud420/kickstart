@@ -13,9 +13,9 @@ from rich.console import Console
 from typer.testing import CliRunner
 
 from src.cli.main import app
-from src.generator.markers import fence
-from src.generator.projections import architecture_readme_projection, scaffold_docs_projections
-from src.generator.scaffold_contract import MANIFEST_PATH, ScaffoldArtifacts, ScaffoldContract
+from src.generator.managed_docs.markers import fence
+from src.generator.managed_docs.projections import architecture_readme_projection, scaffold_docs_projections
+from src.generator.manifest.scaffold_contract import MANIFEST_PATH, ScaffoldArtifacts, ScaffoldContract
 
 
 @pytest.fixture

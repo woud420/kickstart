@@ -110,8 +110,8 @@ TIERS: dict[str, tuple[EvalStep, ...]] = {
     "full": (
         EvalStep("bootstrap (full matrix)", _BOOTSTRAP_COMMON),
         EvalStep("scaffold weight baselines", _TOKEN_BASELINES),
-        EvalStep("determinism tests", (*_PYTEST, "tests/integration/test_scaffold_determinism.py")),
-        EvalStep("website examples tests", (*_PYTEST, "tests/integration/test_website_examples.py")),
+        EvalStep("determinism tests", (*_PYTEST, "tests/integration/scaffolds/test_scaffold_determinism.py")),
+        EvalStep("website examples tests", (*_PYTEST, "tests/integration/website/test_website_examples.py")),
     ),
 }
 

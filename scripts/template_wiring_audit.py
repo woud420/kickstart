@@ -6,14 +6,14 @@ import argparse
 from dataclasses import dataclass
 from pathlib import Path
 
-from src.generator.language_setup import (
+from src.generator.planning.language_setup import (
     RUST_SQLITE_TEMPLATES,
     go_service_content_templates,
     rust_service_content_templates,
     typescript_service_templates,
 )
 from src.generator.lib import CLI_LANGUAGE_SETUP, LIBRARY_LANGUAGE_SETUP
-from src.generator.template_plans import (
+from src.generator.planning.template_plans import (
     cli_template_plan,
     frontend_template_plan,
     library_template_plan,

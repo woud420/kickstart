@@ -10,7 +10,7 @@ import pytest
 from typer.testing import CliRunner
 
 from src.cli.main import app
-from src.generator.markers import find_fenced_region
+from src.generator.managed_docs.markers import find_fenced_region
 from src.generator.service import ServiceGenerator
 
 runner = CliRunner()

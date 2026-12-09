@@ -7,7 +7,7 @@ from rich import print
 from rich.markup import escape
 
 from src.cli.failures import exit_with_error
-from src.generator.manifest_amend import (
+from src.generator.changes.manifest_amend import (
     AMENDABLE_FACTS,
     BLOCKING_STATUSES,
     AmendAction,

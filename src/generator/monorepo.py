@@ -2,11 +2,11 @@ from src.generator.base import BaseGenerator
 from src.utils.github import create_repo
 from src.stack.registry import stack_registry
 from src.stack.types import SystemSelection
-from src.generator.layouts import system_directories
-from src.generator.scaffold_contract import SYSTEM_CHILD_MANIFEST_GLOBS, ScaffoldArtifacts, ScaffoldContract
+from src.generator.planning.layouts import system_directories
+from src.generator.manifest.scaffold_contract import SYSTEM_CHILD_MANIFEST_GLOBS, ScaffoldArtifacts, ScaffoldContract
 from src.generator.specs import SystemSpec
 from src.generator.system_membership import place_project
-from src.generator.template_plan import TemplatePlan
+from src.generator.planning.template_plan import TemplatePlan
 from src.utils.types import GeneratorConfig, TemplateValue
 
 

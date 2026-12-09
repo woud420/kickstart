@@ -50,7 +50,7 @@ and Start Here. See [Architecture Map Ownership](architecture-map-ownership.md).
 
 ## Fail-Closed Parsing
 
-`src/generator/markers.py` refuses to guess: duplicated, unpaired,
+`src/generator/managed_docs/markers.py` refuses to guess: duplicated, unpaired,
 out-of-order, or nested markers raise `MarkerError`. A file with no markers
 for an artifact is a pre-marker file — tooling reports that as a structural
 fact, never as content drift and never by rewriting user content.

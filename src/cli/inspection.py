@@ -10,8 +10,8 @@ from src.cli.adopt_apply import rerender_regions
 from src.cli.drift import print_drift
 from src.cli.failures import exit_with_error
 from src.cli.ownership import ownership_plan
-from src.generator.adoption import AdoptionTargetError, inspect_repo
-from src.generator.docs_plan import DocsPlanTargetError, inspect_docs
+from src.generator.inspection.adoption import AdoptionTargetError, inspect_repo
+from src.generator.inspection.docs_plan import DocsPlanTargetError, inspect_docs
 from src.utils.errors import DriftTargetError
 
 

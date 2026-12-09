@@ -78,7 +78,7 @@ idempotency-middleware template would be indistinguishable. So:
 2. **The mission gate (policy).** Among fields that pass gate 1, kickstart
    blesses a deliberately closed allowlist of generated behaviors:
    database/cache/auth wiring with a validated support matrix
-   (`src/generator/service_capabilities.py`), emitted as seeds: generated
+   (`src/generator/planning/service_capabilities.py`), emitted as seeds: generated
    once, never reconciled, never enforced. Extending the allowlist is a scope
    decision argued against the mission statement, not something any test
    grants.

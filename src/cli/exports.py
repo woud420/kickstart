@@ -8,11 +8,11 @@ from rich import print
 from rich.markup import escape
 
 from src.cli.failures import exit_with_error
-from src.generator.backstage_export import BackstageExportError, BackstageExportUsageError, export_backstage
-from src.generator.external_io_contract import ExternalIOContractError
-from src.generator.external_io_evidence import verify_external_io_sources
-from src.generator.external_io_read import load_external_io_contract
-from src.generator.external_io_render import render_external_io_json, render_external_io_markdown
+from src.generator.exports.backstage_export import BackstageExportError, BackstageExportUsageError, export_backstage
+from src.generator.exports.external_io_contract import ExternalIOContractError
+from src.generator.exports.external_io_evidence import verify_external_io_sources
+from src.generator.exports.external_io_read import load_external_io_contract
+from src.generator.exports.external_io_render import render_external_io_json, render_external_io_markdown
 
 export_app: typer.Typer = typer.Typer(help="Deterministic exports for scaffold state and declared external I/O.")
 

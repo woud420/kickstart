@@ -8,7 +8,7 @@ from rich import print
 from rich.markup import escape
 
 from src.cli.failures import exit_with_error
-from src.generator.region_rerender import RerenderReport, apply_rerender, plan_rerender
+from src.generator.changes.region_rerender import RerenderReport, apply_rerender, plan_rerender
 from src.utils.errors import RegionRerenderError
 
 

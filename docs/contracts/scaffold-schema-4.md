@@ -1,8 +1,8 @@
 # Scaffold schema 4.0
 
 The structural authority is [scaffold-4.0.schema.json](scaffold-4.0.schema.json),
-generated from the TypedDicts in `src/generator/manifest_types.py` plus the
-identity invariants in `src/generator/manifest_schema.py`. The shared inverse
+generated from the TypedDicts in `src/generator/manifest/manifest_types.py` plus the
+identity invariants in `src/generator/manifest/manifest_schema.py`. The shared inverse
 uses that same schema through the Draft 2020-12 validator. The committed artifact
 is checked against the typed source in tests. JSON Schema conditional semantics
 follow the [official specification reference](https://json-schema.org/understanding-json-schema/reference/conditionals).
@@ -77,5 +77,5 @@ may change in a valid 4.0 manifest. The amended manifest must pass this schema.
 Regenerate the schema artifact with:
 
 ```bash
-PYTHONPATH=. poetry run python -c 'from src.generator.manifest_schema import manifest_v4_schema_json; print(manifest_v4_schema_json(), end="")' > docs/contracts/scaffold-4.0.schema.json
+PYTHONPATH=. poetry run python -c 'from src.generator.manifest.manifest_schema import manifest_v4_schema_json; print(manifest_v4_schema_json(), end="")' > docs/contracts/scaffold-4.0.schema.json
 ```

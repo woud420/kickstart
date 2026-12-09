@@ -150,7 +150,7 @@ POETRY_VIRTUALENVS_IN_PROJECT=true poetry -C /absolute/path/to/generated-project
 KICKSTART_TEST_MYSQL_DSN=mysql://root:root@127.0.0.1:3306/kickstart_test \
 KICKSTART_TEST_MYSQL_PUBLIC_KEY_FILE=/absolute/path/to/mysql-public-key.pem \
 KICKSTART_GENERATED_PYTHON=/absolute/path/to/generated-project/.venv/bin/python \
-poetry run pytest tests/integration/test_python_mysql.py -v
+poetry run pytest tests/integration/services/test_python_mysql.py -v
 ```
 
 Without the DSN the server tests skip. With a DSN, missing dependencies,

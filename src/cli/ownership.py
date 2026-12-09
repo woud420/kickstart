@@ -6,8 +6,8 @@ from rich import print
 from rich.markup import escape
 
 from src.cli.failures import exit_with_error
-from src.generator.ownership_check import inspect_ownership
-from src.generator.ownership_lookup import lookup_ownership
+from src.generator.inspection.ownership_check import inspect_ownership
+from src.generator.inspection.ownership_lookup import lookup_ownership
 from src.utils.errors import OwnershipLookupError, OwnershipPlanTargetError
 
 
