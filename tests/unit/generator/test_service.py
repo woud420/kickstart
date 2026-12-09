@@ -398,6 +398,27 @@ def test_create_helm_chart(mock_create_directories, mock_write_template, mock_su
     mock_success.assert_called_once_with("Helm chart scaffolded")
 
 
+def test_failed_helm_deployment_write_stops_service_creation(tmp_path, monkeypatch):
+    generator = ServiceGenerator("api", "go", True, {}, helm=True, root=str(tmp_path))
+    write_template = generator.write_template
+
+    def fail_deployment(target, template, **variables):
+        if target == "helm/api/templates/deployment.yaml":
+            return False
+        return write_template(target, template, **variables)
+
+    monkeypatch.setattr(generator, "write_template", fail_deployment)
+    with (
+        patch("src.generator.service.create_repo") as create_repo,
+        pytest.raises(ProjectCreationError, match="Additional setup failed"),
+    ):
+        generator.create()
+
+    create_repo.assert_not_called()
+    assert (tmp_path / "api/helm/api/Chart.yaml").is_file()
+    assert not (tmp_path / "api/helm/api/templates/deployment.yaml").exists()
+
+
 @patch('src.generator.service.create_repo')
 @patch.object(ServiceGenerator, '_create_rust_structure')
 @patch.object(ServiceGenerator, 'write_content')
