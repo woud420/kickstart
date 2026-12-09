@@ -52,7 +52,7 @@ def test_typescript_sqlite_scaffold_records_and_proves_the_capability(
         assert {".env", "*.sqlite3", "*.sqlite3-*"} <= set(ignored)
         assert "/data/" in ignored or "data/" in ignored
     dockerfile = (project / "Dockerfile").read_text()
-    assert dockerfile.index("RUN mkdir -p data && chown bun:bun data") < dockerfile.index("USER bun")
+    assert dockerfile.index("RUN mkdir -p data && chown bun:bun data") < dockerfile.index("USER 1000:1000")
     assert "data/app.sqlite3" in (project / "docs/operations/sqlite.md").read_text()
 
     with closing(sqlite3.connect(tmp_path / "migration-probe.sqlite3")) as connection:

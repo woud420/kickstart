@@ -30,7 +30,8 @@ Execution model:
 Pass `--helm` to generate a chart for a Python, TypeScript, Rust, or Go container
 service. Both probes use `/healthz` for FastAPI, Rust, and Go or `/health` for
 minimal Python. TypeScript uses `/healthz` for liveness and `/readyz` for
-readiness. The C++ starter is a one-shot executable and rejects `--helm`.
+readiness. Each supported image declares a numeric non-root user so kubelet can
+start the container under the chart’s `runAsNonRoot` policy. The C++ starter is a one-shot executable and rejects `--helm`.
 
 Implemented service extensions:
 

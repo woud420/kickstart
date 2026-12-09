@@ -22,10 +22,17 @@ contract. State the completed tier and coverage when reporting results. A claim
 of full validation requires the full supported matrix, and releases run the full
 tier. Write reports to scratch paths such as `/tmp`; do not commit them.
 
-Run the service Helm contract against locally built container images with
-`KICKSTART_TEST_HELM_IMAGES=1 poetry run pytest -q tests/integration/test_container_service_address.py`.
-This requires Docker, Helm and curl. It renders the chart, publishes the
-generated service on a loopback port and requests both probes and an unknown route.
+Run the live Helm contract with a disposable local kind cluster:
+
+```bash
+kind create cluster --name kickstart-helm
+KICKSTART_TEST_KIND_CLUSTER=kickstart-helm poetry run pytest -q -s tests/integration/test_container_service_address.py
+kind delete cluster --name kickstart-helm
+```
+
+The test builds each image, installs its chart into a unique namespace, waits
+for both replicas to become Ready, checks their runtime UID and GID, and
+requests both probes and an unknown route through the Kubernetes Service.
 
 ## Scaffold Shape
 

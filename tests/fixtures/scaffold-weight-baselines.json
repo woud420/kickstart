@@ -12,7 +12,7 @@
     "files": 27
   },
   "go-service": {
-    "content_bytes": 14470,
+    "content_bytes": 14487,
     "files": 27
   },
   "local-system": {
@@ -28,7 +28,7 @@
     "files": 19
   },
   "python-service-full": {
-    "content_bytes": 26810,
+    "content_bytes": 26834,
     "files": 47
   },
   "rust-cli": {
