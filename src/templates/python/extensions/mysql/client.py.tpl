@@ -3,6 +3,7 @@
 from collections.abc import AsyncIterator, Mapping
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
+from ssl import SSLContext
 from urllib.parse import unquote, urlsplit
 
 import asyncmy
@@ -36,7 +37,9 @@ def connection_options(database_url: str) -> ConnectionOptions:
     )
 
 
-async def create_pool(database_url: str) -> asyncmy.Pool:
+async def create_pool(
+    database_url: str, *, ssl: SSLContext | None = None, server_public_key: bytes | None = None
+) -> asyncmy.Pool:
     """Create a pool whose single statements commit; group writes with transaction()."""
     options = connection_options(database_url)
     return await asyncmy.create_pool(
@@ -47,6 +50,8 @@ async def create_pool(database_url: str) -> asyncmy.Pool:
         database=options.database,
         charset="utf8mb4",
         autocommit=True,
+        ssl=ssl,
+        server_public_key=server_public_key,
     )
 
 
