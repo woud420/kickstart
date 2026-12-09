@@ -10,7 +10,7 @@ from src.model.dto.telemetry import (
 )
 from src.utils import handoff, updater
 
-from tests.unit.utils.updater_helpers import managed_install, mock_current_release, nested_install, private_tempdir
+from tests.unit.utils.updater.helpers import managed_install, mock_current_release, nested_install, private_tempdir
 
 
 @patch("src.utils.updater.__version__", "1.0.0")
