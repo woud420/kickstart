@@ -417,7 +417,8 @@ def _system_components(
 
 
 def _service_component(name: str, rng: random.Random, *, helm: bool) -> ComponentPlan:
-    language = rng.choice(SERVICE_LANGUAGES)
+    languages = tuple(lang for lang in SERVICE_LANGUAGES if lang != "cpp") if helm else SERVICE_LANGUAGES
+    language = rng.choice(languages)
     args = ["create", "service", name, "--lang", language]
     intent = f"{language} container service"
     if language == "python":

@@ -3,6 +3,7 @@
 from src.stack.types import (
     CloudProfile,
     KnowledgeProfile,
+    HttpProbes,
     LanguageProfile,
     RuntimeProfile,
     WorkspaceToolingProfile,
@@ -60,6 +61,14 @@ languages: dict[str, LanguageProfile] = {
             "container": ("make install", "make test", "make check", "make build"),
         },
     ),
+}
+
+service_probes = {
+    ("python", "fastapi"): HttpProbes("/healthz", "/healthz"),
+    ("python", "minimal"): HttpProbes("/health", "/health"),
+    ("go", None): HttpProbes("/healthz", "/healthz"),
+    ("rust", None): HttpProbes("/healthz", "/healthz"),
+    ("typescript", None): HttpProbes("/healthz", "/readyz"),
 }
 
 service_runtimes: dict[str, RuntimeProfile] = {

@@ -27,6 +27,11 @@ Execution model:
 - `container`: default service runtime
 - `cloudflare-workers`: TypeScript or Rust Worker scaffold. Singular forms such as `cloudflare-worker` are accepted aliases, but docs should use the plural canonical name.
 
+Pass `--helm` to generate a chart for a Python, TypeScript, Rust, or Go container
+service. Both probes use `/healthz` for FastAPI, Rust, and Go or `/health` for
+minimal Python. TypeScript uses `/healthz` for liveness and `/readyz` for
+readiness. The C++ starter is a one-shot executable and rejects `--helm`.
+
 Implemented service extensions:
 
 - `--database mysql` (Python/FastAPI containers; see the [MySQL contract](contracts/mysql-extension.md))

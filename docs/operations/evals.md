@@ -22,6 +22,11 @@ contract. State the completed tier and coverage when reporting results. A claim
 of full validation requires the full supported matrix, and releases run the full
 tier. Write reports to scratch paths such as `/tmp`; do not commit them.
 
+Run the service Helm contract against locally built container images with
+`KICKSTART_TEST_HELM_IMAGES=1 poetry run pytest -q tests/integration/test_container_service_address.py`.
+This requires Docker, Helm and curl. It renders the chart, publishes the
+generated service on a loopback port and requests both probes and an unknown route.
+
 ## Scaffold Shape
 
 Generate many supported project combinations and verify the generator commands
