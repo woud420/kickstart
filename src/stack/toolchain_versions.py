@@ -24,8 +24,6 @@ def _next_minor(version: str) -> str:
 
 
 BUN_VERSION: Final[str] = "1.4.4"
-OXLINT_NODE_VERSION: Final[str] = "24"
-OXLINT_NODE_REQUIRES: Final[str] = "^22.18.0 || ^24.0.0 || >=26.0.0"
 OXLINT_CONFIG_VERSION: Final[str] = "0.2.0"
 OXLINT_VERSION: Final[str] = "1.97.0"
 TSRS_VERSION: Final[str] = "7.1.0-rc.2"
@@ -55,8 +53,6 @@ def toolchain_vars() -> dict[str, TemplateValue]:
     """
     return {
         "bun_version": BUN_VERSION,
-        "oxlint_node_version": OXLINT_NODE_VERSION,
-        "oxlint_node_requires": OXLINT_NODE_REQUIRES,
         "oxlint_config_version": OXLINT_CONFIG_VERSION,
         "oxlint_version": OXLINT_VERSION,
         "tsrs_version": TSRS_VERSION,

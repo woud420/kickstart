@@ -9,7 +9,6 @@ This profile is an explicit scaffold contract, not an architecture generator.
 - Cloudflare Workers runtime
 - Wrangler
 - Bun package workflow
-- Node.js 22.18+ on the 22.x line, or Node.js 24+ on an even-numbered release line, for Oxlint
 - Strict TypeScript
 - Vitest
 
