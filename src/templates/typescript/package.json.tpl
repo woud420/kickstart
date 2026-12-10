@@ -5,7 +5,7 @@
   "type": "module",
   "packageManager": "bun@{{ bun_version }}",
   "engines": {
-    "node": "{{ oxlint_node_requires }}",
+    "node": "{{ typescript_node_requires }}",
     "bun": ">={{ bun_version }} <2"
   },
   "scripts": {
@@ -14,8 +14,8 @@
     "start": "bun dist/main.js",
     "test": "vitest run",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "lint": "oxlint . --deny-warnings",
-    "lint:fix": "oxlint . --fix",
+    "lint": "bun --bun oxlint . --deny-warnings",
+    "lint:fix": "bun --bun oxlint . --fix",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },

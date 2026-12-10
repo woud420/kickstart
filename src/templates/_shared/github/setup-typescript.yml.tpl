@@ -3,7 +3,7 @@
         if: {{ setup_if }}
 {% endif %}
         with:
-          node-version: "{{ oxlint_node_version }}"
+          node-version: "{{ typescript_node_version }}"
 
       - uses: oven-sh/setup-bun@v2
 {% if setup_if %}

@@ -9,7 +9,7 @@ This profile is an explicit scaffold contract, not an architecture generator.
 - Cloudflare Workers runtime
 - Wrangler
 - Bun package workflow
-- Node.js {{ oxlint_node_version }} or later for Oxlint
+- Node.js {{ typescript_node_version }} or later for development
 - Strict TypeScript
 - Vitest
 

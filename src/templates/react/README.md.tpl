@@ -4,7 +4,7 @@ A modern React application.
 
 ## Getting Started
 
-Use Bun and Node.js {{ oxlint_node_version }} or later for Oxlint.
+Use Bun and Node.js {{ typescript_node_version }} or later for development.
 
 1. Install dependencies:
 ```bash
