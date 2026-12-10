@@ -25,7 +25,7 @@ def _next_minor(version: str) -> str:
 
 BUN_VERSION: Final[str] = "1.4.4"
 OXLINT_NODE_VERSION: Final[str] = "24"
-OXLINT_NODE_REQUIRES: Final[str] = "^22.18.0 || ^24.0.0 || >=26.0.0"
+OXLINT_NODE_REQUIRES: Final[str] = f">={OXLINT_NODE_VERSION}.0.0"
 OXLINT_CONFIG_VERSION: Final[str] = "0.2.0"
 OXLINT_VERSION: Final[str] = "1.97.0"
 TSRS_VERSION: Final[str] = "7.1.0-rc.2"
