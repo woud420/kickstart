@@ -8,7 +8,7 @@
     "{{ package_name }}": "./bin/run.js"
   },
   "engines": {
-    "node": ">=20",
+    "node": "{{ typescript_node_requires }}",
     "bun": ">={{ bun_version }} <2"
   },
   "scripts": {

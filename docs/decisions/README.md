@@ -15,6 +15,6 @@ This directory records durable project decisions for kickstart itself.
 - [Plans and Root Placement](plans-and-root-placement.md): the standard adds `docs/plans/` for execution plans whose durable content graduates into contracts, decisions and architecture, keeps the repository root to entry points and build files, and `adopt --check` reports a root-level `SPEC.md`, `rust-spec.md` or `PLAN-*.md`.
 - [Plan Follows Recorded Ownership](plan-follows-recorded-ownership.md): `kickstart plan` compares only the docs `kickstart adopt` would re-render or create and reports every other managed doc `not-managed`, so the two commands never disagree about a doc the project owns.
 - [Kickstart Self-adoption](kickstart-self-adoption.md): kickstart's own repository is a manually adopted Python CLI whose authored docs are recorded as seeds.
-- [TypeScript Lint Runs on Bun](typescript-lint-on-bun.md): generated TypeScript projects run Oxlint with `bun --bun`, so lint needs no Node version; tests, `tsc` and the CLI runtime still use Node.
+- [TypeScript Lint Runs on Bun](typescript-lint-on-bun.md): generated TypeScript projects run Oxlint with `bun --bun`, while generated projects use Node.js 24 or later for development.
 
 Use this directory for decisions that should survive beyond a single implementation PR.

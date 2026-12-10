@@ -7,17 +7,17 @@ Status: accepted.
 ## Decision
 
 Generated TypeScript projects run Oxlint on Bun. The `lint` and `lint:fix`
-scripts call `bun --bun oxlint`, the generated `package.json` declares no Node
-version for Oxlint, and generated CI sets up Bun only.
+scripts call `bun --bun oxlint`. Generated projects declare Node.js 24 or
+later for development, and CI sets up both Node.js 24 and Bun.
 
 ## Why
 
 Oxlint's rules run in native code. The only JavaScript step is loading
 `oxlint.config.ts`, which the `oxlint` launcher does with a dynamic `import()`.
 The launcher starts with `#!/usr/bin/env node`, so a plain `bun run lint`
-loads the config with the first `node` on `PATH`. Node can import a `.ts` file
-only from 22.18, and an older Node stops lint with "TypeScript config files
-require Node.js >=22.18.0".
+loads the config with the first `node` on `PATH`. Oxlint reports "TypeScript config files
+require Node.js >=22.18.0" when that Node version cannot load the TypeScript
+config.
 
 `bun --bun` puts Bun in place of `node` for that command, and Bun imports
 TypeScript natively. With an older Node on `PATH`, and with no Node at all,
@@ -27,15 +27,15 @@ rules included.
 ## Alternatives rejected
 
 - **Require Node 22.18+ for lint.** This was the first Oxlint setup. It added a
-  runtime constraint and a CI setup step for one config import.
+  Node dependency to lint for one config import.
 - **Use a JSON config.** `.oxlintrc.json` needs no runtime, but it cannot
   extend `@cloudflare/oxlint-config`, which is a JavaScript module.
 
 ## What still runs on Node
 
-This decision covers lint only. Vitest and `tsc` start through their own
-`#!/usr/bin/env node` launchers, the generated TypeScript CLI runs on Node
-(`engines.node` `>=20`), and SQLite service tests need Node 22.13 or later
+Vitest and `tsc` start through their own `#!/usr/bin/env node` launchers.
+The generated TypeScript CLI also runs on Node, and the TypeScript SQLite
+extension uses `node:sqlite`
 ([SQLite extension](../contracts/sqlite-extension.md#typescript)).
 
 Editor integrations load `oxlint.config.ts` with their own runtime, not the

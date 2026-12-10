@@ -5,6 +5,7 @@
   "type": "module",
   "packageManager": "bun@{{ bun_version }}",
   "engines": {
+    "node": "{{ typescript_node_requires }}",
     "bun": ">={{ bun_version }} <2"
   },
   "scripts": {
