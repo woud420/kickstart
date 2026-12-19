@@ -64,7 +64,7 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
-      - uses: Homebrew/actions/setup-homebrew@b5774e604ae5b43db5b6eb59a831cb604f1ce660
+      - uses: Homebrew/actions/setup-homebrew@0b16b605ebbe8881267b416ec353d8c56db035f2
       - uses: actions/download-artifact@v8
         with:
           name: homebrew-formula
