@@ -194,6 +194,10 @@ DEFAULT_CASES: tuple[BootstrapCase, ...] = (
         slug="typescript-service-sqlite",
         args=("create", "service", "local-api", "--lang", "typescript", "--database", "sqlite"),
     ),
+    BootstrapCase(
+        slug="typescript-service-mysql",
+        args=("create", "service", "orders-api", "--lang", "typescript", "--database", "mysql"),
+    ),
     BootstrapCase(slug="typescript-cli", args=("create", "cli", "ops-tool", "--lang", "typescript")),
     BootstrapCase(slug="rust-cli", args=("create", "cli", "ops-tool", "--lang", "rust")),
     BootstrapCase(

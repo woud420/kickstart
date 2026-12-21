@@ -1,6 +1,9 @@
-"""MySQL is a TypeScript container capability built on mysql2, with or without JWT."""
+"""MySQL is a TypeScript container capability built on mysql2, checked against a real server on Bun."""
 
 import json
+import os
+import shutil
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -8,6 +11,7 @@ from jsonschema import validate
 
 from scripts.bootstrap_eval import audit_capability_tests
 from src.generator.inspection.drift import inspect_drift
+from src.generator.service import ServiceGenerator
 from tests.integration.conftest import KickstartRunner
 
 LOCAL_URL = "mysql://app:app@127.0.0.1:3306/app"
@@ -72,3 +76,18 @@ def test_typescript_mysql_scaffold_records_and_proves_the_capability(
     fact = next(fact for fact in report.facts if fact.fact == "extensions.database")
     assert (fact.value, fact.status) == ("mysql", "supported")
 
+
+def test_generated_typescript_mysql_contract(tmp_path: Path) -> None:
+    if not os.environ.get("KICKSTART_TEST_MYSQL_DSN"):
+        pytest.skip("set KICKSTART_TEST_MYSQL_DSN to a disposable MySQL server")
+    bun = shutil.which("bun")
+    assert bun, "the TypeScript MySQL contract runs the generated client on Bun"
+
+    ServiceGenerator("api", "typescript", False, {}, root=str(tmp_path), database="mysql").create()
+    project = tmp_path / "api"
+    install = subprocess.run([bun, "install"], cwd=project, capture_output=True, text=True, timeout=300)
+    assert install.returncode == 0, install.stdout + install.stderr
+    # The probe sits in the project so it resolves mysql2 and the generated modules from there.
+    shutil.copy(Path(__file__).parents[2] / "fixtures" / "typescript_mysql_probe.ts", project / "probe.ts")
+    result = subprocess.run([bun, "probe.ts"], cwd=project, capture_output=True, text=True, timeout=120)
+    assert result.returncode == 0, result.stdout + result.stderr
