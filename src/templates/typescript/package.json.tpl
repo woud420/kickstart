@@ -26,6 +26,9 @@
 {% if auth == "jwt" %}
     "jose": "^6.2.12",
 {% endif %}
+{% if database == "mysql" %}
+    "mysql2": "^3.26.0",
+{% endif %}
 {% if database == "postgres" %}
     "pg": "^8.13.1",
 {% endif %}

@@ -592,6 +592,35 @@ def test_create_typescript_structure_with_sqlite_database(mock_write_template, m
     )
 
 
+@patch.object(ServiceGenerator, 'write_content')
+@patch.object(ServiceGenerator, 'write_template')
+def test_create_typescript_structure_with_mysql_database(mock_write_template, mock_write_content):
+    generator = ServiceGenerator("test-service", "typescript", False, {}, database="mysql", auth="jwt")
+    generator._create_typescript_structure()
+
+    mock_write_template.assert_has_calls(
+        [
+            call("src/config/env.ts", "typescript/src/config/env.ts.tpl", database="mysql", auth="jwt"),
+            call("src/clients/database.ts", "typescript/extensions/mysql/database.ts.tpl"),
+            call("tests/database.test.ts", "typescript/extensions/mysql/database.test.ts.tpl"),
+            call("migrations/001_initial.sql", "typescript/extensions/mysql/migration.sql.tpl"),
+            call(".dockerignore", "typescript/extensions/mysql/dockerignore.tpl"),
+            call("docs/operations/mysql.md", "typescript/extensions/mysql/operations.md.tpl"),
+        ],
+        any_order=True,
+    )
+    written = [c.args[1] for c in mock_write_template.call_args_list]
+    assert "typescript/src/clients/database.ts.tpl" not in written
+    assert "typescript/extensions/database/migrations.sql.tpl" not in written
+    assert generator._profile_extension_vars()["package.json"] == {"auth": "jwt", "database": "mysql"}
+    assert ".gitignore" not in generator._profile_extension_vars()
+    mock_write_content.assert_called_once_with(
+        ".env.example",
+        "HOST=0.0.0.0\nPORT=8080\nLOG_LEVEL=info\nDATABASE_URL=mysql://app:app@127.0.0.1:3306/app\n"
+        "JWT_SECRET=\nJWT_ALGORITHM=HS256\nJWT_ISSUER=test-service\nJWT_ACCESS_TOKEN_SECONDS=1800\n",
+    )
+
+
 def test_typescript_alias_normalizes_to_template_directory():
     generator = ServiceGenerator("test-service", "ts", False, {})
 

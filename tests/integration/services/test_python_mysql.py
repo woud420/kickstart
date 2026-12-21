@@ -72,7 +72,6 @@ def test_python_mysql_generation_records_the_database_and_writes_its_seeds(
 @pytest.mark.parametrize(
     "language,runtime,framework",
     [
-        ("typescript", "container", None),
         ("rust", "container", None),
         ("go", "container", None),
         ("cpp", "container", None),

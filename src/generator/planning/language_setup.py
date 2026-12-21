@@ -45,6 +45,7 @@ TYPESCRIPT_POSTGRES_ENV_EXAMPLE_CONTENT = (
     f"{TYPESCRIPT_ENV_EXAMPLE_CONTENT}DATABASE_URL=postgres://postgres:postgres@127.0.0.1:5432/postgres\n"
 )
 TYPESCRIPT_SQLITE_ENV_EXAMPLE_CONTENT = f"{TYPESCRIPT_ENV_EXAMPLE_CONTENT}SQLITE_PATH=data/app.sqlite3\n"
+TYPESCRIPT_MYSQL_ENV_EXAMPLE_CONTENT = f"{TYPESCRIPT_ENV_EXAMPLE_CONTENT}DATABASE_URL=mysql://app:app@127.0.0.1:3306/app\n"
 PYTHON_FASTAPI_SMOKE_TEST_CONTENT = '''"""Smoke tests: the generated service must serve its own health route."""
 
 from fastapi.testclient import TestClient
@@ -160,12 +161,18 @@ def go_service_content_templates() -> tuple[TemplateConfig, ...]:
 
 
 def typescript_service_templates(
-    *, include_postgres_database: bool = False, include_sqlite_database: bool = False, include_jwt_auth: bool = False
+    *,
+    include_postgres_database: bool = False,
+    include_sqlite_database: bool = False,
+    include_mysql_database: bool = False,
+    include_jwt_auth: bool = False,
 ) -> tuple[TemplateConfig, ...]:
     """Return template files for TypeScript services."""
     template_vars: TemplateVars = {"database": "postgres"} if include_postgres_database else {}
     if include_sqlite_database:
         template_vars = {"database": "sqlite"}
+    if include_mysql_database:
+        template_vars = {"database": "mysql"}
     if include_jwt_auth:
         template_vars = {**template_vars, "auth": "jwt"}
     templates: tuple[TemplateConfig, ...] = (
@@ -181,6 +188,8 @@ def typescript_service_templates(
         )
     if include_sqlite_database:
         templates = (*templates, *typescript_sqlite_templates())
+    if include_mysql_database:
+        templates = (*templates, *typescript_mysql_templates())
     if include_jwt_auth:
         templates = (
             *templates,
@@ -202,10 +211,22 @@ def typescript_sqlite_templates() -> tuple[TemplateConfig, ...]:
     )
 
 
+def typescript_mysql_templates() -> tuple[TemplateConfig, ...]:
+    """Return the MySQL client, its tests, seed, ignore file and guide for TypeScript services."""
+    return (
+        TemplateConfig("src/clients/database.ts", "typescript/extensions/mysql/database.ts.tpl"),
+        TemplateConfig("tests/database.test.ts", "typescript/extensions/mysql/database.test.ts.tpl"),
+        TemplateConfig("migrations/001_initial.sql", "typescript/extensions/mysql/migration.sql.tpl"),
+        TemplateConfig(".dockerignore", "typescript/extensions/mysql/dockerignore.tpl"),
+        TemplateConfig("docs/operations/mysql.md", "typescript/extensions/mysql/operations.md.tpl"),
+    )
+
+
 def typescript_service_content_files(
     *,
     include_postgres_database: bool = False,
     include_sqlite_database: bool = False,
+    include_mysql_database: bool = False,
     include_jwt_auth: bool = False,
     service_name: str = "service",
 ) -> tuple[ContentFile, ...]:
@@ -213,6 +234,8 @@ def typescript_service_content_files(
     env_content = TYPESCRIPT_POSTGRES_ENV_EXAMPLE_CONTENT if include_postgres_database else TYPESCRIPT_ENV_EXAMPLE_CONTENT
     if include_sqlite_database:
         env_content = TYPESCRIPT_SQLITE_ENV_EXAMPLE_CONTENT
+    if include_mysql_database:
+        env_content = TYPESCRIPT_MYSQL_ENV_EXAMPLE_CONTENT
     if include_jwt_auth:
         env_content += f"JWT_SECRET=\nJWT_ALGORITHM=HS256\nJWT_ISSUER={service_name}\nJWT_ACCESS_TOKEN_SECONDS=1800\n"
     return (ContentFile(".env.example", env_content),)
