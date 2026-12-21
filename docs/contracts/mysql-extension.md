@@ -1,16 +1,19 @@
 # MySQL service extension
 
-Python/FastAPI container services support MySQL:
+Python/FastAPI and TypeScript container services support MySQL:
 
 ```bash
 kickstart create service orders-api --lang python --database mysql
+kickstart create service orders-api --lang typescript --database mysql
 ```
 
-Rust and TypeScript services are later, separate slices; until each lands,
-`--database mysql` fails for them like it does for Go, C++, Python minimal
-services and Cloudflare Workers, before anything is written. The manifest
-records `extensions.database: mysql`; the generated client, settings, seed,
-tests and guide are user-owned seeds after creation.
+Rust services are a later, separate slice; until it lands, `--database mysql`
+fails for them like it does for Go, C++, Python minimal services and Cloudflare
+Workers, before anything is written. The manifest records
+`extensions.database: mysql`; the generated client, settings, seed, tests and
+guide are user-owned seeds after creation. The sections below state the
+contract through the Python implementation; [TypeScript](#typescript) records
+how it applies there.
 
 ## Dependency
 
@@ -156,11 +159,115 @@ poetry run pytest tests/integration/services/test_python_mysql.py -v
 Without the DSN the server tests skip. With a DSN, missing dependencies,
 connection failures or behavioural failures fail the test.
 
+## TypeScript
+
+TypeScript container services follow the same contract with these
+language-specific choices.
+
+### Dependency
+
+The client uses [mysql2](https://github.com/sidorares/node-mysql2) `^3.26.0`.
+No ORM, query builder or migration tool is generated.
+
+- The service runs on Bun (`make dev`, `make run` and the Docker image), and
+  its Vitest suite runs on Node.js, so the driver must load in both. mysql2 is
+  plain JavaScript on `node:net` and `node:crypto`, ships its own type
+  declarations and needs no native build. Bun's built-in `Bun.SQL` also speaks
+  MySQL, but exists only in Bun and would move the client's tests off Node.js.
+- 3.26.0 is the first release that refuses to fetch the server's RSA public key
+  over an unencrypted connection unless `allowPublicKeyRetrieval` is set, which
+  gives the same login posture as asyncmy 0.3 below.
+
+### Configuration
+
+`env.DATABASE_URL` in `src/config/env.ts` is loaded from `DATABASE_URL`, default
+`mysql://app:app@127.0.0.1:3306/app`; Bun loads `.env` when it runs the service.
+`.env.example` is the core one (`HOST`, `PORT`, `LOG_LEVEL`) plus
+`DATABASE_URL`, and the JWT settings when `--auth jwt` is selected. The URL
+rules are the Python ones: one URL, percent-encoded reserved characters, port
+3306 by default, and other schemes or a URL without a host or database rejected
+without echoing it.
+
+### Connection helper
+
+`src/clients/database.ts` exports:
+
+- `connectionOptions(url)`: the decoded host, port, user, password and
+  database. The password is a private field behind a getter, so logging or
+  serializing the options leaves it out.
+- `createDatabasePool(url, { ssl, serverPublicKey })`: a mysql2 pool using
+  `utf8mb4` with `resetOnRelease`. Supply TLS options or the trusted server
+  public key, as with Python. Unlike Python's `create_pool`, it opens no
+  connection until the first query, like the TypeScript Postgres client; the
+  generated guide calls `healthCheck` at startup to fail fast.
+- `transaction(pool, work)`: runs `work` on one pooled connection between
+  `BEGIN` and `COMMIT`.
+- `healthCheck(pool)`: runs `SELECT VERSION()` and returns
+  `{ status: "ok", database: "mysql", version }`, parsing the row with zod.
+- `closeDatabasePool(pool)`: ends the pool and its connections.
+
+The helpers accept the parts of a pool they use, which a mysql2 pool satisfies,
+so the generated tests need no type assertions; inside `transaction`, `work`
+receives the full mysql2 pool connection.
+
+### Transactions
+
+Single statements commit on their own, as in Python. `transaction` commits when
+`work` resolves, and rolls back and rethrows when `work` or the commit throws.
+A connection whose transaction cannot start or roll back is destroyed instead
+of returned to the pool.
+
+mysql2 returns a released connection to the pool as it is, so a transaction
+left open on it would continue for the next caller, and that caller's next
+`BEGIN` would commit it. The pool sets `resetOnRelease`, which sends
+`COM_RESET_CONNECTION` on every release: the server rolls the unfinished work
+back, and mysql2 clears its prepared-statement cache and character set for the
+connection. This gives Python's guarantee that abandoned transactions are
+discarded.
+
+### Files and tests
+
+`migrations/001_initial.sql` is the same seed, `docs/operations/mysql.md`
+covers the same local server, key and seed commands with TypeScript usage, and a
+`.dockerignore` excludes `.env`; the core `.gitignore` already does. The
+Dockerfile is unchanged.
+
+`tests/database.test.ts` runs in the project's own `make check` without a
+server. It covers URL decoding and rejection without echoing the URL, the
+password left out of logs and JSON, the setting loaded from `DATABASE_URL`
+without creating a pool, the options passed to the driver (including
+`resetOnRelease` and no key retrieval), commit, rollback, a failed commit, the
+connection destroyed when it cannot roll back or begin, the health payload and
+pool closure, using Vitest fakes for the driver.
+
+The CI job **TypeScript MySQL contract** runs `tests/fixtures/typescript_mysql_probe.ts`
+with Bun inside a generated project against MySQL 8.4. Like the Python probe, it
+creates a database and a `caching_sha2_password` user whose password needs
+percent-encoding. Before that user's first successful login, it checks that the
+pool without a key fails with `PUBLIC_KEY_RETRIEVAL_NOT_ALLOWED` instead of
+fetching the key. It then connects through `env.DATABASE_URL` and
+`createDatabasePool` with the key read from the container, and checks the seed
+applied twice, the InnoDB `utf8mb4` table, autocommit, that a transaction left
+open on a released connection is rolled back, a four-byte `utf8mb4` write and a
+prepared statement on that reset connection, commit and rollback through
+`transaction`, NOT NULL and foreign-key enforcement, the `/healthz` route, and
+that `closeDatabasePool` leaves no server connections open. To run it locally,
+set the same `KICKSTART_TEST_MYSQL_DSN` and `KICKSTART_TEST_MYSQL_PUBLIC_KEY_FILE`
+and run `poetry run pytest tests/integration/services/test_typescript_mysql.py -v`
+with Bun on `PATH`; the test generates the project and installs its
+dependencies.
+
+CI runs MySQL 8.4 with Bun 1.4.4 only. On 2026-12-21 the probe also passed by
+hand with Bun 1.4.5 on MySQL 8.4.13, 8.0.46 and 9.7.4 and on MariaDB 12.3.4 and
+13.1.2, where it skips the `caching_sha2_password` and key-retrieval checks for
+the reason given above. Against MySQL 8.4.13 started with
+`--require-secure-transport=ON`, `createDatabasePool(url, { ssl: { ca,
+rejectUnauthorized: true } })` with the container's CA connected over TLSv1.3.
+
 ## Not supported
 
-- Rust, TypeScript, Go and C++ services, Python minimal services, and
-  Cloudflare Workers.
+- Rust, Go and C++ services, Python minimal services, and Cloudflare Workers.
 - CI coverage for MariaDB and for MySQL versions other than 8.4. The contract
-  test runs against them by hand, as described under Tests.
+  tests run against them by hand, as described under Tests.
 - Environment-based TLS settings, pool sizing options, an ORM, a migration runner, and
   provisioning a server, volume, backups or replication.

@@ -149,7 +149,7 @@ export const documentationPages: ReadonlyArray<DocPage> = [
       { id: "extensions", title: "Add supported service extensions", blocks: [
         table(["Container service", "Extensions"], [
           ["Python / FastAPI", "Postgres, SQLite or MySQL, Redis, JWT"],
-          ["TypeScript", "Postgres or SQLite, JWT"],
+          ["TypeScript", "Postgres, SQLite or MySQL, JWT"],
           ["Rust", "SQLite, Redis, JWT"],
         ]),
         code("kickstart create service api --lang python --database postgres --cache redis --auth jwt"),
