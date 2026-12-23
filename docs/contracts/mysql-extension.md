@@ -1,19 +1,19 @@
 # MySQL service extension
 
-Python/FastAPI and TypeScript container services support MySQL:
+Python/FastAPI, TypeScript and Rust container services support MySQL:
 
 ```bash
 kickstart create service orders-api --lang python --database mysql
 kickstart create service orders-api --lang typescript --database mysql
+kickstart create service orders-api --lang rust --database mysql
 ```
 
-Rust services are a later, separate slice; until it lands, `--database mysql`
-fails for them like it does for Go, C++, Python minimal services and Cloudflare
-Workers, before anything is written. The manifest records
+`--database mysql` fails for Go, C++, Python minimal services and Cloudflare
+Workers before anything is written. The manifest records
 `extensions.database: mysql`; the generated client, settings, seed, tests and
 guide are user-owned seeds after creation. The sections below state the
-contract through the Python implementation; [TypeScript](#typescript) records
-how it applies there.
+contract through the Python implementation; [TypeScript](#typescript) and
+[Rust](#rust) record how it applies there.
 
 ## Dependency
 
@@ -264,9 +264,113 @@ the reason given above. Against MySQL 8.4.13 started with
 `--require-secure-transport=ON`, `createDatabasePool(url, { ssl: { ca,
 rejectUnauthorized: true } })` with the container's CA connected over TLSv1.3.
 
+## Rust
+
+Rust container services follow the same contract with these language-specific
+choices.
+
+### Dependency
+
+The client uses [sqlx](https://github.com/launchbadge/sqlx) `0.9` with only
+the `mysql`, `runtime-tokio` and `tls-rustls-ring-webpki` features, plus `url`
+and `percent-encoding` to read `DATABASE_URL`. No ORM, query builder, macros or
+migration tool is generated.
+
+- sqlx is async on Tokio, which Actix-web runs on, and has a connection pool
+  with transactions. mysql_async, the other async driver, always fetches the
+  server's RSA public key over an unencrypted connection, and neither driver can
+  be given a trusted key.
+- Without its `mysql-rsa` feature, sqlx refuses the unencrypted RSA key
+  exchange instead of performing it. A first `caching_sha2_password` login
+  therefore needs TLS, which replaces Python's and TypeScript's trusted-key
+  option.
+- rustls with ring needs no system OpenSSL, so the Dockerfile is unchanged.
+
+### Configuration
+
+`database_url()` in `src/clients/database.rs` reads `DATABASE_URL` from the
+process environment, default `mysql://app:app@127.0.0.1:3306/app`; an empty
+value also uses the default. The service does not load `.env`, as with Rust
+SQLite: `.env.example` is the core one plus `DATABASE_URL`, and the Redis and
+JWT settings when selected. The URL rules are the Python ones: one URL,
+percent-encoded reserved characters, port 3306 by default, and other schemes or
+a URL without a host or database rejected without echoing it.
+
+### Connection helper
+
+`src/clients/database.rs` provides:
+
+- `connection_options(url)`: the decoded host, port, user, password and
+  database. The password is private behind `password()`, and `Debug` output
+  leaves it out. sqlx's own `MySqlConnectOptions` prints it, so the helper
+  builds those only inside `create_pool`.
+- `create_pool(url, tls)`: a lazily connecting sqlx pool using `utf8mb4`.
+  `DatabaseTls::VerifyCa(ca)` checks the server certificate against the CA,
+  `DatabaseTls::VerifyIdentity(ca)` also checks its host name, and
+  `DatabaseTls::Disabled` connects unencrypted. sqlx's default mode, which
+  uses TLS without checking the certificate when the server offers it, is
+  never used. Like TypeScript, it opens no connection until the first query;
+  it must be called inside the Actix runtime.
+- `transaction(&pool, work)`: runs the async closure `work` on one pooled
+  connection inside a transaction.
+- `health_check(&pool)`: runs `SELECT VERSION()` and returns the version.
+- `close_pool(&pool)`: closes the pool and waits for its connections.
+
+### Transactions
+
+Single statements commit on their own. `transaction` commits when `work`
+returns `Ok`, and rolls back and returns the error when it returns `Err`. An
+sqlx transaction dropped without a commit is rolled back.
+
+sqlx tracks only the transactions it starts, so a `BEGIN` sent as SQL on a
+pooled connection would stay open for the next caller, whose own `BEGIN`
+would commit it. The pool runs `ROLLBACK` on every connection it gets back, so
+unfinished work is discarded. A connection that cannot roll back is closed.
+
+### Files and tests
+
+`migrations/001_initial.sql` is the same seed. `docs/operations/mysql.md`
+covers the same local server and seed commands, reads the container's CA from
+`/var/lib/mysql/ca.pem` instead of its public key, and shows Rust usage. A
+`.dockerignore` and the `.gitignore` exclude `.env`; the core Rust `.gitignore`
+does not. The Dockerfile is unchanged.
+
+`src/clients/database/tests.rs` runs in the project's own `make check` without
+a server. It covers URL decoding and rejection without echoing the URL, the
+password left out of `Debug`, the setting read from `DATABASE_URL`, the driver
+options (`utf8mb4` and each TLS mode), that the pool opens no connection until
+used and closes, and that `transaction` and `health_check` fail on a closed
+pool without running `work`. Commit, rollback and health against a server are
+covered by the contract job, because sqlx's pool has no test double.
+
+The CI job **Rust MySQL contract** copies `tests/fixtures/rust_mysql_probe.rs`
+into a generated project as a test module of the client and runs it with
+`cargo test` against MySQL 8.4. It creates a database and a
+`caching_sha2_password` user whose password needs percent-encoding. Before
+that user's first login, it checks that an unencrypted pool is refused instead
+of fetching the key. It then connects with `DatabaseTls::VerifyCa` and the CA
+read from the container, and checks the seed applied twice, the InnoDB
+`utf8mb4` table, autocommit, that a raw `BEGIN` and a dropped transaction left
+on a released connection are both rolled back rather than committed by the next
+transaction on the same connection, a four-byte `utf8mb4` round trip, commit
+and rollback through `transaction`, NOT NULL and foreign-key enforcement, and
+that `close_pool` leaves no server connections open. To run it locally, set
+`KICKSTART_TEST_MYSQL_DSN` and `KICKSTART_TEST_MYSQL_CA_FILE` (the server's CA
+certificate) and run `poetry run pytest tests/integration/services/test_rust_mysql.py -v`
+with cargo on `PATH`.
+
+CI runs MySQL 8.4 only. On 2026-12-23 the probe also passed by hand on MySQL
+8.4.13, 8.0.46 and 9.7.4 with each container's CA, and on MariaDB 12.3.4 and
+13.1.2 without TLS, where it skips the `caching_sha2_password` and refusal
+checks. Against MySQL 8.4.13, `VerifyCa` with the container's CA connected over
+TLSv1.3, a different CA was rejected, and `VerifyIdentity` rejected the
+generated certificate for `127.0.0.1`, which names no host.
+
 ## Not supported
 
-- Rust, Go and C++ services, Python minimal services, and Cloudflare Workers.
+- Go and C++ services, Python minimal services, and Cloudflare Workers.
+- A trusted RSA public key for Rust services, which neither Rust driver
+  accepts; they use TLS instead.
 - CI coverage for MariaDB and for MySQL versions other than 8.4. The contract
   tests run against them by hand, as described under Tests.
 - Environment-based TLS settings, pool sizing options, an ORM, a migration runner, and
