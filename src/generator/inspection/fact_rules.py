@@ -43,7 +43,7 @@ def _dependencies(*names: str) -> tuple[Evidence, ...]:
 
 
 _COMPOSE_FILES = ("compose.yaml", "compose.yml", "docker-compose.yaml", "docker-compose.yml")
-_DATABASE_CLIENT = _paths("src/clients/database.py", "src/clients/database.ts")
+_DATABASE_CLIENT = _paths("src/clients/database.py", "src/clients/database.rs", "src/clients/database.ts")
 _HELM = _paths("helm/", "infra/helm/", "charts/")
 _KUSTOMIZE = _paths("infra/k8s/", "k8s/")
 _WRANGLER = (
