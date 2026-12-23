@@ -204,6 +204,37 @@ jobs:
           KICKSTART_TEST_MYSQL_PUBLIC_KEY_FILE: ${{ runner.temp }}/mysql-public-key.pem
         run: poetry run pytest tests/integration/services/test_typescript_mysql.py -v
 
+  rust-mysql-contract:
+    name: Rust MySQL contract
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: kickstart_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd "mysqladmin ping --host=127.0.0.1 --silent"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    steps:
+      - uses: actions/checkout@v7
+      - name: Set up Python + Poetry
+        uses: ./.github/actions/setup-python-poetry
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          poetry-version: ${{ env.POETRY_VERSION }}
+      - name: Read the MySQL CA certificate from the service container
+        run: docker exec "${{ job.services.mysql.id }}" cat /var/lib/mysql/ca.pem > "$RUNNER_TEMP/mysql-ca.pem"
+      - name: Exercise generated code and migration on MySQL with cargo
+        env:
+          KICKSTART_TEST_MYSQL_DSN: mysql://root:root@127.0.0.1:3306/kickstart_test
+          KICKSTART_TEST_MYSQL_CA_FILE: ${{ runner.temp }}/mysql-ca.pem
+        run: poetry run pytest tests/integration/services/test_rust_mysql.py -v
+
   integration-test:
     name: Integration Test - Generate Projects
     runs-on: ubuntu-latest

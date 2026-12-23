@@ -20,6 +20,7 @@ def test_tier_steps_rejects_unknown_tier() -> None:
         "python-service-sqlite",
         "python-service-mysql",
         "rust-service-sqlite",
+        "rust-service-mysql",
         "typescript-service-sqlite",
         "typescript-service-mysql",
         "frontend",

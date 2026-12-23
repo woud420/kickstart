@@ -85,6 +85,7 @@ _PR_BOOTSTRAP_CASES = (
     "typescript-service-mysql",
     "rust-cli",
     "rust-service-sqlite",
+    "rust-service-mysql",
     "frontend",
     "local-system",
 )
