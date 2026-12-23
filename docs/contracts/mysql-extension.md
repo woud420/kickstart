@@ -257,7 +257,7 @@ and run `poetry run pytest tests/integration/services/test_typescript_mysql.py -
 with Bun on `PATH`; the test generates the project and installs its
 dependencies.
 
-CI runs MySQL 8.4 with Bun 1.4.4 only. On 2026-12-21 the probe also passed by
+CI runs MySQL 8.4 with Bun 1.5.0 only. On 2026-12-21 the probe also passed by
 hand with Bun 1.4.5 on MySQL 8.4.13, 8.0.46 and 9.7.4 and on MariaDB 12.3.4 and
 13.1.2, where it skips the `caching_sha2_password` and key-retrieval checks for
 the reason given above. Against MySQL 8.4.13 started with

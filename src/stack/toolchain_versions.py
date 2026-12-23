@@ -23,11 +23,11 @@ def _next_minor(version: str) -> str:
     return f"{major}.{int(minor) + 1}"
 
 
-BUN_VERSION: Final[str] = "1.4.4"
+BUN_VERSION: Final[str] = "1.5.0"
 TYPESCRIPT_NODE_VERSION: Final[str] = "24"
 TYPESCRIPT_NODE_REQUIRES: Final[str] = f">={TYPESCRIPT_NODE_VERSION}.0.0"
-OXLINT_CONFIG_VERSION: Final[str] = "0.2.0"
-OXLINT_VERSION: Final[str] = "1.97.0"
+OXLINT_CONFIG_VERSION: Final[str] = "0.3.0"
+OXLINT_VERSION: Final[str] = "1.99.0"
 TSRS_VERSION: Final[str] = "7.1.0-rc.2"
 TYPESCRIPT_VERSION: Final[str] = "7.0.2"
 TYPESCRIPT_COMPAT_VERSION: Final[str] = "6.0.2"
