@@ -1,15 +1,19 @@
+import { nodeProcess } from "./node-process";
+
 export const DEPLOY_PROBE_URL = "https://kickstart-site.polarcoordinates.workers.dev/healthz";
+
+export type ProbeFetcher = (input: string, init: RequestInit) => Promise<Response>;
 
 interface ProbeOptions {
   token: string;
   version: string;
-  fetcher?: typeof fetch;
+  fetcher?: ProbeFetcher;
   sleep?: (milliseconds: number) => Promise<void>;
   log?: (message: string) => void;
 }
 
 export async function verifyDeployment({ token, version, fetcher = fetch,
-  sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms)), log = console.log,
+  sleep = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); }), log = console.log,
 }: ProbeOptions): Promise<void> {
   if (!/^[a-f0-9]{64}$/.test(token) || !/^\d+\.\d+\.\d+$/.test(version)) {
     throw new Error("A deployment token and stable release version are required");
@@ -38,14 +42,14 @@ export async function verifyDeployment({ token, version, fetcher = fetch,
       // Never log response bodies or exceptions that could contain the bearer token.
     }
     log(`Deployment probe ${attempt}/5: ${failure}`);
-    if (attempt < 5) await sleep(15_000);
+    if (attempt < 5) { await sleep(15_000); }
   }
   throw new Error("Deployed Worker verification failed after five attempts");
 }
 
 if (import.meta.main) {
   await verifyDeployment({
-    token: process.env.DEPLOY_PROBE_TOKEN ?? "",
-    version: (process.env.GITHUB_REF_NAME ?? "").replace(/^v/, ""),
+    token: nodeProcess.env.DEPLOY_PROBE_TOKEN ?? "",
+    version: (nodeProcess.env.GITHUB_REF_NAME ?? "").replace(/^v/, ""),
   });
 }

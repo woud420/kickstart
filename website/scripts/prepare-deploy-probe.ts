@@ -1,6 +1,8 @@
 import { createHash, randomBytes } from "node:crypto";
 import { appendFileSync } from "node:fs";
 
+import { nodeProcess } from "./node-process";
+
 export function prepareDeployProbe() {
   const token = randomBytes(32).toString("hex");
   return {
@@ -11,8 +13,8 @@ export function prepareDeployProbe() {
 }
 
 if (import.meta.main) {
-  const destination = process.env.GITHUB_ENV;
-  if (!destination) throw new Error("GITHUB_ENV is required");
+  const destination = nodeProcess.env.GITHUB_ENV;
+  if (!destination) { throw new Error("GITHUB_ENV is required"); }
   const probe = prepareDeployProbe();
   console.log(`::add-mask::${probe.DEPLOY_PROBE_TOKEN}`);
   appendFileSync(destination, Object.entries(probe).map(([key, value]) => `${key}=${value}\n`).join(""));

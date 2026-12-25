@@ -7,22 +7,28 @@
     "bun": ">=1.4.4 <2"
   },
   "scripts": {
-    "check": "bun run typecheck && bun run test",
+    "check": "bun run lint && bun run typecheck && bun run test",
     "dev": "alchemy dev",
     "deploy": "alchemy deploy --adopt",
     "deploy:release": "alchemy deploy --stage prod --adopt --yes",
+    "lint": "bun --bun oxlint . --deny-warnings",
+    "lint:fix": "bun --bun oxlint . --fix",
     "prepare-release": "bun run scripts/render-release-config.ts",
     "test": "vitest run",
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "devDependencies": {
     "@alchemy.run/cloudflare": "2.0.0-beta.88",
+    "@cloudflare/oxlint-config": "0.2.0",
     "@cloudflare/workers-types": "^5.20261207.1",
     "@effect/platform-bun": "4.2.1",
     "@effect/platform-node": "4.2.1",
     "@types/bun": "^1.4.5",
+    "@types/node": "^25.6.0",
     "alchemy": "2.0.0-beta.87",
     "effect": "4.2.1",
+    "oxlint": "1.97.0",
+    "tsrs": "7.1.0",
     "typescript": "^7.0.2",
     "vitest": "^5.1.2",
     "wrangler": "^4.172.1"
