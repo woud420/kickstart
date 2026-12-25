@@ -52,9 +52,9 @@ resolve outside the repository are never followed.
 
 | Fact | Value | Accepted evidence (any one) |
 | --- | --- | --- |
-| `extensions.database` | `postgres` | dependency `asyncpg`, `psycopg`, `psycopg2`, `psycopg2-binary`, `pg`, `postgres`, `tokio-postgres`, `github.com/jackc/pgx` or `github.com/lib/pq`; path `src/clients/database.py`, `src/clients/database.rs` or `src/clients/database.ts` |
-| `extensions.database` | `sqlite` | dependency `aiosqlite`, `better-sqlite3`, `rusqlite` or `github.com/mattn/go-sqlite3`; path `src/clients/database.py`, `src/clients/database.rs` or `src/clients/database.ts` |
-| `extensions.database` | `mysql` | dependency `asyncmy`, `aiomysql`, `pymysql`, `mysqlclient`, `mysql-connector-python`, `mysql2`, `mysql-async` or `github.com/go-sql-driver/mysql`; path `src/clients/database.py`, `src/clients/database.rs` or `src/clients/database.ts` |
+| `extensions.database` | `postgres` | dependency `asyncpg`, `psycopg`, `psycopg2`, `psycopg2-binary`, `pg`, `postgres`, `tokio-postgres`, `sqlx`, `github.com/jackc/pgx` or `github.com/lib/pq`; path `src/clients/database.py`, `src/clients/database.rs` or `src/clients/database.ts` |
+| `extensions.database` | `sqlite` | dependency `aiosqlite`, `better-sqlite3`, `rusqlite`, `sqlx` or `github.com/mattn/go-sqlite3`; path `src/clients/database.py`, `src/clients/database.rs` or `src/clients/database.ts` |
+| `extensions.database` | `mysql` | dependency `asyncmy`, `aiomysql`, `pymysql`, `mysqlclient`, `mysql-connector-python`, `mysql2`, `mysql-async`, `sqlx` or `github.com/go-sql-driver/mysql`; path `src/clients/database.py`, `src/clients/database.rs` or `src/clients/database.ts` |
 | `extensions.cache` | `redis` | dependency `redis`, `ioredis` or `github.com/redis/go-redis`; path `src/clients/cache.py`, `src/clients/cache.rs` or `src/clients/cache.ts` |
 | `extensions.auth` | `jwt` | dependency `python-jose`, `pyjwt`, `joserfc`, `authlib`, `jsonwebtoken`, `jose` or `github.com/golang-jwt/jwt`; path `src/handler/auth.py`, `src/handler/auth.rs` or `src/handler/auth.ts` |
 | `artifacts.image` | `dockerfile` | path `Dockerfile` or `Containerfile` |
@@ -79,7 +79,9 @@ target-specific and workspace tables and renamed packages), `package.json`
 (dependencies, dev, peer and optional dependencies) and `go.mod` (`require`).
 Names compare case-insensitively; Python names treat `-`, `_` and `.` alike,
 crate names treat `-` and `_` alike, and Go module paths ignore a trailing
-major-version segment such as `/v5`.
+major-version segment such as `/v5`. Features are not read, so `sqlx`, which
+serves several databases, supports each `extensions.database` value, as the
+shared `src/clients/database.*` paths do.
 
 Each recorded fact gets one status:
 

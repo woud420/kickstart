@@ -66,11 +66,17 @@ def test_rust_mysql_scaffold_records_and_proves_the_capability(
     script = (project / "migrations/001_initial.sql").read_text()
     assert "ENGINE=InnoDB" in script and "CHARSET=utf8mb4" in script
 
-    assert not [violation for violation in audit_capability_tests(project) if "database" in violation.detail]
+    assert audit_capability_tests(project) == ()
+    assert _database_fact(project) == ("mysql", "supported", "found dependency sqlx, path src/clients/database.rs")
+    (project / "src/clients/database.rs").unlink()
+    assert _database_fact(project) == ("mysql", "supported", "found dependency sqlx")
+
+
+def _database_fact(project: Path) -> tuple[str, str, str]:
     report = inspect_drift(project)
     assert report.in_sync
     fact = next(fact for fact in report.facts if fact.fact == "extensions.database")
-    assert (fact.value, fact.status, fact.detail) == ("mysql", "supported", "found path src/clients/database.rs")
+    return fact.value, fact.status, fact.detail
 
 
 def test_generated_rust_mysql_contract(tmp_path: Path) -> None:
