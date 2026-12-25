@@ -51,7 +51,7 @@ mod tests {
     const FAR_FUTURE: usize = 4102444800;
 
     #[test]
-    fn token_roundtrip_preserves_claims() -> Result<(), Error> {
+    fn jwt_roundtrip_preserves_claims() -> Result<(), Error> {
         let token = create_token("user-123", "test-secret", "issuer", FAR_FUTURE)?;
         let claims = verify_token(&token, "test-secret", "issuer")?;
 
@@ -61,7 +61,7 @@ mod tests {
     }
 
     #[test]
-    fn wrong_secret_is_rejected() -> Result<(), Error> {
+    fn jwt_with_wrong_secret_is_rejected() -> Result<(), Error> {
         let token = create_token("user-123", "test-secret", "issuer", FAR_FUTURE)?;
 
         assert!(verify_token(&token, "another-secret", "issuer").is_err());
@@ -69,7 +69,7 @@ mod tests {
     }
 
     #[test]
-    fn wrong_issuer_is_rejected() -> Result<(), Error> {
+    fn jwt_with_wrong_issuer_is_rejected() -> Result<(), Error> {
         let token = create_token("user-123", "test-secret", "issuer", FAR_FUTURE)?;
 
         assert!(verify_token(&token, "test-secret", "another-issuer").is_err());
