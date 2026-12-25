@@ -1,12 +1,14 @@
 """Shared release archives and managed-install fixtures for updater tests."""
 
 from __future__ import annotations
+
 import tarfile
 import tempfile
 from pathlib import Path
 from unittest.mock import MagicMock
 
 import requests
+
 from src.utils import updater
 
 

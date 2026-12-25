@@ -1,7 +1,7 @@
 """Schema 4.0 reader and compatibility boundaries (ENG-628)."""
 
-from dataclasses import replace
 import json
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -142,6 +142,7 @@ def test_supported_v4_variants_round_trip(kind, language, framework, models, pla
 
 def test_published_schema_matches_typed_source_and_is_valid() -> None:
     from jsonschema import Draft202012Validator
+
     from src.generator.manifest.manifest_schema import manifest_v4_schema, manifest_v4_schema_json
 
     schema = manifest_v4_schema()
@@ -167,6 +168,7 @@ def test_published_schema_matches_typed_source_and_is_valid() -> None:
 )
 def test_schema_and_reader_reject_the_same_malformed_payloads(path, value) -> None:
     from jsonschema import Draft202012Validator
+
     from src.generator.manifest.manifest_schema import manifest_v4_schema
 
     manifest = json.loads(service().manifest_json("api"))

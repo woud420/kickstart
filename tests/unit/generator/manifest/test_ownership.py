@@ -1,18 +1,19 @@
 """Persisted ownership bounds read-only planning (ENG-630)."""
 
 import json
+from dataclasses import replace
 from pathlib import Path
+
 import pytest
 from typer.testing import CliRunner
 
 from src.cli.main import app
-from src.generator.service import ServiceGenerator
-from src.generator.inspection.ownership_check import inspect_ownership
+from src.generator.changes.manifest_migration import apply_migration, plan_migration
 from src.generator.inspection.docs_plan import inspect_docs
-from src.generator.changes.manifest_migration import plan_migration, apply_migration
+from src.generator.inspection.ownership_check import inspect_ownership
 from src.generator.manifest.scaffold_contract import ScaffoldContract
+from src.generator.service import ServiceGenerator
 from src.utils.errors import OwnershipPlanTargetError
-from dataclasses import replace
 
 
 def generate(root: Path) -> Path:
@@ -241,6 +242,7 @@ def test_structural_unreadable_or_empty_workflow_is_not_content_diffed(tmp_path:
 
 def test_ownership_finalize_failure_prevents_success_or_github(tmp_path: Path, monkeypatch) -> None:
     from unittest.mock import Mock
+
     from src.utils.errors import ProjectCreationError
 
     generator = ServiceGenerator("failed", "python", True, {}, root=str(tmp_path))

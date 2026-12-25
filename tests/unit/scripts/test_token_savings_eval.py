@@ -1,19 +1,18 @@
-from pathlib import Path
-
 import json
+from pathlib import Path
 
 import pytest
 
 from scripts.token_savings_eval import (
-    BaselineError,
     DEFAULT_CASES,
+    BaselineError,
     CaseResult,
     ScaffoldCase,
     baselines_payload,
     compare_baselines,
-    load_baselines,
     estimate_tokens,
     is_text_file,
+    load_baselines,
     measure_tree,
     render_report,
     user_facing_command,

@@ -2,5 +2,4 @@
 
 from typing import Final
 
-
 EMBEDDED_POSTHOG_PROJECT_TOKEN: Final[str] = ""

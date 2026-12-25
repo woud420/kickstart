@@ -1,8 +1,8 @@
 from unittest.mock import patch
 
-from src.generator.service import ServiceGenerator
 from src.generator.frontend import FrontendGenerator
-from src.generator.lib import LibraryGenerator, CLIGenerator
+from src.generator.lib import CLIGenerator, LibraryGenerator
+from src.generator.service import ServiceGenerator
 from src.generator.system import SystemGenerator
 
 

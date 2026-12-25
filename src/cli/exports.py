@@ -1,6 +1,6 @@
 """CLI adapters for explicit derived exporters."""
 
-from enum import Enum
+from enum import StrEnum
 from pathlib import Path
 
 import typer
@@ -42,7 +42,7 @@ def backstage(
     raise typer.Exit(code=1 if result.issues else 0)
 
 
-class ExternalIOFormat(str, Enum):
+class ExternalIOFormat(StrEnum):
     JSON = "json"
     MARKDOWN = "markdown"
 

@@ -6,11 +6,10 @@ from pathlib import Path
 import pytest
 
 import src.generator.inspection.adoption as adoption
-
 from src.generator.inspection.adoption import inspect_repo
 from src.generator.inspection.drift import inspect_drift
-from src.generator.service import ServiceGenerator
 from src.generator.inspection.workflow_check import inspect_workflow
+from src.generator.service import ServiceGenerator
 from src.utils.errors import DriftTargetError
 
 

@@ -1,7 +1,7 @@
 """Typed template plans for generator rendering."""
 
+from collections.abc import Iterable
 from dataclasses import dataclass, field
-from typing import Iterable
 
 from src.stack.types import TemplateConfig
 from src.utils.types import TemplateValue, TemplateVars

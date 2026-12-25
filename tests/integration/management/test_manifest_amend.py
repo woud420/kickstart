@@ -5,8 +5,8 @@ from pathlib import Path
 
 import pytest
 
-from src.generator.manifest.managed_artifacts import ALL_MANAGED_DOCS
 from src.generator.managed_docs.markers import find_fenced_region
+from src.generator.manifest.managed_artifacts import ALL_MANAGED_DOCS
 from tests.integration.conftest import KickstartRunner
 
 MANIFEST = ".kickstart/scaffold.json"

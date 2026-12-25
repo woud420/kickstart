@@ -1,10 +1,13 @@
 """Focused updater checks."""
 
 from __future__ import annotations
+
 import runpy
 from unittest.mock import MagicMock, patch
+
 import pytest
 import requests
+
 from src.utils import updater
 
 
@@ -90,9 +93,8 @@ def test_fetch_release_info_decodes_json():
 def test_fetch_release_info_raises_on_http_error():
     response = MagicMock()
     response.raise_for_status.side_effect = requests.HTTPError("nope")
-    with patch("requests.get", return_value=response):
-        with pytest.raises(requests.HTTPError):
-            updater.fetch_release_info("https://x/api")
+    with patch("requests.get", return_value=response), pytest.raises(requests.HTTPError):
+        updater.fetch_release_info("https://x/api")
 
 
 def test_verify_sha256_matches(tmp_path):

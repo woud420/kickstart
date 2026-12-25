@@ -6,7 +6,6 @@ from src.generator.planning.file_plan import ContentFile
 from src.stack.types import TemplateConfig
 from src.utils.types import TemplateVars
 
-
 CPP_ROUTES_HEADER_CONTENT = """#pragma once
 
 namespace api {

@@ -1,11 +1,11 @@
 """A repository generated before `docs/plans/` joined the standard, after upgrading kickstart."""
 
 import json
-from pathlib import Path
 import shutil
+from pathlib import Path
 
-from jsonschema import Draft202012Validator
 import pytest
+from jsonschema import Draft202012Validator
 from typer.testing import CliRunner
 
 from src.cli.main import app

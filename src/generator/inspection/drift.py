@@ -1,17 +1,16 @@
 """Classed, read-only drift reporting within persisted scaffold ownership and recorded facts."""
 
-from dataclasses import dataclass
 import json
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal, TypedDict
 
 from src.generator.artifact_checks import owned_target
 from src.generator.inspection.fact_check import FactFinding, FactPayload, inspect_facts
 from src.generator.inspection.ownership_check import OwnershipEntry, inspect_ownership
-from src.generator.manifest.scaffold_contract import MANIFEST_PATH, ScaffoldContract, load_parsed_manifest
 from src.generator.inspection.workflow_check import inspect_workflow
+from src.generator.manifest.scaffold_contract import MANIFEST_PATH, ScaffoldContract, load_parsed_manifest
 from src.utils.errors import DriftTargetError, ManifestShapeError, OwnershipPlanTargetError
-
 
 ArtifactClass = Literal["scaffold", "docs", "ci", "artifact"]
 DriftStatus = Literal["in-sync", "presence-only", "missing", "changed", "stale", "unreadable"]

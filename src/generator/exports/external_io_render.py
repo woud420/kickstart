@@ -1,8 +1,8 @@
 """Pure renderers for the external I/O exporter contract."""
 
-from dataclasses import asdict
 import json
 import re
+from dataclasses import asdict
 
 from src.generator.exports.external_io_contract import (
     CliSurface,

@@ -85,9 +85,11 @@ def test_requests_transport_rejects_redirect_without_following_it() -> None:
         },
     )
 
-    with patch("requests.post", return_value=response) as post:
-        with pytest.raises(requests.HTTPError, match="redirected"):
-            RequestsPostHogTransport().send("https://example.test/capture", payload, 1.5)
+    with (
+        patch("requests.post", return_value=response) as post,
+        pytest.raises(requests.HTTPError, match="redirected"),
+    ):
+        RequestsPostHogTransport().send("https://example.test/capture", payload, 1.5)
 
     post.assert_called_once_with("https://example.test/capture", json=payload, timeout=1.5, allow_redirects=False)
     response.raise_for_status.assert_not_called()

@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import os
 
-from .logger import info, warn, success
 from .error_handling import handle_http_operations
+from .logger import info, success, warn
 
 
 @handle_http_operations("GitHub repository creation", default_return=False, log_errors=True)

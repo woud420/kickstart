@@ -2,11 +2,11 @@
 
 import json
 import os
-from pathlib import Path
 import shutil
+from pathlib import Path
 
-from jsonschema import Draft202012Validator
 import pytest
+from jsonschema import Draft202012Validator
 from typer.testing import CliRunner
 
 from src.cli.main import app

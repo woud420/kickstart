@@ -8,9 +8,8 @@ GitHub appends its generated list of merged pull requests below it.
 from __future__ import annotations
 
 import argparse
-from pathlib import Path
 import re
-
+from pathlib import Path
 
 VERSION_HEADING = re.compile(r"^## v(?P<version>\S+)(?: - .*)?$", re.MULTILINE)
 NEXT_HEADING = re.compile(r"^#{2,3} ", re.MULTILINE)

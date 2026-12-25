@@ -1,8 +1,8 @@
 """`kickstart plan` compares the docs `kickstart adopt` would write and calls the rest not-managed."""
 
 import json
-from pathlib import Path
 import shutil
+from pathlib import Path
 
 import pytest
 from typer.testing import CliRunner

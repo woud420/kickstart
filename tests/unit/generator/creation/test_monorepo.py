@@ -1,10 +1,11 @@
 from types import SimpleNamespace
+from unittest.mock import call, patch
 
 import pytest
-from unittest.mock import patch, call
+
+from src.generator.managed_docs.projections import architecture_title
 from src.generator.system import SystemGenerator
 from src.utils.errors import ProjectCreationError
-from src.generator.managed_docs.projections import architecture_title
 
 
 def _template_written(mock_write_template, target, template):
@@ -266,9 +267,9 @@ def test_create_fails_when_create_project_fails(mock_create_project, monorepo_ge
 @patch.object(SystemGenerator, 'create_directories')
 def test_create_helm_structure(mock_create_directories, mock_write_template, monorepo_generator):
     monorepo_generator._create_helm_structure()
-    
+
     mock_create_directories.assert_called_once_with(["infra/helm/example-service/templates"])
-    
+
     expected_helm_calls = [
         call("infra/helm/example-service/Chart.yaml", "helm/Chart.yaml"),
         call("infra/helm/example-service/values.yaml", "helm/values.yaml"),
@@ -286,15 +287,15 @@ def test_create_helm_structure(mock_create_directories, mock_write_template, mon
 @patch.object(SystemGenerator, 'create_directories')
 def test_create_kustomize_structure(mock_create_directories, mock_write_template, monorepo_generator):
     monorepo_generator._create_kustomize_structure()
-    
+
     expected_directories = [
         "infra/k8s/base",
         "infra/k8s/overlays/dev",
-        "infra/k8s/overlays/staging", 
+        "infra/k8s/overlays/staging",
         "infra/k8s/overlays/prod"
     ]
     mock_create_directories.assert_called_once_with(expected_directories)
-    
+
     expected_kustomize_calls = [
         call("infra/k8s/base/kustomization.yaml", "kustomize/kustomization.yaml"),
         call("infra/k8s/base/deployment.yaml", "kustomize/deployment.yaml"),

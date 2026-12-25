@@ -1,15 +1,21 @@
 """Generated Python projects declare dependencies once and agree on toolchain pins."""
 
+import tomllib
 from collections.abc import Callable
 from pathlib import Path
-import tomllib
 
 import pytest
 import yaml
 
 from src.generator.lib import CLIGenerator, LibraryGenerator
 from src.generator.service import ServiceGenerator
-from src.stack.toolchain_versions import POETRY_VERSION, PYTHON_DOCKER_TAG, PYTHON_MATRIX, PYTHON_MIN_VERSION, PYTHON_REQUIRES
+from src.stack.toolchain_versions import (
+    POETRY_VERSION,
+    PYTHON_DOCKER_TAG,
+    PYTHON_MATRIX,
+    PYTHON_MIN_VERSION,
+    PYTHON_REQUIRES,
+)
 
 DEV_TOOLS = {"pytest", "ruff", "mypy"}
 
@@ -50,7 +56,7 @@ def test_pyproject_is_the_only_dependency_declaration(tmp_path: Path, create: Ca
     assert not (project / "requirements.txt").exists()
     assert poetry["dependencies"]["python"] == PYTHON_REQUIRES
     assert not DEV_TOOLS & poetry["dependencies"].keys()
-    assert DEV_TOOLS <= poetry["group"]["dev"]["dependencies"].keys()
+    assert poetry["group"]["dev"]["dependencies"].keys() >= DEV_TOOLS
     assert pyproject["tool"]["mypy"]["python_version"] == PYTHON_MIN_VERSION
     assert pyproject["tool"]["ruff"]["target-version"] == "py" + PYTHON_MIN_VERSION.replace(".", "")
 

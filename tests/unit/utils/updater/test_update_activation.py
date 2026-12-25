@@ -1,14 +1,16 @@
 """Focused updater checks."""
 
 from __future__ import annotations
+
 from unittest.mock import MagicMock, patch
+
 import pytest
+
 from src.model.dto.telemetry import (
     CliUpgradeChecksumStatus,
     CliUpgradeOutcome,
 )
 from src.utils import handoff, updater
-
 from tests.unit.utils.updater.helpers import (
     managed_install,
     nested_install,
@@ -125,9 +127,8 @@ def test_managed_upgrade_uses_handoff(mock_print, mock_handoff_print, tmp_path, 
     launcher, app_root = managed_install(tmp_path)
     monkeypatch.setattr(updater.sys, "argv", [str(launcher)])
 
-    with patch("requests.get", side_effect=fake_get):
-        with pytest.raises(handoff_chain.replaced) as replaced:
-            updater.check_for_update()
+    with patch("requests.get", side_effect=fake_get), pytest.raises(handoff_chain.replaced) as replaced:
+        updater.check_for_update()
 
     result = replaced.value.result
     assert result.outcome is CliUpgradeOutcome.UPDATED

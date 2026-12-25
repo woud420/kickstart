@@ -1,8 +1,9 @@
 """Legacy migration through the user-facing CLI across supported project variants."""
 
-from dataclasses import replace
 import json
+from dataclasses import replace
 from pathlib import Path
+
 import pytest
 
 from src.generator.inspection.adoption import inspect_repo

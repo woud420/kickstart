@@ -1,6 +1,7 @@
 """Explicit scaffold manifest migration command."""
 
 from pathlib import Path
+
 import typer
 from rich import print
 from rich.markup import escape

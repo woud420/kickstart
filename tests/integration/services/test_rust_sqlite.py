@@ -1,10 +1,10 @@
 """Rust SQLite services record the extension and keep their seeds, tests and exclusions."""
 
-from contextlib import closing
 import json
-from pathlib import Path
 import sqlite3
 import tomllib
+from contextlib import closing
+from pathlib import Path
 
 import pytest
 

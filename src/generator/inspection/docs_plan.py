@@ -44,7 +44,6 @@ from pathlib import Path
 from typing import Literal
 
 from src.generator.artifact_checks import WORKING_TREE, ContentReader, owned_target
-from src.generator.manifest.managed_artifacts import DOCS_ADDED_AFTER_OWNERSHIP, UNRECORDED_OWNERSHIP_SCOPE
 from src.generator.managed_docs.markers import FencedRegion, find_fenced_region
 from src.generator.managed_docs.projections import (
     PROFILE_DEFAULT,
@@ -53,6 +52,7 @@ from src.generator.managed_docs.projections import (
     ProjectionProfile,
     managed_docs_projections,
 )
+from src.generator.manifest.managed_artifacts import DOCS_ADDED_AFTER_OWNERSHIP, UNRECORDED_OWNERSHIP_SCOPE
 from src.generator.manifest.scaffold_contract import (
     MANIFEST_PATH,
     ScaffoldContract,

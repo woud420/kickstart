@@ -1,6 +1,7 @@
 from typer.testing import CliRunner
-from src.cli.main import app
+
 import src.cli.create as cli_create
+from src.cli.main import app
 
 
 def test_interactive_create_service(tmp_path, monkeypatch):

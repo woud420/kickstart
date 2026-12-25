@@ -1,15 +1,17 @@
 """Focused updater checks."""
 
 from __future__ import annotations
+
 from unittest.mock import patch
+
 import pytest
+
 from src.model.dto.telemetry import (
     CliUpgradeChecksumStatus,
     CliUpgradeErrorCategory,
     CliUpgradeOutcome,
 )
 from src.utils import handoff, updater
-
 from tests.unit.utils.updater.helpers import managed_install, mock_current_release, nested_install, private_tempdir
 
 

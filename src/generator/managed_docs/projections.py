@@ -29,9 +29,9 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Literal
 
+from src.generator.managed_docs.markers import fence
 from src.generator.manifest.managed_artifacts import ARCHITECTURE_ARTIFACT, MANAGED_DOCS
 from src.generator.manifest.manifest_types import ProjectKind
-from src.generator.managed_docs.markers import fence
 from src.generator.manifest.scaffold_contract import ScaffoldContract
 from src.utils.errors import MarkerError
 

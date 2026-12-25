@@ -1,33 +1,35 @@
+import logging
 import os
 import re
-import logging
 from collections.abc import Callable, Sequence
 from dataclasses import replace
 from pathlib import Path
 
-from src.generator.planning.create_flow import CreateStep, run_create_steps
-from src.generator.planning.file_plan import ContentFile
-from src.generator.planning.layouts import render_architecture_layout
 from src.generator.managed_docs.projections import (
     PROFILE_DEFAULT,
     ProjectionProfile,
     architecture_readme_projection,
     scaffold_docs_projections,
 )
-from src.generator.manifest.scaffold_contract import MANIFEST_PATH, ScaffoldContract
 from src.generator.manifest.ownership_plan import plan_generated_ownership
+from src.generator.manifest.scaffold_contract import MANIFEST_PATH, ScaffoldContract
+from src.generator.planning.create_flow import CreateStep, run_create_steps
+from src.generator.planning.file_plan import ContentFile
+from src.generator.planning.layouts import render_architecture_layout
 from src.generator.planning.template_plan import TemplatePlan, TemplatePlanEntry
 from src.stack.toolchain_versions import toolchain_vars
 from src.stack.types import TemplateConfig
+from src.utils.error_handling import (
+    batch_operation_wrapper,
+    ensure_directory_exists,
+    handle_file_operations,
+    handle_template_operations,
+    safe_operation_context,
+)
+from src.utils.errors import DirectoryCreationError, InvalidProjectNameError, ProjectCreationError, TemplateError
 from src.utils.fs import get_template_engine, write_file
 from src.utils.logger import success, warn
 from src.utils.types import GeneratorConfig, TemplateValue, TemplateVars
-from src.utils.error_handling import (
-    batch_operation_wrapper, handle_file_operations,
-    handle_template_operations, safe_operation_context,
-    ensure_directory_exists,
-)
-from src.utils.errors import InvalidProjectNameError, ProjectCreationError, TemplateError
 
 logger = logging.getLogger(__name__)
 
@@ -50,7 +52,7 @@ def validate_project_name(name: str) -> str:
 
 class BaseGenerator:
     """Base class for all project generators.
-    
+
     Provides common functionality for creating projects including directory
     creation, template rendering, error handling, and project structure setup.
     """
@@ -90,7 +92,7 @@ class BaseGenerator:
             try:
                 ensure_directory_exists(self.project / directory)
                 return True
-            except Exception:
+            except DirectoryCreationError:
                 self._failed_writes.append(f"{Path(directory).as_posix()}/")
                 return False
 
@@ -321,7 +323,7 @@ class BaseGenerator:
         if create_repo_fn:
             create_repo_fn()
 
-    def execute_create_flow(self, 
+    def execute_create_flow(self,
                           directories: Sequence[str],
                           template_plan: TemplatePlan,
                           scaffold_contract: ScaffoldContract,

@@ -1,12 +1,12 @@
 """A container service answers through a published port, so it never listens on loopback only."""
 
-from contextlib import ExitStack
 import json
 import os
-from pathlib import Path
 import re
 import shutil
 import subprocess
+from contextlib import ExitStack
+from pathlib import Path
 from uuid import uuid4
 
 import pytest

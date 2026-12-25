@@ -6,13 +6,12 @@ from pathlib import Path
 
 import pytest
 
+from src.generator.exports.backstage_export import export_backstage
 from src.generator.inspection.adoption import inspect_repo
 from src.generator.inspection.docs_plan import inspect_docs
 from src.generator.inspection.ownership_check import inspect_ownership
-from src.generator.exports.backstage_export import export_backstage
 from src.generator.manifest.scaffold_contract import ScaffoldContract
 from tests.integration.conftest import KickstartRunner
-
 
 CASES = (
     (("service", "--lang", "python"), "python", "fastapi"),

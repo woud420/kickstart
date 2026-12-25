@@ -51,7 +51,7 @@ class EnclosingSystem:
         for pattern in self.child_manifest_globs:
             pattern_parts = PurePosixPath(pattern).parts
             if len(pattern_parts) == len(manifest_parts) and all(
-                fnmatchcase(part, glob) for part, glob in zip(manifest_parts, pattern_parts)
+                fnmatchcase(part, glob) for part, glob in zip(manifest_parts, pattern_parts, strict=True)
             ):
                 return relative.as_posix()
         return None

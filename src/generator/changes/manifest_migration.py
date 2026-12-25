@@ -1,13 +1,19 @@
 """Read-only manifest plans and explicit, guarded manifest-only application."""
 
-from dataclasses import dataclass, field
 import difflib
 import hashlib
 import json
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Literal
 
-from src.generator.changes.guarded_write import FileIdentity, FileSnapshot, manifest_path, replace_snapshot, snapshot_file
+from src.generator.changes.guarded_write import (
+    FileIdentity,
+    FileSnapshot,
+    manifest_path,
+    replace_snapshot,
+    snapshot_file,
+)
 from src.generator.changes.migration_inputs import MigrationDiagnostic, resolve_migration_inputs
 from src.generator.manifest.scaffold_contract import MANIFEST_PATH, ScaffoldContract
 from src.utils.errors import GuardedWriteError, ManifestMigrationError, ManifestShapeError
