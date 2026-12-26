@@ -121,18 +121,33 @@ class RerenderEntry:
 
 
 @dataclass(frozen=True)
+class ManifestUpdate:
+    """The manifest as planned, and its new bytes with an ownership entry for every doc the run creates."""
+
+    snapshot: FileSnapshot
+    content: bytes = field(repr=False)
+
+
+@dataclass(frozen=True)
 class RerenderReport:
     """One entry per managed doc, planned (dry run) or after ``apply_rerender``.
 
-    ``manifest_snapshot`` authorizes every write. ``manifest`` holds new bytes
-    only when the run creates docs and records them.
+    Every plan holds the manifest snapshot that authorized it. When the plan
+    records newly created docs, the update carries that same snapshot.
     """
 
     root: Path
     entries: tuple[RerenderEntry, ...]
-    manifest_snapshot: FileSnapshot = field(repr=False)
+    manifest_plan: FileSnapshot | ManifestUpdate = field(repr=False)
     applied: bool = False
-    manifest: bytes | None = field(default=None, repr=False)
+
+    @property
+    def manifest(self) -> ManifestUpdate | None:
+        return self.manifest_plan if isinstance(self.manifest_plan, ManifestUpdate) else None
+
+    @property
+    def manifest_snapshot(self) -> FileSnapshot:
+        return self.manifest_plan.snapshot if isinstance(self.manifest_plan, ManifestUpdate) else self.manifest_plan
 
     @property
     def writes(self) -> tuple[str, ...]:
@@ -180,14 +195,14 @@ def plan_rerender(root: Path) -> RerenderReport:
     projections = managed_docs_projections(contract, project_name, _docs_profile(contract))
     entries = tuple(_plan_entry(resolved, projection, scope, recorded) for projection in projections)
     created = tuple(entry for entry in entries if entry.action == "create")
-    update = None
+    manifest_plan: FileSnapshot | ManifestUpdate = snapshot
     if created and recorded is not None:
         try:
             _check_manifest(resolved, snapshot)
         except GuardedWriteError as error:
             raise RegionRerenderError(f"{MANIFEST_PATH} changed while planning; make a new plan") from error
-        update = _record_created(manifest, created)
-    return RerenderReport(resolved, entries, snapshot, manifest=update)
+        manifest_plan = _record_created(snapshot, manifest, created)
+    return RerenderReport(resolved, entries, manifest_plan)
 
 
 def apply_rerender(report: RerenderReport) -> RerenderReport:
@@ -365,7 +380,9 @@ def _blocker(root: Path, target: str) -> str | None:
     return None
 
 
-def _record_created(planned: ParsedManifest, created: tuple[RerenderEntry, ...]) -> bytes:
+def _record_created(
+    snapshot: FileSnapshot, planned: ParsedManifest, created: tuple[RerenderEntry, ...]
+) -> ManifestUpdate:
     """Plan the manifest with an ownership entry for each created doc and nothing else changed."""
     amended = copy.deepcopy(planned)
     cast(ParsedManifest, amended["ownership"]).update({entry.target: entry.artifact_id for entry in created})
@@ -373,7 +390,7 @@ def _record_created(planned: ParsedManifest, created: tuple[RerenderEntry, ...])
         ScaffoldContract.from_manifest(amended)
     except ManifestShapeError as error:
         raise RegionRerenderError(f"cannot record the created docs in {MANIFEST_PATH}: {error}") from error
-    return (json.dumps(amended, indent=2, sort_keys=True) + "\n").encode("utf-8")
+    return ManifestUpdate(snapshot, (json.dumps(amended, indent=2, sort_keys=True) + "\n").encode("utf-8"))
 
 
 def _check_creatable(root: Path, target: str) -> None:
@@ -417,9 +434,10 @@ def _create_and_record(report: RerenderReport, created: tuple[RerenderEntry, ...
             with (root / entry.target).open("xb") as handle:
                 files.append(root / entry.target)
                 handle.write(entry.content)
-        if report.manifest is not None:
+        update = report.manifest
+        if update is not None:
             manifest_path(root)
-            replace_snapshot(report.manifest_snapshot, report.manifest, temp_prefix=_TEMP_PREFIX)
+            replace_snapshot(update.snapshot, update.content, temp_prefix=_TEMP_PREFIX)
     except (GuardedWriteError, OSError) as error:
         left = _undo(root, files, directories)
         targets = ", ".join(entry.target for entry in created)

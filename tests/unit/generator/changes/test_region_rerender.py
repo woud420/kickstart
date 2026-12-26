@@ -388,6 +388,24 @@ def deny_manifest_replace(monkeypatch: pytest.MonkeyPatch, before: Callable[[], 
     monkeypatch.setattr(os, "replace", deny)
 
 
+def test_manifest_update_pairs_the_authorizing_snapshot_with_the_planned_write(tmp_path: Path) -> None:
+    root = pre_change_repo(tmp_path)
+    original = (root / MANIFEST).read_bytes()
+    report = plan_rerender(root)
+
+    update = report.manifest
+    assert isinstance(update, region_rerender.ManifestUpdate)
+    assert update.snapshot is report.manifest_snapshot
+    assert update.snapshot.content == original
+    assert update.content != original
+    assert (root / MANIFEST).read_bytes() == original
+
+    applied = apply_rerender(report)
+    assert applied.manifest == update
+    assert (root / MANIFEST).read_bytes() == update.content
+    assert plan_rerender(root).manifest is None
+
+
 def test_a_manifest_changed_after_planning_writes_nothing(tmp_path: Path) -> None:
     root = pre_change_repo(tmp_path)
     report = plan_rerender(root)
@@ -491,11 +509,12 @@ def test_without_ownership_records_a_doc_that_appears_after_planning_writes_noth
 
 def test_invalid_new_ownership_does_not_change_the_planned_input(tmp_path: Path) -> None:
     root = pre_change_repo(tmp_path)
-    planned = manifest(root)
+    snapshot = plan_rerender(root).manifest_snapshot
+    planned = json.loads(snapshot.content)
     invalid = RerenderEntry("unknown-artifact", DOCS_INDEX, "create")
 
     with pytest.raises(RegionRerenderError, match="cannot record the created docs"):
-        region_rerender._record_created(planned, (invalid,))
+        region_rerender._record_created(snapshot, planned, (invalid,))
     assert planned == manifest(root)
 
 
