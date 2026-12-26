@@ -3,15 +3,15 @@ import { installCommand } from "../site/content";
 export type DocBlock =
   | { kind: "paragraph"; text: string }
   | { kind: "code"; value: string; language: "bash" | "text"; label: string }
-  | { kind: "list"; items: readonly string[] }
-  | { kind: "table"; headers: readonly string[]; rows: readonly (readonly string[])[] }
+  | { kind: "list"; items: ReadonlyArray<string> }
+  | { kind: "table"; headers: ReadonlyArray<string>; rows: ReadonlyArray<ReadonlyArray<string>> }
   | { kind: "note"; title: string; text: string }
-  | { kind: "links"; items: readonly { title: string; href: string; description: string }[] };
+  | { kind: "links"; items: ReadonlyArray<{ title: string; href: string; description: string }> };
 
 export interface DocSection {
   id: string;
   title: string;
-  blocks: readonly DocBlock[];
+  blocks: ReadonlyArray<DocBlock>;
 }
 
 export interface DocPage {
@@ -19,24 +19,24 @@ export interface DocPage {
   title: string;
   group: "Get started" | "Guides" | "Reference";
   summary: string;
-  sections: readonly DocSection[];
-  sources: readonly string[];
+  sections: ReadonlyArray<DocSection>;
+  sources: ReadonlyArray<string>;
 }
 
 const p = (text: string): DocBlock => ({ kind: "paragraph", text });
 const code = (value: string, label = "Terminal", language: "bash" | "text" = "bash"): DocBlock =>
   ({ kind: "code", value, label, language });
-const list = (...items: string[]): DocBlock => ({ kind: "list", items });
+const list = (...items: Array<string>): DocBlock => ({ kind: "list", items });
 const note = (title: string, text: string): DocBlock => ({ kind: "note", title, text });
-const table = (headers: readonly string[], rows: readonly (readonly string[])[]): DocBlock =>
+const table = (headers: ReadonlyArray<string>, rows: ReadonlyArray<ReadonlyArray<string>>): DocBlock =>
   ({ kind: "table", headers, rows });
-const links = (...items: { title: string; href: string; description: string }[]): DocBlock =>
+const links = (...items: Array<{ title: string; href: string; description: string }>): DocBlock =>
   ({ kind: "links", items });
 
 export const firstProjectCommand =
   "kickstart create service hello --lang typescript --runtime cloudflare-workers";
 
-export const documentationPages: readonly DocPage[] = [
+export const documentationPages: ReadonlyArray<DocPage> = [
   {
     slug: "get-started",
     title: "Get started with kickstart",

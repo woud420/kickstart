@@ -1,0 +1,27 @@
+import cloudflare from "@cloudflare/oxlint-config";
+import { defineConfig } from "oxlint";
+
+export default defineConfig({
+  extends: [cloudflare],
+  env: cloudflare.env,
+  ignorePatterns: [...cloudflare.ignorePatterns, "dist/**", "coverage/**", ".alchemy/**", ".wrangler/**"],
+  rules: {
+    "no-unassigned-vars": "error",
+    "no-unused-vars": [
+      "error",
+      {
+        args: "after-used",
+        argsIgnorePattern: "^_",
+        varsIgnorePattern: "^_",
+        fix: { imports: "safe-fix", variables: "off" },
+      },
+    ],
+    "typescript/no-namespace": "error",
+    "typescript/no-this-alias": "error",
+  },
+  overrides: [
+    { files: ["**/*.{ts,tsx,mts,cts}"], rules: { "typescript/no-explicit-any": "error" } },
+    { files: ["scripts/**"], rules: { "no-console": "off" } },
+    { files: ["alchemy.run.ts"], rules: { "import/no-namespace": "off" } },
+  ],
+});

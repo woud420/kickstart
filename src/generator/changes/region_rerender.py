@@ -28,31 +28,37 @@ whole inside the fence it already has. Without ``--apply`` it only plans.
 from __future__ import annotations
 
 import copy
-from dataclasses import dataclass, field, replace
 import difflib
 import json
 import os
-from pathlib import Path, PurePosixPath
 import re
 import stat
+from dataclasses import dataclass, field, replace
+from pathlib import Path, PurePosixPath
 from typing import Literal, cast
 
-from src.generator.inspection.docs_plan import DocsPlanTargetError, candidate_profiles, managed_scope
-from src.generator.changes.guarded_write import FileSnapshot, check_snapshot, manifest_path, replace_snapshot, snapshot_file
-from src.generator.planning.layouts import ARCHITECTURE_LAYOUT_OWNERSHIP
-from src.generator.manifest.managed_artifacts import ARCHITECTURE_ARTIFACT, DOCS_ADDED_AFTER_OWNERSHIP
+from src.generator.changes.guarded_write import (
+    FileSnapshot,
+    check_snapshot,
+    manifest_path,
+    replace_snapshot,
+    snapshot_file,
+)
 from src.generator.changes.manifest_amend import plan_region
-from src.generator.manifest.manifest_types import ParsedManifest
-from src.utils.types import JsonValue
+from src.generator.inspection.docs_plan import DocsPlanTargetError, candidate_profiles, managed_scope
 from src.generator.managed_docs.markers import find_fenced_region, replace_fenced_region
 from src.generator.managed_docs.projections import DocsProjection, ProjectionProfile, managed_docs_projections
+from src.generator.manifest.managed_artifacts import ARCHITECTURE_ARTIFACT, DOCS_ADDED_AFTER_OWNERSHIP
+from src.generator.manifest.manifest_types import ParsedManifest
 from src.generator.manifest.scaffold_contract import (
     MANIFEST_PATH,
     ScaffoldContract,
     load_parsed_manifest,
     manifest_project_name,
 )
+from src.generator.planning.layouts import ARCHITECTURE_LAYOUT_OWNERSHIP
 from src.utils.errors import GuardedWriteError, ManifestShapeError, MarkerError, RegionRerenderError
+from src.utils.types import JsonValue
 
 RerenderAction = Literal[
     "rerender",

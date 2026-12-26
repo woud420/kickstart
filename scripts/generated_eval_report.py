@@ -1,12 +1,12 @@
 """Persist one typed generated-project evaluation as Markdown and JSON."""
 
-from collections import Counter
-from dataclasses import asdict, dataclass
 import json
 import os
-from pathlib import Path
 import shlex
 import tempfile
+from collections import Counter
+from dataclasses import asdict, dataclass
+from pathlib import Path
 from typing import Literal
 
 DependencyMode = Literal["network", "cached", "offline"]

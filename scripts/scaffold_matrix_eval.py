@@ -7,17 +7,16 @@ generator internals. It is meant for local design evals, not release CI.
 from __future__ import annotations
 
 import argparse
-from dataclasses import dataclass
 import json
 import os
-from pathlib import Path
 import random
 import shutil
 import subprocess
 import sys
 import tempfile
+from dataclasses import dataclass
+from pathlib import Path
 from typing import Literal, TypeGuard, cast
-
 
 ProjectScale = Literal["micro", "small", "medium", "large"]
 ComponentKind = Literal["system", "service", "worker", "frontend", "cli", "library"]
@@ -797,14 +796,7 @@ def write_report(path: Path, results: tuple[ProjectResult, ...], output_root: Pa
         component_summary = ", ".join(f"{component.plan.kind}:{component.plan.name}" for component in result.components)
         result_text = "pass" if not result.issues else "; ".join(result.issues[:3])
         lines.append(
-            "| {index} | {title} | {scale} | {organization} | {components} | {result} |".format(
-                index=result.plan.index,
-                title=_escape_table(result.plan.title),
-                scale=result.plan.scale,
-                organization=_escape_table(result.plan.organization),
-                components=_escape_table(component_summary),
-                result=_escape_table(result_text),
-            )
+            f"| {result.plan.index} | {_escape_table(result.plan.title)} | {result.plan.scale} | {_escape_table(result.plan.organization)} | {_escape_table(component_summary)} | {_escape_table(result_text)} |"
         )
 
     lines.extend(["", "## Failed Or Interesting Components", ""])

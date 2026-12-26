@@ -24,16 +24,16 @@ a repo is a later, explicit step.
 
 from __future__ import annotations
 
-from fnmatch import fnmatchcase
 import json
 import os
 from dataclasses import dataclass
+from fnmatch import fnmatchcase
 from pathlib import Path
 from typing import Literal
 
 from src.generator.artifact_checks import has_check_target
-from src.generator.inspection.drift import DriftReport, inspect_drift
 from src.generator.inspection.docs_plan import DocsPlanTargetError, inspect_docs, managed_scope
+from src.generator.inspection.drift import DriftReport, inspect_drift
 from src.generator.manifest.scaffold_contract import MANIFEST_PATH, ScaffoldContract, load_parsed_manifest
 from src.generator.system_membership import recorded_member_system, records_system_member
 from src.utils.errors import DriftTargetError, KickstartError, ManifestShapeError

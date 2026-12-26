@@ -5,8 +5,9 @@ import { localState } from "alchemy/State";
 import * as Effect from "effect/Effect";
 
 import { resolveReleaseConfig } from "./scripts/render-release-config";
+import { nodeProcess } from "./scripts/node-process";
 
-const config = resolveReleaseConfig(process.argv.slice(2), process.env);
+const config = resolveReleaseConfig(nodeProcess.argv.slice(2), nodeProcess.env);
 
 function workerNameForStage(serviceName: string, stage: string): string {
   if (stage === "prod") {
@@ -15,8 +16,8 @@ function workerNameForStage(serviceName: string, stage: string): string {
 
   const suffix = stage
     .toLowerCase()
-    .replace(/[^a-z0-9-]+/g, "-")
-    .replace(/^-+|-+$/g, "");
+    .replaceAll(/[^a-z0-9-]+/g, "-")
+    .replaceAll(/^-+|-+$/g, "");
 
   return `${serviceName}-${suffix || "dev"}`;
 }
@@ -68,8 +69,8 @@ export default Alchemy.Stack(
         SUPPORTED_FROM_VERSION: config.supportedFrom,
         REPOSITORY_URL: config.repositoryUrl,
         RELEASE_URL: config.releaseUrl,
-        DEPLOY_PROBE_SHA256: process.env.DEPLOY_PROBE_SHA256 ?? "",
-        DEPLOY_PROBE_EXPIRES_AT: process.env.DEPLOY_PROBE_EXPIRES_AT ?? "",
+        DEPLOY_PROBE_SHA256: nodeProcess.env.DEPLOY_PROBE_SHA256 ?? "",
+        DEPLOY_PROBE_EXPIRES_AT: nodeProcess.env.DEPLOY_PROBE_EXPIRES_AT ?? "",
       },
     });
 

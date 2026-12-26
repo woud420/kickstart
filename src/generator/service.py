@@ -1,8 +1,16 @@
+import logging
 from dataclasses import replace
 from functools import partial
 from pathlib import Path
-import logging
+
 from src.generator.base import BaseGenerator
+from src.generator.managed_docs.projections import PROFILE_TYPESCRIPT_CLOUDFLARE_WORKER, ProjectionProfile
+from src.generator.manifest.scaffold_contract import (
+    ScaffoldArtifacts,
+    ScaffoldContract,
+    ScaffoldLifecycle,
+    ScaffoldServiceExtensions,
+)
 from src.generator.planning.language_setup import (
     RUST_SQLITE_TEMPLATES,
     cpp_service_content_files,
@@ -14,32 +22,25 @@ from src.generator.planning.language_setup import (
     typescript_service_content_files,
     typescript_service_templates,
 )
-from src.generator.planning.template_plans import python_service_core_template_plan
-from src.utils.logger import success
-from src.utils.github import create_repo
-from src.utils.extension_manager import ExtensionManager
-from src.stack.registry import stack_registry
-from src.stack.python_dependencies import PythonDependencyPlan, python_service_dependency_plan
-from src.stack.types import HttpProbes, TemplateConfig
 from src.generator.planning.layouts import python_package_directories, service_directories, worker_directories
-from src.generator.managed_docs.projections import PROFILE_TYPESCRIPT_CLOUDFLARE_WORKER, ProjectionProfile
-from src.generator.manifest.scaffold_contract import (
-    ScaffoldArtifacts,
-    ScaffoldContract,
-    ScaffoldLifecycle,
-    ScaffoldServiceExtensions,
-)
 from src.generator.planning.service_capabilities import (
     ServiceExtensionSelection,
     validate_service_example,
     validate_service_extensions,
 )
+from src.generator.planning.template_plan import TemplatePlan
+from src.generator.planning.template_plans import python_service_core_template_plan
 from src.generator.specs import ServiceSpec
 from src.generator.system_membership import place_project
-from src.generator.planning.template_plan import TemplatePlan
-from src.utils.types import GeneratorConfig, TemplateValue, TemplateVars
+from src.stack.python_dependencies import PythonDependencyPlan, python_service_dependency_plan
+from src.stack.registry import stack_registry
+from src.stack.types import HttpProbes, TemplateConfig
 from src.utils.error_handling import safe_operation_context
 from src.utils.errors import LanguageNotSupportedError
+from src.utils.extension_manager import ExtensionManager
+from src.utils.github import create_repo
+from src.utils.logger import success
+from src.utils.types import GeneratorConfig, TemplateValue, TemplateVars
 
 logger = logging.getLogger(__name__)
 
@@ -48,12 +49,12 @@ DEFAULT_ENV_EXAMPLE = "EXAMPLE_ENV_VAR=value\n"
 
 class ServiceGenerator(BaseGenerator):
     """Generator for creating microservice projects.
-    
+
     This generator creates a complete microservice project structure with
     language-specific templates, Docker configuration, testing framework,
     and optional Helm charts for Kubernetes deployment.
     """
-    
+
     lang: str
     runtime: str
     gh: bool
@@ -368,7 +369,7 @@ class ServiceGenerator(BaseGenerator):
 
     def _create_rust_structure(self) -> None:
         """Create Rust-specific project structure.
-        
+
         Sets up a Rust microservice with:
         - mod.rs files for module organization
         - Actix-web-based main.rs with basic HTTP server
@@ -412,7 +413,7 @@ class ServiceGenerator(BaseGenerator):
 
     def _create_go_structure(self) -> None:
         """Create Go-specific project structure.
-        
+
         Sets up a Go microservice with:
         - main.go with basic HTTP server using net/http
         - go.mod file for module definition

@@ -6,13 +6,13 @@ import argparse
 from dataclasses import dataclass
 from pathlib import Path
 
+from src.generator.lib import CLI_LANGUAGE_SETUP, LIBRARY_LANGUAGE_SETUP
 from src.generator.planning.language_setup import (
     RUST_SQLITE_TEMPLATES,
     go_service_content_templates,
     rust_service_content_templates,
     typescript_service_templates,
 )
-from src.generator.lib import CLI_LANGUAGE_SETUP, LIBRARY_LANGUAGE_SETUP
 from src.generator.planning.template_plans import (
     cli_template_plan,
     frontend_template_plan,
@@ -20,8 +20,8 @@ from src.generator.planning.template_plans import (
     python_service_core_template_plan,
 )
 from src.stack.registry import stack_registry
+from src.utils.errors import LanguageNotSupportedError
 from src.utils.extension_manager import ExtensionManager
-
 
 TEMPLATE_ROOT = Path("src/templates")
 
@@ -98,7 +98,7 @@ def _active_templates() -> set[str]:
         for runtime in stack_registry.service_runtimes:
             try:
                 selection = stack_registry.service_selection(language, runtime)
-            except Exception:
+            except LanguageNotSupportedError:
                 continue
             active.update(template.template for template in selection.templates)
 
@@ -111,7 +111,7 @@ def _active_templates() -> set[str]:
                         system_selection = stack_registry.system_selection(
                             cloud, knowledge, runtime, "bun-turbo", helm=helm
                         )
-                    except Exception:
+                    except ValueError:
                         continue
                     active.update(f"monorepo/{template.template}" for template in system_selection.templates)
 

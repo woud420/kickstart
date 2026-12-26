@@ -1,7 +1,7 @@
 """Typed stack profile models."""
 
+from collections.abc import Mapping
 from dataclasses import dataclass, field
-from typing import Mapping
 
 from src.utils.types import TemplateVars
 

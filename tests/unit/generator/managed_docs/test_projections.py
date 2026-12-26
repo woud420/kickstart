@@ -1,13 +1,11 @@
 """The managed docs projection registry: pure, enumerable, deterministic."""
 
 import json
-from dataclasses import replace
 import re
+from dataclasses import replace
 
 import pytest
 
-from src.generator.planning.layouts import scaffold_contract_directories
-from src.generator.manifest.managed_artifacts import ALL_MANAGED_DOCS
 from src.generator.managed_docs.markers import fence, find_fenced_region
 from src.generator.managed_docs.projections import (
     PROFILE_DEFAULT,
@@ -22,6 +20,7 @@ from src.generator.managed_docs.projections import (
     operations_content,
     scaffold_docs_projections,
 )
+from src.generator.manifest.managed_artifacts import ALL_MANAGED_DOCS
 from src.generator.manifest.scaffold_contract import (
     ScaffoldArtifacts,
     ScaffoldContract,
@@ -29,6 +28,7 @@ from src.generator.manifest.scaffold_contract import (
     ScaffoldServiceExtensions,
     manifest_project_name,
 )
+from src.generator.planning.layouts import scaffold_contract_directories
 
 
 def _service_contract() -> ScaffoldContract:

@@ -1,6 +1,7 @@
-import toml
 from pathlib import Path
 from typing import cast
+
+import toml
 
 from src.utils.types import ConfigValue
 

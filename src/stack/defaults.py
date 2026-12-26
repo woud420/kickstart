@@ -2,8 +2,8 @@
 
 from src.stack.types import (
     CloudProfile,
-    KnowledgeProfile,
     HttpProbes,
+    KnowledgeProfile,
     LanguageProfile,
     RuntimeProfile,
     WorkspaceToolingProfile,

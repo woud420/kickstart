@@ -1,7 +1,7 @@
 """Each generated file is rendered once; a second write must be an explicit replace."""
 
-from pathlib import Path
 import tomllib
+from pathlib import Path
 
 import pytest
 

@@ -6,8 +6,8 @@ from pathlib import Path
 import pytest
 
 from src.generator.manifest.scaffold_contract import MANIFEST_PATH, ScaffoldArtifacts, ScaffoldContract
-from src.generator.system_membership import LEGACY_SYSTEM_VALIDATION, place_project, system_placement
 from src.generator.planning.template_plan import TemplatePlan
+from src.generator.system_membership import LEGACY_SYSTEM_VALIDATION, place_project, system_placement
 from src.stack.types import TemplateConfig
 from src.utils.errors import UnsupportedOptionError
 

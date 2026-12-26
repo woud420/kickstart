@@ -40,7 +40,7 @@ def _shape(annotation: type) -> ParsedManifest:
         return {
             "type": "object",
             "additionalProperties": False,
-            "required": [key for key in sorted(cast(frozenset[str], getattr(annotation, "__required_keys__")))],
+            "required": [key for key in sorted(cast(frozenset[str], getattr(annotation, "__required_keys__")))],  # noqa: B009
             "properties": {name: _shape(hint) for name, hint in hints.items()},
         }
     raise TypeError(f"unsupported schema annotation: {annotation!r}")

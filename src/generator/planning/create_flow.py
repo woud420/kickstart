@@ -21,7 +21,7 @@ def run_create_steps(steps: Sequence[CreateStep]) -> ErrorCollector:
         collector.increment_total()
         try:
             succeeded = step.operation()
-        except Exception as error:
+        except Exception as error:  # noqa: BLE001
             collector.add_error(f"{step.failure_message}: {error}")
         else:
             if succeeded:

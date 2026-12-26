@@ -11,7 +11,6 @@ See docs/decisions/recorded-fact-evidence.md.
 from dataclasses import dataclass
 from typing import Literal
 
-
 EvidenceKind = Literal["path", "dependency"]
 
 

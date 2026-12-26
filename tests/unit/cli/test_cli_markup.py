@@ -31,9 +31,8 @@ def test_create_failure_keeps_literal_message(marker: str, error_type: type[Exce
 
 @pytest.mark.parametrize("marker", ["[/oops]", "[red]name"])
 def test_install_failure_keeps_literal_message(marker: str, capsys: pytest.CaptureFixture[str]) -> None:
-    with pytest.raises(typer.Exit) as failure:
-        with report_failure("Install"):
-            raise OSError(f"failed for {marker}")
+    with pytest.raises(typer.Exit) as failure, report_failure("Install"):
+        raise OSError(f"failed for {marker}")
 
     assert failure.value.exit_code == 1
     assert f"Install failed: failed for {marker}" in capsys.readouterr().out

@@ -27,10 +27,11 @@ import os
 import shutil
 import sys
 import tempfile
+from collections.abc import Mapping
 from dataclasses import dataclass
 from enum import StrEnum
 from pathlib import Path
-from typing import Mapping, NoReturn, Optional
+from typing import NoReturn
 
 from rich import print
 
@@ -50,7 +51,6 @@ from src.utils.installer import (
     current_binary_path,
     install_binary,
 )
-
 
 HANDOFF_VERSION: int = 1
 HANDOFF_FILENAME: str = "handoff.json"
@@ -179,7 +179,7 @@ def create_stage_dir(mode: HandoffMode) -> Path:
     return Path(tempfile.mkdtemp(prefix=prefix))
 
 
-def running_bundle_root() -> Optional[Path]:
+def running_bundle_root() -> Path | None:
     """Return the onedir payload directory the current process executes from, if any."""
     return _onedir_bundle_root(current_binary_path())
 
@@ -195,8 +195,8 @@ def stage_running_bundle(stage_dir: Path) -> Path:
 
 
 def handoff_environment(
-    env: Optional[Mapping[str, str]] = None,
-    bundle_root: Optional[Path] = None,
+    env: Mapping[str, str] | None = None,
+    bundle_root: Path | None = None,
 ) -> dict[str, str]:
     """Return a child environment without the running bootloader's private state.
 

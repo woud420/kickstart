@@ -14,10 +14,8 @@ import stat
 import sys
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Optional
 
 from src.utils.errors import SelfContainedInstallError
-
 
 DEFAULT_INSTALL_DIR: Path = Path.home() / ".local" / "bin"
 DEFAULT_APP_ROOT: Path = Path.home() / ".local" / "share" / "kickstart"
@@ -51,8 +49,8 @@ class InstallResult:
     destination: Path
     copied: bool
     already_installed: bool
-    app_root: Optional[Path] = None
-    app_path: Optional[Path] = None
+    app_root: Path | None = None
+    app_path: Path | None = None
 
 
 @dataclass(frozen=True)
@@ -97,7 +95,7 @@ def current_binary_path() -> Path:
     return _safe_resolve(current_entrypoint_path())
 
 
-def detect_shell(env: Optional[dict[str, str]] = None) -> Optional[str]:
+def detect_shell(env: dict[str, str] | None = None) -> str | None:
     """Return the shell name from $SHELL when it is one we know how to configure."""
     shell = _env(env).get("SHELL", "")
     if not shell:
@@ -109,10 +107,10 @@ def detect_shell(env: Optional[dict[str, str]] = None) -> Optional[str]:
 
 
 def default_rc_for_shell(
-    shell: Optional[str],
-    home: Optional[Path] = None,
-    platform: Optional[str] = None,
-) -> Optional[Path]:
+    shell: str | None,
+    home: Path | None = None,
+    platform: str | None = None,
+) -> Path | None:
     """Pick the conventional rc file for a shell."""
     if shell == "bash":
         key = "bash-darwin" if (platform or sys.platform) == "darwin" else "bash"
@@ -132,7 +130,7 @@ def default_app_root(target_dir: Path = DEFAULT_INSTALL_DIR) -> Path:
     return expanded / f".{BINARY_NAME}"
 
 
-def path_contains(target: Path, env: Optional[dict[str, str]] = None) -> bool:
+def path_contains(target: Path, env: dict[str, str] | None = None) -> bool:
     """Return True when `target` is already an entry of $PATH."""
     raw = _env(env).get("PATH", "")
     if not raw:
@@ -147,7 +145,7 @@ def path_contains(target: Path, env: Optional[dict[str, str]] = None) -> bool:
     return False
 
 
-def path_update_snippet(shell: Optional[str], target_dir: Path) -> str:
+def path_update_snippet(shell: str | None, target_dir: Path) -> str:
     """Return the line of shell to append to an rc file."""
     if shell == "fish":
         return f"fish_add_path -gp {target_dir}"
@@ -159,7 +157,7 @@ def install_binary(
     target_dir: Path = DEFAULT_INSTALL_DIR,
     name: str = BINARY_NAME,
     overwrite: bool = True,
-    app_root: Optional[Path] = None,
+    app_root: Path | None = None,
 ) -> InstallResult:
     """Install `source` into `target_dir/name` with executable permissions.
 
@@ -218,7 +216,7 @@ def _install_onedir_bundle(
     target_dir: Path,
     name: str,
     overwrite: bool,
-    app_root: Optional[Path],
+    app_root: Path | None,
 ) -> InstallResult:
     """Install a PyInstaller onedir app and expose it through `target_dir/name`."""
     target_dir = target_dir.expanduser()
@@ -259,8 +257,8 @@ def _install_onedir_bundle(
 def uninstall_binary(
     target_dir: Path = DEFAULT_INSTALL_DIR,
     name: str = BINARY_NAME,
-    app_root: Optional[Path] = None,
-) -> Optional[Path]:
+    app_root: Path | None = None,
+) -> Path | None:
     """Remove an installed kickstart launcher and onedir payload if present."""
     target_dir = target_dir.expanduser()
     destination = target_dir / name
@@ -279,7 +277,7 @@ def uninstall_binary(
 def uninstall_removes_running_executable(
     target_dir: Path = DEFAULT_INSTALL_DIR,
     name: str = BINARY_NAME,
-    app_root: Optional[Path] = None,
+    app_root: Path | None = None,
 ) -> bool:
     """Return True when `uninstall_binary` with these arguments would delete the running executable.
 
@@ -340,7 +338,7 @@ def _format_managed_block(snippet: str) -> str:
     return "\n".join([MARKER_BEGIN, snippet, MARKER_END]) + "\n"
 
 
-def _env(env: Optional[dict[str, str]]) -> dict[str, str] | os._Environ[str]:
+def _env(env: dict[str, str] | None) -> dict[str, str] | os._Environ[str]:
     return env if env is not None else os.environ
 
 
@@ -365,7 +363,7 @@ def _is_strictly_within(path: Path, directory: Path) -> bool:
     return resolved_path != resolved_directory and resolved_path.is_relative_to(resolved_directory)
 
 
-def _onedir_bundle_root(source: Path, *, name: str = BINARY_NAME) -> Optional[Path]:
+def _onedir_bundle_root(source: Path, *, name: str = BINARY_NAME) -> Path | None:
     """Return the PyInstaller onedir root for `source`, if it looks like one."""
     candidates = [source, _safe_resolve(source)]
     for candidate in candidates:

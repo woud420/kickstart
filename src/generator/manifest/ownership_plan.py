@@ -1,8 +1,8 @@
 """Typed ownership plans derived from generator write targets, never current files."""
 
+import re
 from collections.abc import Collection
 from dataclasses import dataclass
-import re
 from typing import cast
 
 from src.generator.manifest.managed_artifacts import ALL_MANAGED_DOCS, WORKFLOW_PATTERN

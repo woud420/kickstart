@@ -1,12 +1,14 @@
 import { describe, expect, it } from "vitest";
 
-import { documentationPages, type DocPage } from "../src/docs/content";
+import { documentationPages } from '../src/docs/content';
+import type { DocPage } from '../src/docs/content';
 import { renderDocMarkdown, renderLlmsFull } from "../src/docs/markdown";
 import worker from "../src/index";
+import { incomingRequest } from "./incoming-request";
 import { escapeHtml } from "../src/site/format";
 
 function request(path: string, env: Parameters<typeof worker.fetch>[1] = {}) {
-  return worker.fetch(new Request(`https://kickstart-cli.org${path}`) as Parameters<typeof worker.fetch>[0], env);
+  return worker.fetch(incomingRequest(`https://kickstart-cli.org${path}`), env);
 }
 
 describe("agent documentation", () => {
@@ -81,7 +83,7 @@ describe("agent documentation", () => {
       const body = await (await request(path, { PROJECT_VERSION: "v9.8.7", REPOSITORY_URL: "https://github.com/example/kickstart" })).text();
       expect(body).toContain("v9.8.7");
       expect(body).not.toContain("v0.4.6");
-      if (path !== "/llms.txt") expect(body).toContain("https://github.com/example/kickstart/blob/master/README.md");
+      if (path !== "/llms.txt") { expect(body).toContain("https://github.com/example/kickstart/blob/master/README.md"); }
     }
   });
 
@@ -95,7 +97,7 @@ describe("agent documentation", () => {
       ] }],
     };
     const markdown = renderDocMarkdown(page);
-    expect(markdown).toContain("| a \\| b c |");
+    expect(markdown).toContain(String.raw`| a \| b c |`);
     expect(markdown).toContain("````text\n```bash\necho hello\n```\n````");
     expect(markdown).toContain("https://kickstart-cli.org/docs/project-types.md#runtimes");
   });

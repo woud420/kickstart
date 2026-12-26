@@ -4,7 +4,7 @@ import os
 import sys
 from pathlib import Path
 from time import monotonic
-from typing import NoReturn, Optional
+from typing import NoReturn
 
 import typer
 from rich import get_console, print
@@ -35,7 +35,7 @@ from src.utils.installer import (
 
 
 def install(
-    target: Optional[Path] = typer.Option(
+    target: Path | None = typer.Option(
         None,
         "--target",
         "-t",
@@ -46,12 +46,12 @@ def install(
         "--update-path",
         help="Append a PATH entry for the install directory to your shell rc file.",
     ),
-    rc_file: Optional[Path] = typer.Option(
+    rc_file: Path | None = typer.Option(
         None,
         "--rc-file",
         help="Shell rc file to modify when --update-path is set. Defaults to a sensible file for $SHELL.",
     ),
-    app_dir: Optional[Path] = typer.Option(
+    app_dir: Path | None = typer.Option(
         None,
         "--app-dir",
         help=(
@@ -60,7 +60,7 @@ def install(
             f"(so the default --target {DEFAULT_INSTALL_DIR} resolves to {DEFAULT_APP_ROOT})."
         ),
     ),
-    shell: Optional[str] = typer.Option(
+    shell: str | None = typer.Option(
         None,
         "--shell",
         help="Override shell detection: bash, zsh, or fish. Used for both PATH snippet and rc file defaults.",
@@ -145,7 +145,7 @@ def install(
 
 
 def uninstall(
-    target: Optional[Path] = typer.Option(
+    target: Path | None = typer.Option(
         None,
         "--target",
         "-t",
@@ -156,12 +156,12 @@ def uninstall(
         "--clean-path",
         help="Also remove the managed PATH block kickstart appended to your shell rc file.",
     ),
-    rc_file: Optional[Path] = typer.Option(
+    rc_file: Path | None = typer.Option(
         None,
         "--rc-file",
         help="Shell rc file to clean when --clean-path is set. Defaults to a sensible file for $SHELL.",
     ),
-    app_dir: Optional[Path] = typer.Option(
+    app_dir: Path | None = typer.Option(
         None,
         "--app-dir",
         help=(
@@ -170,7 +170,7 @@ def uninstall(
             f"(so the default --target {DEFAULT_INSTALL_DIR} resolves to {DEFAULT_APP_ROOT})."
         ),
     ),
-    shell: Optional[str] = typer.Option(
+    shell: str | None = typer.Option(
         None,
         "--shell",
         help="Override shell detection: bash, zsh, or fish.",
@@ -213,7 +213,7 @@ def _uninstall_running_install(ctx: InstallContext, *, clean_path: bool) -> NoRe
     status, message = 0, confirmation
     try:
         uninstall_binary(ctx.install_dir, app_root=ctx.app_root)
-    except BaseException as exc:  # Nothing else may run once the payload starts disappearing.
+    except BaseException as exc:  # noqa: BLE001 - nothing else may run once the payload starts disappearing.
         status, message = 1, f"Uninstall failed: {str(exc) or type(exc).__name__}\n"
     try:
         sys.stdout.write(message)

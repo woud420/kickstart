@@ -3,10 +3,10 @@
 import ast
 import json
 import os
-from pathlib import Path
 import subprocess
 import sys
 import tomllib
+from pathlib import Path
 
 import pytest
 

@@ -2,21 +2,21 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
+
 from src.generator.base import BaseGenerator
+from src.generator.manifest.scaffold_contract import ScaffoldArtifacts, ScaffoldContract
 from src.generator.planning.file_plan import ContentFile
 from src.generator.planning.layouts import cli_directories, library_directories
-from src.generator.manifest.scaffold_contract import ScaffoldArtifacts, ScaffoldContract
-from src.generator.specs import CliSpec, LibrarySpec
-from src.generator.system_membership import place_project
 from src.generator.planning.template_plan import TemplatePlan
 from src.generator.planning.template_plans import cli_template_plan, library_template_plan
+from src.generator.specs import CliSpec, LibrarySpec
+from src.generator.system_membership import place_project
 from src.stack.registry import stack_registry
 from src.stack.templates import rust_toolchain_template
 from src.stack.types import TemplateConfig
 from src.utils.errors import LanguageNotSupportedError
 from src.utils.github import create_repo
 from src.utils.types import GeneratorConfig
-
 
 PackageKind = Literal["library", "cli"]
 
@@ -134,7 +134,7 @@ class LibraryGenerator(BaseGenerator):
     gh: bool
     lang_template_dir: Path
     spec: LibrarySpec | CliSpec
-    
+
     def __init__(self, name: str, lang: str, gh: bool, config: GeneratorConfig, root: str | None = None) -> None:
         spec = LibrarySpec(
             name=name,
@@ -187,7 +187,7 @@ class LibraryGenerator(BaseGenerator):
             language_setup_fn=language_setup_fn,
             github_create_fn=github_create_fn if self.gh else None,
         )
-    
+
     def _setup_language_specific_files(self) -> bool:
         self._write_package_setup(LIBRARY_LANGUAGE_SETUP.get(self.lang))
         return True
@@ -246,7 +246,7 @@ class CLIGenerator(LibraryGenerator):
             success_message=f"{self.lang.title()} CLI '{self.name}' created successfully in '{self.project}'!",
             language_setup_fn=self._setup_cli_specific_files,
         )
-    
+
     def _setup_cli_specific_files(self) -> bool:
         self._write_package_setup(CLI_LANGUAGE_SETUP.get(self.lang))
         return True

@@ -1,15 +1,14 @@
 """Recorded manifest facts need existence evidence; unknown values fall through."""
 
-from dataclasses import replace
 import json
 import re
 import shutil
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
 
 import src.generator.inspection.drift as drift
-
 from src.generator.inspection.adoption import inspect_repo
 from src.generator.inspection.drift import inspect_drift
 from src.generator.inspection.fact_check import inspect_facts, recorded_facts
@@ -18,7 +17,6 @@ from src.generator.manifest.scaffold_contract import MANIFEST_PATH, ScaffoldArti
 from src.generator.service import ServiceGenerator
 from src.generator.system import SystemGenerator
 from src.utils.errors import DriftTargetError
-
 
 REPO_ROOT = Path(__file__).resolve().parents[4]
 

@@ -4,8 +4,8 @@ export interface CommandExample {
   title: string;
   command: string;
   summary: string;
-  output: string[];
-  components: GeneratedComponent[];
+  output: Array<string>;
+  components: Array<GeneratedComponent>;
 }
 
 export interface GeneratedComponent {
@@ -30,7 +30,7 @@ export interface ReleaseNote {
   version: string;
   title: string;
   body: string;
-  highlights: string[];
+  highlights: Array<string>;
 }
 
 export const defaultProjectMeta: ProjectMeta = {
@@ -46,7 +46,7 @@ const agentContract: GeneratedComponent = {
   agent: true,
 };
 
-export const commandExamples: CommandExample[] = [
+export const commandExamples: Array<CommandExample> = [
   {
     key: "service",
     label: "python service",
@@ -241,7 +241,7 @@ export const commandExamples: CommandExample[] = [
   },
 ];
 
-export const isPoints: PositioningPoint[] = [
+export const isPoints: Array<PositioningPoint> = [
   {
     title: "Scaffold factory",
     body: "Turns a stack profile into a deterministic starter repo.",
@@ -256,7 +256,7 @@ export const isPoints: PositioningPoint[] = [
   },
 ];
 
-export const isNotPoints: PositioningPoint[] = [
+export const isNotPoints: Array<PositioningPoint> = [
   {
     title: "Universal create-app",
     body: "It is intentionally narrow.",
@@ -271,7 +271,7 @@ export const isNotPoints: PositioningPoint[] = [
   },
 ];
 
-export const releaseNotes: ReleaseNote[] = [
+export const releaseNotes: Array<ReleaseNote> = [
   {
     version: "0.4.6",
     title: "Scaffold migration, ownership checks, and external I/O export",
@@ -349,7 +349,7 @@ export const installCommand =
 
 export const installPlatforms = "Linux x64/arm64 · macOS arm64";
 
-export const installNotes: string[] = [
+export const installNotes: Array<string> = [
   "Homebrew on the same platforms: `brew install woud420/tap/kickstart`. Update with `brew upgrade woud420/tap/kickstart`; remove with `brew uninstall woud420/tap/kickstart`.",
   "Verifies the release archive's SHA-256 checksum, puts the launcher at `~/.local/bin/kickstart`, and offers to add it to your `PATH`.",
   "Other platforms, including Intel macOS: `pipx install git+https://github.com/woud420/kickstart`. The PyPI name `kickstart` belongs to an unrelated project.",

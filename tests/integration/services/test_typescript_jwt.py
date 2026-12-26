@@ -4,7 +4,6 @@ import json
 from pathlib import Path
 
 import pytest
-
 from jsonschema import validate
 
 from scripts.bootstrap_eval import audit_capability_tests

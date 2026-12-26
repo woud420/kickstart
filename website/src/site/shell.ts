@@ -5,8 +5,8 @@ import { darkPalette, fontStylesheetUrl, lightPalette } from "./theme";
 interface PageHead {
   title: string;
   description: string;
-  styles?: readonly string[];
-  links?: readonly { rel: string; href: string; type?: string }[];
+  styles?: ReadonlyArray<string>;
+  links?: ReadonlyArray<{ rel: string; href: string; type?: string }>;
   noindex?: boolean;
 }
 

@@ -2,15 +2,14 @@
 
 from pathlib import Path
 
+import typer
 from rich import print
 from rich.markup import escape
-import typer
 
 from src.cli.failures import exit_with_error
 from src.generator.inspection.drift import DriftReport, inspect_drift
 from src.generator.inspection.fact_check import FactStatus
 from src.utils.errors import DriftTargetError
-
 
 _FACT_COLORS: dict[FactStatus, str] = {"supported": "green", "unsupported": "red", "unchecked": "yellow"}
 

@@ -1,7 +1,7 @@
 """Resolve only metadata that a legacy manifest actually records."""
 
-from dataclasses import dataclass, replace
 import re
+from dataclasses import dataclass, replace
 from typing import cast
 
 from src.generator.manifest.manifest_schema import validate_legacy_migration_source

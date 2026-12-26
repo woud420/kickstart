@@ -1,11 +1,13 @@
+from unittest.mock import call, patch
+
 import pytest
-from unittest.mock import patch, call
-from src.generator.planning.language_setup import CPP_MAIN_CONTENT, CPP_ROUTES_HEADER_CONTENT, CPP_USER_HEADER_CONTENT
+
 from src.generator.managed_docs.projections import architecture_title
+from src.generator.manifest.scaffold_contract import ScaffoldArtifacts
+from src.generator.planning.language_setup import CPP_MAIN_CONTENT, CPP_ROUTES_HEADER_CONTENT, CPP_USER_HEADER_CONTENT
 from src.generator.service import ServiceGenerator
 from src.stack.types import HttpProbes, TemplateConfig
-from src.generator.manifest.scaffold_contract import ScaffoldArtifacts
-from src.utils.errors import ProjectCreationError, ExtensionError, LanguageNotSupportedError
+from src.utils.errors import ExtensionError, LanguageNotSupportedError, ProjectCreationError
 
 
 @pytest.fixture
@@ -45,7 +47,7 @@ def test_create_success_python_with_helm_and_gh(
     mock_init_basic_structure.assert_called_once_with([
         "src/model", "src/api", "src/routes", "src/handler", "src/clients",
         "src/config",
-        "tests/unit/model", "tests/unit/api", "tests/unit/routes", 
+        "tests/unit/model", "tests/unit/api", "tests/unit/routes",
         "tests/integration/api", "tests/integration/clients",
         "tests/fixtures",
         ".kickstart",
@@ -65,7 +67,7 @@ def test_create_success_python_with_helm_and_gh(
         call("Makefile", "python/Makefile.tpl", has_docker=True)
     ]
     mock_write_template.assert_has_calls(expected_template_calls, any_order=True)
-    
+
     mock_create_architecture_docs.assert_called_once()
     assert architecture_title(mock_create_architecture_docs.call_args.args[1], "test-service") == "test-service Architecture Notes"
     assert [c.args[0] for c in mock_write_content.call_args_list] == [".kickstart/scaffold.json"]
@@ -350,14 +352,14 @@ def test_create_cpp_structure(mock_write_content, mock_write_template, service_g
 def test_create_go_structure(mock_write_content, mock_write_template, service_generator):
     generator = ServiceGenerator("test-service", "go", False, {})
     generator._create_go_structure()
-    
+
     expected_calls = [
         call("src/api/.gitkeep", ""),
         call("src/model/.gitkeep", ""),
         call("tests/api/.gitkeep", ""),
         call("tests/model/.gitkeep", ""),
     ]
-    
+
     mock_write_content.assert_has_calls(expected_calls, any_order=True)
     mock_write_content.assert_any_call(".env.example", "EXAMPLE_ENV_VAR=value\n")
 
@@ -378,7 +380,7 @@ def test_go_mod_renders_once_from_profile(mock_write_template, mock_write_conten
 def test_create_helm_chart(mock_create_directories, mock_write_template, mock_success, tmp_path):
     generator = ServiceGenerator("test-service", "python", False, {})
     generator.project = tmp_path
-    
+
     generator._create_helm_chart(HttpProbes("/healthz", "/healthz"))
 
     mock_create_directories.assert_called_once_with(["helm/test-service/templates"])
@@ -501,14 +503,14 @@ def test_unsupported_language_does_not_call_structure_method(tmp_path):
          patch.object(ServiceGenerator, '_create_rust_structure') as mock_rust, \
          patch.object(ServiceGenerator, '_create_cpp_structure') as mock_cpp, \
          patch.object(ServiceGenerator, '_create_go_structure') as mock_go:
-        
+
         generator = ServiceGenerator("test-service", "unsupported", False, {})
         generator.lang_template_dir = tmp_path / "unsupported"
         generator.lang_template_dir.mkdir()
-        
+
         with pytest.raises(LanguageNotSupportedError):
             generator.create()
-        
+
         mock_python.assert_not_called()
         mock_rust.assert_not_called()
         mock_cpp.assert_not_called()

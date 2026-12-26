@@ -22,7 +22,7 @@ import tempfile
 import time
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Optional, TypedDict, cast
+from typing import TypedDict, cast
 
 from rich import print
 
@@ -51,7 +51,6 @@ from src.utils.installer import (
     default_app_root,
     install_binary,
 )
-
 
 REPO: str = os.environ.get("KICKSTART_REPO") or "woud420/kickstart"
 # Lets release-binary smoke tests serve a local fake release.
@@ -98,19 +97,19 @@ def host_python_minor() -> str:
 
 
 def expected_archive_name(
-    platform_tag: Optional[str] = None,
-    python_minor: Optional[str] = None,
+    platform_tag: str | None = None,
+    python_minor: str | None = None,
 ) -> str:
     """Return the archive asset name for this host (or for explicit overrides)."""
     return f"kickstart-{platform_tag or host_platform_tag()}-py{python_minor or host_python_minor()}.tar.gz"
 
 
-def find_asset(assets: list[ReleaseAsset], name: str) -> Optional[ReleaseAsset]:
+def find_asset(assets: list[ReleaseAsset], name: str) -> ReleaseAsset | None:
     """Return the asset with exactly this name, or None."""
     return next((asset for asset in assets if asset["name"] == name), None)
 
 
-def resolve_current_install_layout() -> tuple[Path, Optional[Path]]:
+def resolve_current_install_layout() -> tuple[Path, Path | None]:
     """Return ``(launcher_dir, app_root_or_None)`` for the currently running install.
 
     A managed launcher symlink reveals the public launcher directory and app
@@ -150,9 +149,9 @@ class ManagedLayout:
     """Where the running install lives and whether its managed payload needs repair."""
 
     launcher_dir: Path
-    app_root: Optional[Path]
+    app_root: Path | None
     actual_executable: Path
-    canonical_executable: Optional[Path]
+    canonical_executable: Path | None
 
     @property
     def needs_repair(self) -> bool:
@@ -248,7 +247,7 @@ def check_for_update() -> UpgradeResult:
 
     try:
         info = fetch_release_info()
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001
         print(f"[red]✖ Update failed: could not query the latest release: {exc}")
         return _failed_upgrade(UNKNOWN_TARGET_VERSION, CliUpgradeErrorCategory.RELEASE_LOOKUP)
 
@@ -319,7 +318,7 @@ def check_for_update() -> UpgradeResult:
 
         try:
             download_to(archive_asset["browser_download_url"], archive_path)
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001
             print(f"[red]✖ Update failed: could not download {archive_name}: {exc}")
             return _failed_upgrade(target_version, CliUpgradeErrorCategory.DOWNLOAD)
 
@@ -328,14 +327,14 @@ def check_for_update() -> UpgradeResult:
                 hash_response = requests.get(hash_asset["browser_download_url"], timeout=10)
                 hash_response.raise_for_status()
                 expected_hash = hash_response.text.strip().split()[0]
-            except Exception as exc:
+            except Exception as exc:  # noqa: BLE001
                 print(f"[red]✖ Update failed: could not verify checksum: {exc}")
                 return _failed_upgrade(
                     target_version, CliUpgradeErrorCategory.CHECKSUM_FETCH, CliUpgradeChecksumStatus.FAILED
                 )
             try:
                 verify_sha256(archive_path, expected_hash)
-            except Exception as exc:
+            except Exception as exc:  # noqa: BLE001
                 print(f"[red]✖ Update failed: could not verify checksum: {exc}")
                 return _failed_upgrade(
                     target_version, CliUpgradeErrorCategory.CHECKSUM_MISMATCH, CliUpgradeChecksumStatus.FAILED
@@ -350,7 +349,7 @@ def check_for_update() -> UpgradeResult:
         extract_root.mkdir()
         try:
             launcher = _extract_archive_launcher(archive_path, extract_root)
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001
             print(f"[red]✖ Update failed: could not extract archive: {exc}")
             return _failed_upgrade(target_version, CliUpgradeErrorCategory.ARCHIVE_EXTRACTION, checksum_status)
 
@@ -373,7 +372,7 @@ def check_for_update() -> UpgradeResult:
                 overwrite=True,
                 app_root=app_root,
             )
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001
             print(f"[red]✖ Update failed: could not install the new app bundle: {exc}")
             return _failed_upgrade(target_version, CliUpgradeErrorCategory.INSTALLATION, checksum_status)
 
@@ -399,7 +398,7 @@ def _repair_managed_layout(layout: ManagedLayout, target_version: str, started_a
     stage_dir = create_stage_dir(HandoffMode.REPAIR)
     try:
         staged_launcher = stage_running_bundle(stage_dir)
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001
         shutil.rmtree(stage_dir, ignore_errors=True)
         print(f"[red]✖ Repair failed: could not stage the running payload: {exc}")
         return _failed_upgrade(target_version, CliUpgradeErrorCategory.INSTALLATION)

@@ -6,7 +6,6 @@ from dataclasses import dataclass, field
 
 from src.telemetry._build_config import EMBEDDED_POSTHOG_PROJECT_TOKEN
 
-
 POSTHOG_PROJECT_TOKEN_ENV = "POSTHOG_PUBLIC_CUSTOMER_API_TOKEN"
 POSTHOG_US_CAPTURE_ENDPOINT = "https://us.i.posthog.com/i/v0/e/"
 POSTHOG_TIMEOUT_SECONDS = 2.0

@@ -49,9 +49,8 @@ def test_resolve_context_expands_user_paths(tmp_path, monkeypatch):
 
 def test_report_failure_converts_kickstart_error(capsys):
     """A KickstartError inside the helper exits non-zero with a uniform red banner."""
-    with pytest.raises(typer.Exit) as excinfo:
-        with report_failure("Install"):
-            raise KickstartError("nope")
+    with pytest.raises(typer.Exit) as excinfo, report_failure("Install"):
+        raise KickstartError("nope")
     assert excinfo.value.exit_code == 1
     out = capsys.readouterr().out
     assert "Install failed: nope" in out
@@ -59,15 +58,13 @@ def test_report_failure_converts_kickstart_error(capsys):
 
 def test_report_failure_converts_file_not_found(capsys):
     """FileNotFoundError is caught and reported under the same banner."""
-    with pytest.raises(typer.Exit):
-        with report_failure("Uninstall"):
-            raise FileNotFoundError("missing")
+    with pytest.raises(typer.Exit), report_failure("Uninstall"):
+        raise FileNotFoundError("missing")
     out = capsys.readouterr().out
     assert "Uninstall failed: missing" in out
 
 
 def test_report_failure_lets_other_exceptions_through():
     """Exceptions we don't recognize should not be silently swallowed."""
-    with pytest.raises(RuntimeError):
-        with report_failure("Install"):
-            raise RuntimeError("not handled")
+    with pytest.raises(RuntimeError), report_failure("Install"):
+        raise RuntimeError("not handled")

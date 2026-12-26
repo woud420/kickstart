@@ -15,7 +15,6 @@ from pathlib import Path
 
 import pytest
 
-
 REPO_ROOT: Path = Path(__file__).resolve().parents[2]
 
 KickstartCompleted = subprocess.CompletedProcess[str | bytes]

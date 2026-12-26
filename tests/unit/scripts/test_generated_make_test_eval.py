@@ -150,6 +150,7 @@ def test_cleanup_preserves_aggregate_roots_unknown_kinds_symlinks_and_files(tmp_
 
 def test_cleanup_preserves_recorded_source_inside_a_cache_named_directory(tmp_path: Path) -> None:
     import json
+
     from scripts.generated_make_test_eval import CleanupResult, _cleanup_component_dependencies
 
     component = _component(tmp_path, "leaf", kind="service")
@@ -167,6 +168,7 @@ def test_cleanup_preserves_recorded_source_inside_a_cache_named_directory(tmp_pa
 def test_optional_cleanup_failure_preserves_target_result_and_records_warning(tmp_path: Path, monkeypatch) -> None:
     import errno
     import shutil
+
     from scripts.generated_make_test_eval import run_make_tests
 
     component = _component(tmp_path, "leaf", kind="service")

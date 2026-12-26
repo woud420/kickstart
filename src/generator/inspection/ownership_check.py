@@ -1,7 +1,7 @@
 """Bounded read-only inspection of the ownership the manifest actually records."""
 
-from dataclasses import dataclass
 import json
+from dataclasses import dataclass
 from pathlib import Path
 
 from src.generator.artifact_checks import WORKING_TREE, ContentReader, has_check_target, owned_target

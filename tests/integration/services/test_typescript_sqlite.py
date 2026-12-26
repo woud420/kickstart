@@ -1,9 +1,9 @@
 """SQLite is a TypeScript container capability built on node:sqlite, with or without JWT."""
 
-from contextlib import closing
 import json
-from pathlib import Path
 import sqlite3
+from contextlib import closing
+from pathlib import Path
 
 import pytest
 from jsonschema import validate

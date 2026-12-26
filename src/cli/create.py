@@ -3,7 +3,7 @@
 import logging
 from pathlib import Path
 from time import monotonic
-from typing import Optional, cast
+from typing import cast
 
 import typer
 from rich import print
@@ -20,7 +20,6 @@ from src.telemetry.events import capture_scaffold_create_terminal, classify_scaf
 from src.utils.config import load_config
 from src.utils.errors import KickstartError
 from src.utils.types import GeneratorConfig
-
 
 logger = logging.getLogger(__name__)
 CREATE_EPILOG = (
@@ -68,11 +67,11 @@ def _telemetry_context(
 
 
 def create(
-    project_type: Optional[str] = typer.Argument(None, help="service, frontend, lib, cli, or system"),
-    name: Optional[str] = typer.Argument(
+    project_type: str | None = typer.Argument(None, help="service, frontend, lib, cli, or system"),
+    name: str | None = typer.Argument(
         None, help="Lowercase project name: letters, digits, dashes, underscores (e.g. my-api)"
     ),
-    root: Optional[str] = typer.Option(None, "--root", "-r", help="Root directory where the project will be created"),
+    root: str | None = typer.Option(None, "--root", "-r", help="Root directory where the project will be created"),
     lang: str = typer.Option(
         "python",
         "--lang",
@@ -81,22 +80,22 @@ def create(
     ),
     gh: bool = typer.Option(False, "--gh", help="Create GitHub repo"),
     helm: bool = typer.Option(False, "--helm", help="Add a Helm chart for an HTTP container service or a Kubernetes system"),
-    database: Optional[str] = typer.Option(
+    database: str | None = typer.Option(
         None,
         "--database",
         help="Database extension (postgres: Python/FastAPI and TypeScript containers; sqlite: Python/FastAPI, Rust, and TypeScript containers; mysql: Python/FastAPI containers)",
     ),
-    cache: Optional[str] = typer.Option(
+    cache: str | None = typer.Option(
         None,
         "--cache",
         help="Cache extension (implemented: redis for Python/FastAPI and Rust container services)",
     ),
-    auth: Optional[str] = typer.Option(
+    auth: str | None = typer.Option(
         None,
         "--auth",
         help="Authentication extension (implemented: jwt for Python/FastAPI, Rust, and TypeScript container services)",
     ),
-    framework: Optional[str] = typer.Option(
+    framework: str | None = typer.Option(
         None,
         "--framework",
         help="HTTP framework (minimal for standard library, default is FastAPI)",
@@ -113,7 +112,7 @@ def create(
     knowledge: str = typer.Option(
         "none", "--knowledge", help="External knowledge adapter metadata (none, obsidian, backstage, both)"
     ),
-    runtime: Optional[str] = typer.Option(
+    runtime: str | None = typer.Option(
         None,
         "--runtime",
         help=(
@@ -123,7 +122,7 @@ def create(
             "choose it until the system needs a deployment target."
         ),
     ),
-    workspace_tooling: Optional[str] = typer.Option(
+    workspace_tooling: str | None = typer.Option(
         None,
         "--workspace-tooling",
         help="System root workspace tooling (none or bun-turbo).",

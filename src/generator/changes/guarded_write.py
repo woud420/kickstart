@@ -8,12 +8,12 @@ regular files are captured; symlinks are refused. The replacement keeps the
 original permission bits, and the temporary file is removed on failure.
 """
 
-from contextlib import suppress
-from dataclasses import dataclass, field
 import os
-from pathlib import Path
 import stat
 import tempfile
+from contextlib import suppress
+from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Literal
 
 from src.generator.manifest.manifest_types import MANIFEST_PATH

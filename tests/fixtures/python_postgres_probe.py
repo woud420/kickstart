@@ -7,14 +7,14 @@ was generated with --example sample code, or `plain` when it was not.
 import asyncio
 import json
 import os
-from pathlib import Path
 import secrets
 import sys
+from pathlib import Path
 from uuid import UUID, uuid4
 
 import asyncpg
-from fastapi.testclient import TestClient
 import pytest
+from fastapi.testclient import TestClient
 
 from src.clients.database import close_pool, create_pool, health_check
 from src.main import create_app

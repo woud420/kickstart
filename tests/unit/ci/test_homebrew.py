@@ -1,8 +1,8 @@
-from pathlib import Path
 import hashlib
 import runpy
 import subprocess
 import sys
+from pathlib import Path
 
 import pytest
 

@@ -35,7 +35,6 @@ from src.utils.errors import (
     UnsupportedProjectTypeError,
 )
 
-
 _PROJECT_TYPES = {"service", "frontend", "lib", "cli", "system"}
 _FRAMEWORKS = {"fastapi", "minimal"}
 _DATABASES = {"none", "postgres"}
@@ -62,7 +61,7 @@ def _capture_event(event_factory: Callable[[], TelemetryEvent], reporter: Teleme
         event = event_factory()
         target_reporter = default_telemetry_reporter() if reporter is None else reporter
         target_reporter.record(event)
-    except Exception:
+    except Exception:  # noqa: BLE001
         return
 
 

@@ -1,9 +1,9 @@
 """Run generated Python code against a disposable Postgres database."""
 
 import os
-from pathlib import Path
 import subprocess
 import sys
+from pathlib import Path
 
 import pytest
 

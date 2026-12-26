@@ -5,7 +5,8 @@ import { docsStyles } from "./assets/docs-styles";
 import { findDocPage } from "./docs/content";
 import { renderDocHtml, renderDocNotFound } from "./docs/html";
 import { docsOrigin, renderDocMarkdown, renderLlmsFull, renderLlmsIndex } from "./docs/markdown";
-import { defaultProjectMeta, type ProjectMeta } from "./site/content";
+import { defaultProjectMeta } from './site/content';
+import type { ProjectMeta } from './site/content';
 import { renderSiteHtml } from "./site/html";
 
 interface Env {
@@ -28,13 +29,11 @@ Canonical: https://${PUBLIC_HOSTNAME}/.well-known/security.txt
 `;
 
 function jsonResponse(body: unknown, init?: ResponseInit): Response {
-  return new Response(JSON.stringify(body), {
-    ...init,
-    headers: {
-      "content-type": "application/json; charset=utf-8",
-      ...init?.headers,
-    },
-  });
+  const headers = new Headers(init?.headers);
+  if (!headers.has("content-type")) {
+    headers.set("content-type", "application/json; charset=utf-8");
+  }
+  return new Response(JSON.stringify(body), { ...init, headers });
 }
 
 function assetResponse(body: string, contentType: string): Response {

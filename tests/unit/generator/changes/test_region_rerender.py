@@ -5,25 +5,25 @@ then aged into the format an older kickstart wrote, so every assertion compares
 against what the current standard renders.
 """
 
-from collections.abc import Callable
 import json
 import os
-from pathlib import Path
 import re
+from collections.abc import Callable
+from pathlib import Path
 
 import pytest
 
 from src.generator.changes import region_rerender
+from src.generator.changes.region_rerender import RerenderEntry, apply_rerender, carry_layout_over, plan_rerender
 from src.generator.inspection.adoption import inspect_repo
 from src.generator.inspection.docs_plan import inspect_docs
 from src.generator.inspection.drift import inspect_drift
-from src.generator.planning.layouts import ARCHITECTURE_LAYOUT_OWNERSHIP
-from src.generator.managed_docs.markers import end_marker, find_fenced_region
-from src.generator.monorepo import SystemGenerator
 from src.generator.inspection.ownership_check import inspect_ownership
+from src.generator.managed_docs.markers import end_marker, find_fenced_region
 from src.generator.managed_docs.projections import architecture_readme_content, managed_docs_projections
-from src.generator.changes.region_rerender import RerenderEntry, apply_rerender, carry_layout_over, plan_rerender
 from src.generator.manifest.scaffold_contract import ScaffoldArtifacts, ScaffoldContract
+from src.generator.monorepo import SystemGenerator
+from src.generator.planning.layouts import ARCHITECTURE_LAYOUT_OWNERSHIP
 from src.generator.service import ServiceGenerator
 from src.utils.errors import MarkerError, RegionRerenderError
 from tests.unit.cli.test_ideas_category_upgrade import DOCS_INDEX, IDEAS, pre_change_repo

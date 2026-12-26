@@ -1,8 +1,8 @@
 """Amending one recorded fact writes only the manifest and the fenced regions rendered from it (ENG-944)."""
 
-from dataclasses import replace
 import json
 import os
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -16,8 +16,8 @@ from src.generator.changes.manifest_amend import (
     describe_value,
     plan_amendment,
 )
-from src.generator.monorepo import SystemGenerator
 from src.generator.manifest.scaffold_contract import ScaffoldContract
+from src.generator.monorepo import SystemGenerator
 from src.generator.service import ServiceGenerator
 from src.utils.errors import ManifestAmendError
 

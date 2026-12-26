@@ -52,7 +52,7 @@ def test_event_properties_use_a_frozen_closed_dto() -> None:
 
     assert event.properties.project_type == "service"
     with pytest.raises(FrozenInstanceError):
-        setattr(event.properties, "project_type", "frontend")
+        event.properties.project_type = "frontend"
 
 
 def test_property_mapping_contains_only_the_documented_allowlist() -> None:
