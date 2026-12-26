@@ -489,6 +489,16 @@ def test_without_ownership_records_a_doc_that_appears_after_planning_writes_noth
     assert tree(root) == before
 
 
+def test_invalid_new_ownership_does_not_change_the_planned_input(tmp_path: Path) -> None:
+    root = pre_change_repo(tmp_path)
+    planned = manifest(root)
+    invalid = RerenderEntry("unknown-artifact", DOCS_INDEX, "create")
+
+    with pytest.raises(RegionRerenderError, match="cannot record the created docs"):
+        region_rerender._record_created(planned, (invalid,))
+    assert planned == manifest(root)
+
+
 def test_a_manifest_changed_while_planning_is_refused(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     root = pre_change_repo(tmp_path)
     render = region_rerender.managed_docs_projections
