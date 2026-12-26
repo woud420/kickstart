@@ -53,8 +53,8 @@ from src.generator.manifest.manifest_types import ParsedManifest
 from src.generator.manifest.scaffold_contract import (
     MANIFEST_PATH,
     ScaffoldContract,
-    load_parsed_manifest,
     manifest_project_name,
+    parse_manifest_text,
 )
 from src.generator.planning.layouts import ARCHITECTURE_LAYOUT_OWNERSHIP
 from src.utils.errors import GuardedWriteError, ManifestShapeError, MarkerError, RegionRerenderError
@@ -121,24 +121,18 @@ class RerenderEntry:
 
 
 @dataclass(frozen=True)
-class ManifestUpdate:
-    """The manifest as planned, and its new bytes with an ownership entry for every doc the run creates."""
-
-    snapshot: FileSnapshot
-    content: bytes
-
-
-@dataclass(frozen=True)
 class RerenderReport:
     """One entry per managed doc, planned (dry run) or after ``apply_rerender``.
 
-    ``manifest`` is set when the run creates docs and records them.
+    ``manifest_snapshot`` authorizes every write. ``manifest`` holds new bytes
+    only when the run creates docs and records them.
     """
 
     root: Path
     entries: tuple[RerenderEntry, ...]
+    manifest_snapshot: FileSnapshot = field(repr=False)
     applied: bool = False
-    manifest: ManifestUpdate | None = field(default=None, repr=False)
+    manifest: bytes | None = field(default=None, repr=False)
 
     @property
     def writes(self) -> tuple[str, ...]:
@@ -180,14 +174,20 @@ def plan_rerender(root: Path) -> RerenderReport:
     if not root.is_dir():
         raise RegionRerenderError(f"adopt target '{root}' is not an existing directory")
     resolved = root.resolve()
-    manifest, contract, project_name = _manifest_inputs(resolved)
+    snapshot, manifest, contract, project_name = _manifest_inputs(resolved)
     scope = managed_scope(contract)
     recorded = None if contract.ownership is None else frozenset(record.path for record in contract.ownership)
     projections = managed_docs_projections(contract, project_name, _docs_profile(contract))
     entries = tuple(_plan_entry(resolved, projection, scope, recorded) for projection in projections)
     created = tuple(entry for entry in entries if entry.action == "create")
-    update = _record_created(resolved, manifest, created) if created and recorded is not None else None
-    return RerenderReport(resolved, entries, manifest=update)
+    update = None
+    if created and recorded is not None:
+        try:
+            _check_manifest(resolved, snapshot)
+        except GuardedWriteError as error:
+            raise RegionRerenderError(f"{MANIFEST_PATH} changed while planning; make a new plan") from error
+        update = _record_created(manifest, created)
+    return RerenderReport(resolved, entries, snapshot, manifest=update)
 
 
 def apply_rerender(report: RerenderReport) -> RerenderReport:
@@ -203,12 +203,12 @@ def apply_rerender(report: RerenderReport) -> RerenderReport:
     created = tuple(entry for entry in report.entries if entry.action == "create")
     pending = tuple(_pending_write(entry) for entry in report.entries if entry.action == "rerender")
     results: dict[str, Literal["applied", "unchanged"]] = {}
-    if created:
-        _check_creation(report.root, report.manifest, created)
     try:
         for snapshot, content in pending:
             if snapshot.path.read_bytes() != content:
                 check_snapshot(snapshot)
+        if created or pending:
+            _check_before_writes(report, created)
         for snapshot, content in pending:
             results[snapshot.target] = replace_snapshot(snapshot, content, temp_prefix=_TEMP_PREFIX)
     except (GuardedWriteError, OSError) as error:
@@ -221,7 +221,7 @@ def apply_rerender(report: RerenderReport) -> RerenderReport:
         raise RegionRerenderError(f"cannot re-render managed regions: {error}{state}") from error
     if created:
         rerendered = [target for target, result in results.items() if result == "applied"]
-        _create_and_record(report.root, report.manifest, created, rerendered)
+        _create_and_record(report, created, rerendered)
     recorded = report.manifest is not None
     entries = tuple(_applied(entry, results.get(entry.target), recorded) for entry in report.entries)
     return replace(report, entries=entries, applied=True)
@@ -266,7 +266,7 @@ def _fenced_layout_entries(inner: str) -> str | None:
     return f"{section}\n" if section.strip() else None
 
 
-def _manifest_inputs(root: Path) -> tuple[ParsedManifest, ScaffoldContract, str]:
+def _manifest_inputs(root: Path) -> tuple[FileSnapshot, ParsedManifest, ScaffoldContract, str]:
     path = root / MANIFEST_PATH
     if not path.is_file():
         raise RegionRerenderError(
@@ -274,9 +274,10 @@ def _manifest_inputs(root: Path) -> tuple[ParsedManifest, ScaffoldContract, str]
             "(`kickstart adopt --check` reports on a repository without one)"
         )
     try:
-        parsed = load_parsed_manifest(path)
-        return parsed, ScaffoldContract.from_manifest(parsed), manifest_project_name(parsed)
-    except ManifestShapeError as error:
+        snapshot = snapshot_file(manifest_path(root), MANIFEST_PATH)
+        parsed = parse_manifest_text(snapshot.content.decode("utf-8"))
+        return snapshot, parsed, ScaffoldContract.from_manifest(parsed), manifest_project_name(parsed)
+    except (GuardedWriteError, UnicodeDecodeError, ManifestShapeError) as error:
         raise RegionRerenderError(f"re-rendering managed regions needs a valid {MANIFEST_PATH}: {error}") from error
 
 
@@ -364,19 +365,15 @@ def _blocker(root: Path, target: str) -> str | None:
     return None
 
 
-def _record_created(root: Path, planned: ParsedManifest, created: tuple[RerenderEntry, ...]) -> ManifestUpdate:
+def _record_created(planned: ParsedManifest, created: tuple[RerenderEntry, ...]) -> bytes:
     """Plan the manifest with an ownership entry for each created doc and nothing else changed."""
     amended = copy.deepcopy(planned)
     cast(ParsedManifest, amended["ownership"]).update({entry.target: entry.artifact_id for entry in created})
     try:
-        snapshot = snapshot_file(manifest_path(root), MANIFEST_PATH)
-        current = json.loads(snapshot.content)
         ScaffoldContract.from_manifest(amended)
-    except (GuardedWriteError, ManifestShapeError, ValueError) as error:
+    except ManifestShapeError as error:
         raise RegionRerenderError(f"cannot record the created docs in {MANIFEST_PATH}: {error}") from error
-    if current != planned:
-        raise RegionRerenderError(f"{MANIFEST_PATH} changed while planning; make a new plan")
-    return ManifestUpdate(snapshot, (json.dumps(amended, indent=2, sort_keys=True) + "\n").encode("utf-8"))
+    return (json.dumps(amended, indent=2, sort_keys=True) + "\n").encode("utf-8")
 
 
 def _check_creatable(root: Path, target: str) -> None:
@@ -387,22 +384,26 @@ def _check_creatable(root: Path, target: str) -> None:
         raise GuardedWriteError(blocker)
 
 
-def _check_creation(root: Path, manifest: ManifestUpdate | None, created: tuple[RerenderEntry, ...]) -> None:
+def _check_manifest(root: Path, snapshot: FileSnapshot) -> None:
+    # A symlinked .kickstart directory can still point to the original file.
+    manifest_path(root)
+    check_snapshot(snapshot)
+
+
+def _check_before_writes(report: RerenderReport, created: tuple[RerenderEntry, ...]) -> None:
     """Fail before the first write unless the manifest is unchanged and every doc to create is still absent."""
     try:
-        if manifest is not None:
-            check_snapshot(manifest.snapshot)
         for entry in created:
-            _check_creatable(root, entry.target)
+            _check_creatable(report.root, entry.target)
+        _check_manifest(report.root, report.manifest_snapshot)
     except GuardedWriteError as error:
-        targets = ", ".join(entry.target for entry in created)
-        raise RegionRerenderError(f"cannot create {targets}: {error}; no file was changed") from error
+        action = f"create {', '.join(entry.target for entry in created)}" if created else "re-render managed regions"
+        raise RegionRerenderError(f"cannot {action}: {error}; no file was changed") from error
 
 
-def _create_and_record(
-    root: Path, manifest: ManifestUpdate | None, created: tuple[RerenderEntry, ...], rerendered: list[str]
-) -> None:
+def _create_and_record(report: RerenderReport, created: tuple[RerenderEntry, ...], rerendered: list[str]) -> None:
     """Create every planned doc, then write the manifest that records them, if any; on failure undo the creation."""
+    root = report.root
     files: list[Path] = []
     directories: list[Path] = []
     try:
@@ -416,8 +417,9 @@ def _create_and_record(
             with (root / entry.target).open("xb") as handle:
                 files.append(root / entry.target)
                 handle.write(entry.content)
-        if manifest is not None:
-            replace_snapshot(manifest.snapshot, manifest.content, temp_prefix=_TEMP_PREFIX)
+        if report.manifest is not None:
+            manifest_path(root)
+            replace_snapshot(report.manifest_snapshot, report.manifest, temp_prefix=_TEMP_PREFIX)
     except (GuardedWriteError, OSError) as error:
         left = _undo(root, files, directories)
         targets = ", ".join(entry.target for entry in created)
