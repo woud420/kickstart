@@ -43,7 +43,7 @@ def _dependencies(*names: str) -> tuple[Evidence, ...]:
 
 
 _COMPOSE_FILES = ("compose.yaml", "compose.yml", "docker-compose.yaml", "docker-compose.yml")
-_DATABASE_CLIENT = _paths("src/clients/database.py", "src/clients/database.ts")
+_DATABASE_CLIENT = _paths("src/clients/database.py", "src/clients/database.rs", "src/clients/database.ts")
 _HELM = _paths("helm/", "infra/helm/", "charts/")
 _KUSTOMIZE = _paths("infra/k8s/", "k8s/")
 _WRANGLER = (
@@ -66,6 +66,7 @@ FACT_RULES: tuple[FactRule, ...] = (
                 "pg",
                 "postgres",
                 "tokio-postgres",
+                "sqlx",
                 "github.com/jackc/pgx",
                 "github.com/lib/pq",
             ),
@@ -76,7 +77,7 @@ FACT_RULES: tuple[FactRule, ...] = (
         "extensions.database",
         "sqlite",
         (
-            *_dependencies("aiosqlite", "better-sqlite3", "rusqlite", "github.com/mattn/go-sqlite3"),
+            *_dependencies("aiosqlite", "better-sqlite3", "rusqlite", "sqlx", "github.com/mattn/go-sqlite3"),
             *_DATABASE_CLIENT,
         ),
     ),
@@ -92,6 +93,7 @@ FACT_RULES: tuple[FactRule, ...] = (
                 "mysql-connector-python",
                 "mysql2",
                 "mysql-async",
+                "sqlx",
                 "github.com/go-sql-driver/mysql",
             ),
             *_DATABASE_CLIENT,

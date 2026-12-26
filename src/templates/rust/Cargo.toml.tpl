@@ -11,6 +11,10 @@ actix-web = "4"
 time = ">=0.3, <0.3.48"
 {% if database == "sqlite" %}
 rusqlite = { version = "0.43", features = ["bundled"] }
+{% elif database == "mysql" %}
+percent-encoding = "2"
+sqlx = { version = "0.9", default-features = false, features = ["mysql", "runtime-tokio", "tls-rustls-ring-webpki"] }
+url = "2"
 {% endif %}
 {% if cache == "redis" %}
 redis = { version = "1.2", features = ["tokio-comp"] }

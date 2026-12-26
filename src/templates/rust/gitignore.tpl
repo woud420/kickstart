@@ -5,4 +5,7 @@ target/
 /data/
 *.sqlite3
 *.sqlite3-*
+{% elif database == "mysql" %}
+
+.env
 {% endif %}

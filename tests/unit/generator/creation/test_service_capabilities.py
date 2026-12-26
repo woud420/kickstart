@@ -51,17 +51,18 @@ def test_rust_container_accepts_jwt_auth_extension() -> None:
     assert selection.auth == "jwt"
 
 
-def test_rust_container_accepts_sqlite_database_extension() -> None:
+@pytest.mark.parametrize("database", ["sqlite", "mysql"])
+def test_rust_container_accepts_database_extensions(database: str) -> None:
     selection = validate_service_extensions(
         language="rust",
         runtime="container",
         framework=None,
-        database="sqlite",
+        database=database,
         cache="redis",
         auth="jwt",
     )
 
-    assert selection.database == "sqlite"
+    assert selection.database == database
     assert selection.cache == "redis"
     assert selection.auth == "jwt"
 

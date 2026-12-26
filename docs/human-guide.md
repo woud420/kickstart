@@ -35,7 +35,7 @@ start the container under the chart’s `runAsNonRoot` policy. The C++ starter i
 
 Implemented service extensions:
 
-- `--database mysql` (Python/FastAPI and TypeScript containers; see the [MySQL contract](contracts/mysql-extension.md))
+- `--database mysql` (Python/FastAPI, Rust and TypeScript containers; see the [MySQL contract](contracts/mysql-extension.md))
 - `--database postgres`
 - `--database sqlite` (Python/FastAPI, Rust, and TypeScript containers; see the [SQLite contract](contracts/sqlite-extension.md))
 - `--cache redis`
@@ -44,7 +44,7 @@ Implemented service extensions:
 Support is intentionally narrow:
 
 - Python/FastAPI container services support Postgres, SQLite, MySQL, Redis, and JWT.
-- Rust container services support SQLite, Redis, and JWT.
+- Rust container services support SQLite, MySQL, Redis, and JWT.
 - TypeScript container services support Postgres, SQLite, MySQL, and JWT.
 
 Other language/runtime/framework combinations fail loudly.

@@ -314,6 +314,32 @@ def test_create_rust_structure_with_sqlite_database(mock_write_content, mock_wri
     }
 
 
+@patch.object(ServiceGenerator, 'write_template')
+@patch.object(ServiceGenerator, 'write_content')
+def test_create_rust_structure_with_mysql_database(mock_write_content, mock_write_template, service_generator):
+    generator = ServiceGenerator("test-service", "rust", False, {}, database="mysql", cache="redis")
+    generator._create_rust_structure()
+
+    mock_write_content.assert_any_call("src/clients/mod.rs", "pub mod cache;\npub mod database;\n")
+    mock_write_content.assert_any_call(
+        ".env.example",
+        "EXAMPLE_ENV_VAR=value\nDATABASE_URL=mysql://app:app@127.0.0.1:3306/app\nREDIS_URL=redis://127.0.0.1:6379/0\n",
+    )
+    written = {c.args[0]: c.args[1] for c in mock_write_template.call_args_list}
+    assert written == {
+        "src/clients/database.rs": "rust/extensions/mysql/database.rs.tpl",
+        "src/clients/database/tests.rs": "rust/extensions/mysql/database_tests.rs.tpl",
+        "migrations/001_initial.sql": "rust/extensions/mysql/migration.sql.tpl",
+        "docs/operations/mysql.md": "rust/extensions/mysql/operations.md.tpl",
+        ".dockerignore": "rust/extensions/mysql/dockerignore.tpl",
+        "src/clients/cache.rs": "rust/extensions/cache/redis.rs.tpl",
+    }
+    assert generator._profile_extension_vars() == {
+        "Cargo.toml": {"database": "mysql", "cache": "redis"},
+        ".gitignore": {"database": "mysql"},
+    }
+
+
 @patch.object(ServiceGenerator, 'write_content')
 @patch.object(ServiceGenerator, 'write_template')
 def test_rust_cargo_toml_renders_once_from_profile(mock_write_template, mock_write_content, service_generator):

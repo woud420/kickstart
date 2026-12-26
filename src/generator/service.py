@@ -12,6 +12,7 @@ from src.generator.manifest.scaffold_contract import (
     ScaffoldServiceExtensions,
 )
 from src.generator.planning.language_setup import (
+    RUST_MYSQL_TEMPLATES,
     RUST_SQLITE_TEMPLATES,
     cpp_service_content_files,
     go_service_content_files,
@@ -189,9 +190,9 @@ class ServiceGenerator(BaseGenerator):
         overrides: dict[str, TemplateVars] = {}
         if self.lang == "rust":
             cargo_vars: dict[str, TemplateValue] = {}
-            if self.database == "sqlite":
-                cargo_vars["database"] = "sqlite"
-                overrides[".gitignore"] = {"database": "sqlite"}
+            if self.database in ("sqlite", "mysql"):
+                cargo_vars["database"] = self.database
+                overrides[".gitignore"] = {"database": self.database}
             if self.cache == "redis":
                 cargo_vars["cache"] = "redis"
             if self.auth == "jwt":
@@ -379,15 +380,19 @@ class ServiceGenerator(BaseGenerator):
         include_redis_cache = self.cache == "redis"
         include_jwt_auth = self.auth == "jwt"
         include_sqlite_database = self.database == "sqlite"
+        include_mysql_database = self.database == "mysql"
         self.write_template_content_files(
             rust_service_content_templates(
                 include_redis_cache=include_redis_cache,
                 include_jwt_auth=include_jwt_auth,
                 include_sqlite_database=include_sqlite_database,
+                include_mysql_database=include_mysql_database,
             )
         )
         if include_sqlite_database:
             self.write_template_configs(RUST_SQLITE_TEMPLATES)
+        if include_mysql_database:
+            self.write_template_configs(RUST_MYSQL_TEMPLATES)
         if include_redis_cache:
             self.write_template("src/clients/cache.rs", "rust/extensions/cache/redis.rs.tpl")
         if include_jwt_auth:
@@ -396,6 +401,8 @@ class ServiceGenerator(BaseGenerator):
         env_content = DEFAULT_ENV_EXAMPLE
         if include_sqlite_database:
             env_content += "SQLITE_PATH=data/app.sqlite3\n"
+        if include_mysql_database:
+            env_content += "DATABASE_URL=mysql://app:app@127.0.0.1:3306/app\n"
         if include_redis_cache:
             env_content += "REDIS_URL=redis://127.0.0.1:6379/0\n"
         if include_jwt_auth:

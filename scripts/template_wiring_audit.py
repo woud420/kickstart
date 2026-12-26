@@ -8,6 +8,7 @@ from pathlib import Path
 
 from src.generator.lib import CLI_LANGUAGE_SETUP, LIBRARY_LANGUAGE_SETUP
 from src.generator.planning.language_setup import (
+    RUST_MYSQL_TEMPLATES,
     RUST_SQLITE_TEMPLATES,
     go_service_content_templates,
     rust_service_content_templates,
@@ -160,6 +161,7 @@ def _active_templates() -> set[str]:
                 )
             )
     active.update(template.template for template in RUST_SQLITE_TEMPLATES)
+    active.update(template.template for template in RUST_MYSQL_TEMPLATES)
 
     active.update(template.template for template in typescript_service_templates(include_postgres_database=True, include_jwt_auth=True))
     active.update(template.template for template in typescript_service_templates(include_sqlite_database=True))

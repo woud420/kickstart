@@ -99,12 +99,21 @@ RUST_SQLITE_TEMPLATES: tuple[TemplateConfig, ...] = (
     TemplateConfig(".dockerignore", "rust/extensions/sqlite/dockerignore.tpl"),
 )
 
+RUST_MYSQL_TEMPLATES: tuple[TemplateConfig, ...] = (
+    TemplateConfig("src/clients/database.rs", "rust/extensions/mysql/database.rs.tpl"),
+    TemplateConfig("src/clients/database/tests.rs", "rust/extensions/mysql/database_tests.rs.tpl"),
+    TemplateConfig("migrations/001_initial.sql", "rust/extensions/mysql/migration.sql.tpl"),
+    TemplateConfig("docs/operations/mysql.md", "rust/extensions/mysql/operations.md.tpl"),
+    TemplateConfig(".dockerignore", "rust/extensions/mysql/dockerignore.tpl"),
+)
+
 
 def rust_service_content_templates(
     *,
     include_redis_cache: bool = False,
     include_jwt_auth: bool = False,
     include_sqlite_database: bool = False,
+    include_mysql_database: bool = False,
 ) -> tuple[TemplateConfig, ...]:
     """Return source templates written as direct content for Rust services."""
     templates: tuple[TemplateConfig, ...] = (
@@ -119,13 +128,15 @@ def rust_service_content_templates(
                 "include_redis_cache": include_redis_cache,
                 "include_jwt_auth": include_jwt_auth,
                 "include_sqlite_database": include_sqlite_database,
+                "include_mysql_database": include_mysql_database,
             },
         ),
     )
-    if include_redis_cache or include_sqlite_database:
+    if include_redis_cache or include_sqlite_database or include_mysql_database:
         clients_vars: TemplateVars = {
             "include_redis_cache": include_redis_cache,
             "include_sqlite_database": include_sqlite_database,
+            "include_mysql_database": include_mysql_database,
         }
         templates = (*templates, TemplateConfig("src/clients/mod.rs", "rust/src/clients/mod.rs.tpl", clients_vars))
     if include_jwt_auth:
