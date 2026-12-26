@@ -329,7 +329,7 @@ def test_a_manifest_path_changed_before_a_region_write_is_refused(tmp_path: Path
         target.symlink_to(original, target_is_directory=original.is_dir())
     before = tree(root)
 
-    with pytest.raises(RegionRerenderError, match="no file was changed"):
+    with pytest.raises(RegionRerenderError, match="make a new plan; no file was changed"):
         apply_rerender(report)
     assert tree(root) == before
 

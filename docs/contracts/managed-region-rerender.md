@@ -132,10 +132,16 @@ Findings do not stop the other regions from being written.
 
 The manifest snapshot used to plan a run authorizes every write, even when
 the manifest itself is absent from `writes`. Before the first write, `--apply`
-checks that the manifest still has the same identity and bytes. If a project
-has since marked a doc as `seed`, the run stops without changing any file.
-Rerun the command to plan against the new ownership. Both the manifest and
-its `.kickstart` directory must be free of symlinks.
+checks that the manifest still has the same identity and bytes. Both the
+manifest and its `.kickstart` directory must be free of symlinks. If a
+project has since marked a doc as `seed`, the run stops without changing
+any file.
+
+Kickstart repeats the check immediately before each atomic replacement
+and before creating each directory or doc. If ownership changes between
+writes, the run stops at the next check and reports which regions it
+already replaced. Rerun the command to plan against the new ownership.
+These checks do not lock the project against concurrent writers.
 
 Writes reuse the [migration apply contract](manifest-migration.md#apply-contract):
 each planned file's bytes and identity are captured, every snapshot is checked
@@ -153,10 +159,11 @@ so a doc that appeared since planning writes nothing. Each doc is created
 exclusively, so a file that appears meanwhile is never overwritten. The new
 manifest is validated against schema 4.0 and written last, through the
 snapshot guard. If any part of the unit fails, the docs and directories the
-run created are removed again, directories only while empty; the error says
-that the manifest is unchanged, which regions were re-rendered, and anything
-that could not be removed. The regions stay independent of the unit. For a
-manifest without ownership records the unit is the created docs alone.
+run created are removed again, directories only while empty. The error
+reports the manifest state, the regions already re-rendered and anything
+that could not be removed. Kickstart leaves another writer's manifest
+changes intact. The regions stay independent of the unit. For a manifest
+without ownership records the unit is the created docs alone.
 
 ## JSON
 

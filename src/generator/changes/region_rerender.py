@@ -149,6 +149,15 @@ class RerenderReport:
     def manifest_snapshot(self) -> FileSnapshot:
         return self.manifest_plan.snapshot if isinstance(self.manifest_plan, ManifestUpdate) else self.manifest_plan
 
+    def check_manifest(self) -> None:
+        """Verify that this plan still has permission to write."""
+        # A symlinked .kickstart directory can still point to the original file.
+        try:
+            manifest_path(self.root)
+        except GuardedWriteError as error:
+            raise GuardedWriteError(f"{error}; make a new plan") from error
+        check_snapshot(self.manifest_snapshot)
+
     @property
     def writes(self) -> tuple[str, ...]:
         """Files the dry run would write, or the apply wrote: docs in report order, then the manifest."""
@@ -195,25 +204,25 @@ def plan_rerender(root: Path) -> RerenderReport:
     projections = managed_docs_projections(contract, project_name, _docs_profile(contract))
     entries = tuple(_plan_entry(resolved, projection, scope, recorded) for projection in projections)
     created = tuple(entry for entry in entries if entry.action == "create")
-    manifest_plan: FileSnapshot | ManifestUpdate = snapshot
+    report = RerenderReport(resolved, entries, snapshot)
     if created and recorded is not None:
         try:
-            _check_manifest(resolved, snapshot)
+            report.check_manifest()
         except GuardedWriteError as error:
             raise RegionRerenderError(f"{MANIFEST_PATH} changed while planning; make a new plan") from error
-        manifest_plan = _record_created(snapshot, manifest, created)
-    return RerenderReport(resolved, entries, manifest_plan)
+        return replace(report, manifest_plan=_record_created(snapshot, manifest, created))
+    return report
 
 
 def apply_rerender(report: RerenderReport) -> RerenderReport:
     """Write every planned region, then create and record the planned docs, and return what was written.
 
     Every snapshot and every path to create is checked before the first write,
-    so a file changed or added since planning writes nothing. If a region
-    replacement still fails partway, the regions already written hold the
-    standard render and rerunning finishes the rest. The created docs and the
-    manifest that records them are one unit, written after the regions: when
-    any part fails, the docs and directories this run created are removed.
+    so a file changed or added since planning writes nothing. Each replacement
+    and creation rechecks the manifest. If one fails partway, the regions
+    already written hold the standard render. The created docs and their
+    manifest are one unit, written after the regions. When any part fails,
+    the docs and directories this run created are removed.
     """
     created = tuple(entry for entry in report.entries if entry.action == "create")
     pending = tuple(_pending_write(entry) for entry in report.entries if entry.action == "rerender")
@@ -225,7 +234,9 @@ def apply_rerender(report: RerenderReport) -> RerenderReport:
         if created or pending:
             _check_before_writes(report, created)
         for snapshot, content in pending:
-            results[snapshot.target] = replace_snapshot(snapshot, content, temp_prefix=_TEMP_PREFIX)
+            results[snapshot.target] = replace_snapshot(
+                snapshot, content, temp_prefix=_TEMP_PREFIX, before_replace=report.check_manifest
+            )
     except (GuardedWriteError, OSError) as error:
         written = [target for target, result in results.items() if result == "applied"]
         state = (
@@ -401,18 +412,12 @@ def _check_creatable(root: Path, target: str) -> None:
         raise GuardedWriteError(blocker)
 
 
-def _check_manifest(root: Path, snapshot: FileSnapshot) -> None:
-    # A symlinked .kickstart directory can still point to the original file.
-    manifest_path(root)
-    check_snapshot(snapshot)
-
-
 def _check_before_writes(report: RerenderReport, created: tuple[RerenderEntry, ...]) -> None:
     """Fail before the first write unless the manifest is unchanged and every doc to create is still absent."""
     try:
         for entry in created:
             _check_creatable(report.root, entry.target)
-        _check_manifest(report.root, report.manifest_snapshot)
+        report.check_manifest()
     except GuardedWriteError as error:
         action = f"create {', '.join(entry.target for entry in created)}" if created else "re-render managed regions"
         raise RegionRerenderError(f"cannot {action}: {error}; no file was changed") from error
@@ -429,17 +434,27 @@ def _create_and_record(report: RerenderReport, created: tuple[RerenderEntry, ...
             _check_creatable(root, entry.target)
             for parent in reversed(PurePosixPath(entry.target).parents[:-1]):
                 if not os.path.lexists(root / parent):
+                    report.check_manifest()
                     (root / parent).mkdir()
                     directories.append(root / parent)
+            report.check_manifest()
             with (root / entry.target).open("xb") as handle:
                 files.append(root / entry.target)
                 handle.write(entry.content)
         update = report.manifest
         if update is not None:
-            manifest_path(root)
-            replace_snapshot(update.snapshot, update.content, temp_prefix=_TEMP_PREFIX)
+            report.check_manifest()
+            replace_snapshot(
+                update.snapshot, update.content, temp_prefix=_TEMP_PREFIX, before_replace=report.check_manifest
+            )
     except (GuardedWriteError, OSError) as error:
         left = _undo(root, files, directories)
+        try:
+            report.check_manifest()
+        except (GuardedWriteError, OSError):
+            manifest_state = f"this run did not write {MANIFEST_PATH}"
+        else:
+            manifest_state = f"{MANIFEST_PATH} is unchanged"
         targets = ", ".join(entry.target for entry in created)
         regions = f"already re-rendered {', '.join(rerendered)}" if rerendered else "no region was re-rendered"
         undone = (
@@ -447,9 +462,7 @@ def _create_and_record(report: RerenderReport, created: tuple[RerenderEntry, ...
             if left
             else "removed every doc and directory this run created, so rerun the command to finish"
         )
-        raise RegionRerenderError(
-            f"cannot create {targets}: {error}; {MANIFEST_PATH} is unchanged; {regions}; {undone}"
-        ) from error
+        raise RegionRerenderError(f"cannot create {targets}: {error}; {manifest_state}; {regions}; {undone}") from error
 
 
 def _undo(root: Path, files: list[Path], directories: list[Path]) -> list[str]:
