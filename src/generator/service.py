@@ -201,8 +201,8 @@ class ServiceGenerator(BaseGenerator):
             package_vars: dict[str, TemplateValue] = {}
             if self.auth == "jwt":
                 package_vars["auth"] = "jwt"
-            if self.database == "postgres":
-                package_vars["database"] = "postgres"
+            if self.database in ("postgres", "mysql"):
+                package_vars["database"] = self.database
             overrides["package.json"] = package_vars
             if self.auth == "jwt":
                 readme_vars: TemplateVars = {"database": "postgres"} if self.database == "postgres" else {}
@@ -432,11 +432,13 @@ class ServiceGenerator(BaseGenerator):
         """
         include_postgres_database = self.database == "postgres"
         include_sqlite_database = self.database == "sqlite"
+        include_mysql_database = self.database == "mysql"
         include_jwt_auth = self.auth == "jwt"
         self.write_template_configs(
             typescript_service_templates(
                 include_postgres_database=include_postgres_database,
                 include_sqlite_database=include_sqlite_database,
+                include_mysql_database=include_mysql_database,
                 include_jwt_auth=include_jwt_auth,
             )
         )
@@ -444,6 +446,7 @@ class ServiceGenerator(BaseGenerator):
             typescript_service_content_files(
                 include_postgres_database=include_postgres_database,
                 include_sqlite_database=include_sqlite_database,
+                include_mysql_database=include_mysql_database,
                 include_jwt_auth=include_jwt_auth,
                 service_name=self.name,
             )

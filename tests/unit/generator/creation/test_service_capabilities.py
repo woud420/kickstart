@@ -108,28 +108,30 @@ def test_typescript_container_accepts_jwt_auth_extension(database: str | None) -
     assert selection.database == database
 
 
+@pytest.mark.parametrize("database", ["sqlite", "mysql"])
 @pytest.mark.parametrize("auth", [None, "jwt"])
-def test_typescript_container_accepts_sqlite_database_extension(auth: str | None) -> None:
+def test_typescript_container_accepts_local_and_mysql_database_extensions(database: str, auth: str | None) -> None:
     selection = validate_service_extensions(
         language="typescript",
         runtime="container",
         framework=None,
-        database="sqlite",
+        database=database,
         cache=None,
         auth=auth,
     )
 
-    assert selection.database == "sqlite"
+    assert selection.database == database
     assert selection.auth == auth
 
 
-def test_typescript_worker_rejects_sqlite_database_extension() -> None:
-    with pytest.raises(ExtensionError, match="database extension 'sqlite' is not supported"):
+@pytest.mark.parametrize("database", ["sqlite", "mysql"])
+def test_typescript_worker_rejects_container_database_extensions(database: str) -> None:
+    with pytest.raises(ExtensionError, match=f"database extension '{database}' is not supported"):
         validate_service_extensions(
             language="typescript",
             runtime="cloudflare-workers",
             framework=None,
-            database="sqlite",
+            database=database,
             cache=None,
             auth=None,
         )

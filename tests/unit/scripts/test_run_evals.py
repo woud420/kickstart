@@ -16,7 +16,14 @@ def test_tier_steps_rejects_unknown_tier() -> None:
 
 @pytest.mark.parametrize(
     "case",
-    ["python-service-sqlite", "python-service-mysql", "rust-service-sqlite", "typescript-service-sqlite", "frontend"],
+    [
+        "python-service-sqlite",
+        "python-service-mysql",
+        "rust-service-sqlite",
+        "typescript-service-sqlite",
+        "typescript-service-mysql",
+        "frontend",
+    ],
 )
 def test_pr_tier_runs_regression_bootstrap_cases(case: str) -> None:
     step = tier_steps("pr")[0]
