@@ -54,9 +54,16 @@ def load_parsed_manifest(manifest_file: "Path", reader: ContentReader = WORKING_
     Raises ``ManifestShapeError`` with a human-readable reason.
     """
     try:
-        parsed = json.loads(reader.read_text(manifest_file))
+        content = reader.read_text(manifest_file)
     except (OSError, UnicodeDecodeError) as error:
         raise ManifestShapeError(f"unreadable manifest: {error}") from error
+    return parse_manifest_text(content)
+
+
+def parse_manifest_text(content: str) -> ParsedManifest:
+    """Parse a manifest from a reader or a captured write-plan snapshot."""
+    try:
+        parsed = json.loads(content)
     except json.JSONDecodeError as error:
         raise ManifestShapeError(f"manifest is not valid JSON: {error}") from error
     if not isinstance(parsed, dict):
