@@ -1,23 +1,32 @@
-import { describe, expect, it } from "vitest";
 import { runCommand } from "@oclif/test";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+// oclif prints through console.log, which Bun does not route through
+// process.stdout.write, so runCommand's own capture stays empty there.
+async function output(args: string): Promise<string> {
+  const log = vi.spyOn(console, "log").mockImplementation(() => {});
+  const { error } = await runCommand(args);
+  expect(error).toBeUndefined();
+  return log.mock.calls.map((call) => call.join(" ")).join("\n");
+}
 
 describe("generated oclif CLI", () => {
-  it("runs the check command", async () => {
-    const { stdout } = await runCommand("check");
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
 
-    expect(stdout.trim()).toBe("ok: local");
+  it("runs the check command", async () => {
+    expect((await output("check")).trim()).toBe("ok: local");
   });
 
   it("shows root help", async () => {
-    const { stdout } = await runCommand("--help");
+    const help = await output("--help");
 
-    expect(stdout).toContain("COMMANDS");
-    expect(stdout).toContain("check");
+    expect(help).toContain("COMMANDS");
+    expect(help).toContain("check");
   });
 
   it("shows version", async () => {
-    const { stdout } = await runCommand("--version");
-
-    expect(stdout).toContain("{{ package_name }}/0.1.0");
+    expect(await output("--version")).toContain("{{ package_name }}/0.1.0");
   });
 });

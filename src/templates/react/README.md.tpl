@@ -4,7 +4,7 @@ A modern React application.
 
 ## Getting Started
 
-Use Bun and Node.js {{ typescript_node_version }} or later for development.
+Bun runs the dev server, build and tests. Node.js is not needed.
 
 1. Install dependencies:
 ```bash

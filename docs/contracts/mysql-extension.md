@@ -169,11 +169,12 @@ language-specific choices.
 The client uses [mysql2](https://github.com/sidorares/node-mysql2) `^3.26.0`.
 No ORM, query builder or migration tool is generated.
 
-- The service runs on Bun (`make dev`, `make run` and the Docker image), and
-  its Vitest suite runs on Node.js, so the driver must load in both. mysql2 is
-  plain JavaScript on `node:net` and `node:crypto`, ships its own type
-  declarations and needs no native build. Bun's built-in `Bun.SQL` also speaks
-  MySQL, but exists only in Bun and would move the client's tests off Node.js.
+- The service (`make dev`, `make run` and the Docker image) and its Vitest
+  suite both run on Bun. mysql2 is plain JavaScript on `node:net` and
+  `node:crypto`, ships its own type declarations and needs no native build.
+  Bun's built-in `Bun.SQL` also speaks MySQL and refuses to fetch the server's
+  key over an unencrypted connection, but it takes no trusted public key, so a
+  first login would need TLS.
 - 3.26.0 is the first release that refuses to fetch the server's RSA public key
   over an unencrypted connection unless `allowPublicKeyRetrieval` is set, which
   gives the same login posture as asyncmy 0.3 below.
