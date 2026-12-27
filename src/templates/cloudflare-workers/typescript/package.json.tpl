@@ -10,13 +10,13 @@
   },
   "scripts": {
     "dev": "wrangler dev",
-    "deploy": "wrangler deploy",
+    "deploy": "bun --bun wrangler deploy",
     "test": "bun --bun vitest run --dir tests",
-    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "typecheck": "bun --bun tsc -p tsconfig.json --noEmit",
     "lint": "bun --bun oxlint . --deny-warnings",
     "lint:fix": "bun --bun oxlint . --fix",
-    "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format": "bun --bun prettier --write .",
+    "format:check": "bun --bun prettier --check ."
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^4.20260405.1",

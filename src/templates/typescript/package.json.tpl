@@ -5,22 +5,20 @@
   "type": "module",
   "packageManager": "bun@{{ bun_version }}",
   "engines": {
-    "node": "{{ typescript_node_requires }}",
     "bun": ">={{ bun_version }} <2"
   },
   "scripts": {
     "dev": "bun --watch src/main.ts",
-    "build": "tsc -p tsconfig.build.json",
+    "build": "bun --bun tsc -p tsconfig.build.json",
     "start": "bun dist/main.js",
     "test": "bun --bun vitest run --dir tests",
-    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "typecheck": "bun --bun tsc -p tsconfig.json --noEmit",
     "lint": "bun --bun oxlint . --deny-warnings",
     "lint:fix": "bun --bun oxlint . --fix",
-    "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format": "bun --bun prettier --write .",
+    "format:check": "bun --bun prettier --check ."
   },
   "dependencies": {
-    "@hono/node-server": "^1.13.7",
     "@hono/zod-validator": "^0.4.2",
     "hono": "^4.6.13",
 {% if auth == "jwt" %}

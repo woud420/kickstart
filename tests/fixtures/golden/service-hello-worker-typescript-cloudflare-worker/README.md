@@ -8,8 +8,8 @@ This profile is an explicit scaffold contract, not an architecture generator.
 
 - Cloudflare Workers runtime
 - Wrangler
-- Bun package workflow
-- Node.js 24 or later for development
+- Bun tooling and package workflow
+- Node.js 24 or later for `make dev` only; `wrangler dev` does not serve requests under Bun ([oven-sh/bun#39247](https://github.com/oven-sh/bun/issues/39247))
 - Strict TypeScript
 - Vitest
 

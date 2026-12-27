@@ -7,7 +7,7 @@
   "scripts": {
     "build": "make worker-build-release",
     "dev": "wrangler dev",
-    "deploy": "wrangler deploy"
+    "deploy": "bun --bun wrangler deploy"
   },
   "devDependencies": {
     "wrangler": "^4.80.0"

@@ -5,19 +5,18 @@
   "type": "module",
   "packageManager": "bun@{{ bun_version }}",
   "engines": {
-    "node": "{{ typescript_node_requires }}",
     "bun": ">={{ bun_version }} <2"
   },
   "scripts": {
-    "dev": "vite --host 0.0.0.0",
-    "build": "tsc -b && vite build",
-    "preview": "vite preview --host 0.0.0.0",
+    "dev": "bun --bun vite --host 0.0.0.0",
+    "build": "bun --bun tsc -b && bun --bun vite build",
+    "preview": "bun --bun vite preview --host 0.0.0.0",
     "test": "bun --bun vitest run --dir tests --globals --environment=node",
-    "typecheck": "tsc -b --noEmit",
+    "typecheck": "bun --bun tsc -b --noEmit",
     "lint": "bun --bun oxlint . --deny-warnings",
     "lint:fix": "bun --bun oxlint . --fix",
-    "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format": "bun --bun prettier --write .",
+    "format:check": "bun --bun prettier --check ."
   },
   "dependencies": {
     "react": "^18.0.0",
