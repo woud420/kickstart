@@ -11,7 +11,7 @@
   "scripts": {
     "dev": "wrangler dev",
     "deploy": "wrangler deploy",
-    "test": "vitest run",
+    "test": "bun --bun vitest run --dir tests",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "lint": "bun --bun oxlint . --deny-warnings",
     "lint:fix": "bun --bun oxlint . --fix",
@@ -27,7 +27,7 @@
     "prettier": "^3.4.2",
     "typescript": "npm:@typescript/typescript6@{{ typescript_compat_version }}",
     "tsrs": "{{ tsrs_version }}",
-    "vitest": "^3.0.0",
+    "vitest": "^{{ vitest_version }}",
     "wrangler": "^4.80.0"
   }
 }

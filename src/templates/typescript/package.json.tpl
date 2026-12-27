@@ -12,7 +12,7 @@
     "dev": "bun --watch src/main.ts",
     "build": "tsc -p tsconfig.build.json",
     "start": "bun dist/main.js",
-    "test": "vitest run",
+    "test": "bun --bun vitest run --dir tests",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "lint": "bun --bun oxlint . --deny-warnings",
     "lint:fix": "bun --bun oxlint . --fix",
@@ -47,6 +47,6 @@
     "prettier": "^3.4.2",
     "typescript": "npm:@typescript/typescript6@{{ typescript_compat_version }}",
     "tsrs": "{{ tsrs_version }}",
-    "vitest": "^3.0.0"
+    "vitest": "^{{ vitest_version }}"
   }
 }

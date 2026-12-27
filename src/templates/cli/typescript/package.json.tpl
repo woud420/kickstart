@@ -15,7 +15,7 @@
     "dev": "node ./bin/dev.js check",
     "build": "tsc -p tsconfig.build.json",
     "start": "node ./bin/run.js check",
-    "test": "vitest run",
+    "test": "bun --bun vitest run --dir tests",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "lint": "bun --bun oxlint . --deny-warnings",
     "lint:fix": "bun --bun oxlint . --fix",
@@ -36,7 +36,7 @@
     "tsx": "^4.20.0",
     "typescript": "npm:@typescript/typescript6@{{ typescript_compat_version }}",
     "tsrs": "{{ tsrs_version }}",
-    "vitest": "^3.0.0"
+    "vitest": "^{{ vitest_version }}"
   },
   "oclif": {
     "bin": "{{ package_name }}",

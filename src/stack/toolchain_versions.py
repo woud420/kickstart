@@ -29,6 +29,7 @@ TYPESCRIPT_NODE_REQUIRES: Final[str] = f">={TYPESCRIPT_NODE_VERSION}.0.0"
 OXLINT_CONFIG_VERSION: Final[str] = "0.3.0"
 OXLINT_VERSION: Final[str] = "1.99.0"
 TSRS_VERSION: Final[str] = "7.1.0-rc.2"
+VITEST_VERSION: Final[str] = "5.1.2"
 TYPESCRIPT_VERSION: Final[str] = "7.0.2"
 TYPESCRIPT_COMPAT_VERSION: Final[str] = "6.0.2"
 PYTHON_MATRIX: Final[tuple[str, ...]] = ("3.12", "3.13", "3.14", "3.15")
@@ -60,6 +61,7 @@ def toolchain_vars() -> dict[str, TemplateValue]:
         "oxlint_config_version": OXLINT_CONFIG_VERSION,
         "oxlint_version": OXLINT_VERSION,
         "tsrs_version": TSRS_VERSION,
+        "vitest_version": VITEST_VERSION,
         "typescript_version": TYPESCRIPT_VERSION,
         "typescript_compat_version": TYPESCRIPT_COMPAT_VERSION,
         "python_docker_tag": PYTHON_DOCKER_TAG,

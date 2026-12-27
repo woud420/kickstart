@@ -12,7 +12,7 @@
     "dev": "vite --host 0.0.0.0",
     "build": "tsc -b && vite build",
     "preview": "vite preview --host 0.0.0.0",
-    "test": "vitest run --globals --environment=node",
+    "test": "bun --bun vitest run --dir tests --globals --environment=node",
     "typecheck": "tsc -b --noEmit",
     "lint": "bun --bun oxlint . --deny-warnings",
     "lint:fix": "bun --bun oxlint . --fix",
@@ -29,12 +29,12 @@
     "@types/bun": "^1.3.0",
     "@types/react": "^18.0.0",
     "@types/react-dom": "^18.0.0",
-    "@vitejs/plugin-react": "^4.0.0",
+    "@vitejs/plugin-react": "^6.0.0",
     "oxlint": "{{ oxlint_version }}",
     "prettier": "^3.4.2",
     "typescript": "npm:@typescript/typescript6@{{ typescript_compat_version }}",
     "tsrs": "{{ tsrs_version }}",
-    "vite": "^5.0.0",
-    "vitest": "^3.0.0"
+    "vite": "^8.0.0",
+    "vitest": "^{{ vitest_version }}"
   }
 }
