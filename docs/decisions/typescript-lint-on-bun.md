@@ -2,7 +2,8 @@
 
 Date: 2026-12-09
 
-Status: accepted.
+Status: accepted. [TypeScript Tooling Runs on Bun](typescript-tooling-on-bun.md)
+extends it to every other tool and replaces its Node.js requirement.
 
 ## Decision
 

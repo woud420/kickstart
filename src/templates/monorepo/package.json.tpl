@@ -19,7 +19,7 @@
     "typecheck": "make typecheck",
     "check": "make check",
     "lint": "make docs-check",
-    "format": "prettier --write .",
+    "format": "bun --bun prettier --write .",
     "ci": "make check",
     "clean": "find . -name node_modules -type d -prune -exec rm -rf {} +"
   },

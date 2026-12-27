@@ -1,4 +1,3 @@
-import { serve } from "@hono/node-server";
 import { Hono } from "hono";
 import { logger as honoLogger } from "hono/logger";
 import { secureHeaders } from "hono/secure-headers";
@@ -22,7 +21,7 @@ export function buildApp(): Hono {
   return app;
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (import.meta.main) {
   const app = buildApp();
-  serve({ fetch: app.fetch, hostname: env.HOST, port: env.PORT });
+  Bun.serve({ fetch: app.fetch, hostname: env.HOST, port: env.PORT, idleTimeout: 255 });
 }
