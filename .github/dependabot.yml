@@ -18,6 +18,9 @@ updates:
     schedule:
       interval: weekly
     groups:
+      # Alchemy's packages require exactly matching versions of each other.
+      alchemy:
+        patterns: ["alchemy", "@alchemy.run/*"]
       website-minor-and-patch:
         update-types: [minor, patch]
 
