@@ -1,13 +1,12 @@
 """Root command registration, version and completion behavior."""
 
 import os
-from pathlib import Path
 import subprocess
 import sys
+from pathlib import Path
 from unittest.mock import patch
 
 from typer.testing import CliRunner
-
 
 from src.cli.main import app
 

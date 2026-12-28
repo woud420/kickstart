@@ -1,6 +1,6 @@
 """Shared type aliases for generator configuration, template rendering and parsed JSON."""
 
-from typing import Mapping
+from collections.abc import Mapping
 
 ConfigValue = str | int | float | bool | None | list[str] | dict[str, str]
 GeneratorConfig = Mapping[str, ConfigValue]

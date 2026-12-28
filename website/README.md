@@ -8,7 +8,7 @@ with Alchemy v2 whenever a stable release is tagged.
 ```bash
 bun install
 bun run dev     # local server
-bun run check   # typecheck and tests
+bun run check   # Oxlint, typecheck and tests
 ```
 
 Copy, examples and release notes live in `src/site/content.ts`. The

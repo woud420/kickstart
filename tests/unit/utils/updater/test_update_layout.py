@@ -1,10 +1,12 @@
 """Focused updater checks."""
 
 from __future__ import annotations
-from pathlib import Path
-import pytest
-from src.utils import updater
 
+from pathlib import Path
+
+import pytest
+
+from src.utils import updater
 from tests.unit.utils.updater.helpers import managed_install, nested_install
 
 

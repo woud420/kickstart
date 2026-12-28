@@ -31,7 +31,11 @@ from typing import Literal
 
 from src.generator.exports.backstage_render import (
     DEFAULT_LIFECYCLE as DEFAULT_LIFECYCLE,
+)
+from src.generator.exports.backstage_render import (
     DEFAULT_OWNER as DEFAULT_OWNER,
+)
+from src.generator.exports.backstage_render import (
     component_body,
     component_spec,
     system_body,

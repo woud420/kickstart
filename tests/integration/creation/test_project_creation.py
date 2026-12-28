@@ -4,22 +4,23 @@ These tests validate the complete project creation process from CLI input
 to final project structure, ensuring all components work together correctly.
 """
 
-from collections.abc import Iterator
-import os
-import pytest
-import tempfile
-import shutil
 import json
+import os
+import shutil
+import tempfile
+from collections.abc import Iterator
 from pathlib import Path
 from unittest.mock import patch
 
-from src.api import create_service, create_frontend, create_lib, create_cli, create_system
-from src.generator.service import ServiceGenerator
+import pytest
+
+from src.api import create_cli, create_frontend, create_lib, create_service, create_system
 from src.generator.frontend import FrontendGenerator
 from src.generator.lib import LibraryGenerator
 from src.generator.manifest.manifest_types import ParsedManifest
+from src.generator.service import ServiceGenerator
 from src.generator.system import SystemGenerator
-from src.utils.errors import ProjectCreationError, LanguageNotSupportedError
+from src.utils.errors import LanguageNotSupportedError, ProjectCreationError
 from src.utils.types import GeneratorConfig
 
 
@@ -31,7 +32,7 @@ def temp_project_dir() -> Iterator[Path]:
     shutil.rmtree(temp_dir, ignore_errors=True)
 
 
-@pytest.fixture  
+@pytest.fixture
 def mock_config() -> GeneratorConfig:
     """Mock configuration for testing."""
     return {
@@ -59,10 +60,10 @@ def _manifest(project_path: Path) -> ParsedManifest:
 
 class TestServiceCreation:
     """Test end-to-end service creation workflows."""
-    
+
     def test_python_service_creation_complete_workflow(self, temp_project_dir: Path, mock_config: GeneratorConfig):
         """Test complete Python service creation workflow.
-        
+
         Validates:
         - Directory structure creation
         - Template file generation
@@ -76,14 +77,14 @@ class TestServiceCreation:
 
             generator = ServiceGenerator(
                 name=service_name,
-                lang="python", 
+                lang="python",
                 gh=True,
                 config=mock_config,
                 helm=False,
                 root=str(temp_project_dir)
             )
             generator.create()
-        
+
         project_path = temp_project_dir / service_name
 
         assert project_path.exists()
@@ -106,7 +107,7 @@ class TestServiceCreation:
 
         python_files = [
             "src/__init__.py",
-            "src/api/__init__.py", 
+            "src/api/__init__.py",
             "src/model/__init__.py",
             "src/main.py",
             "tests/__init__.py",
@@ -167,11 +168,11 @@ class TestServiceCreation:
         assert (project_path / "src/clients/database.py").exists()
         assert (project_path / "src/clients/cache.py").exists()
         assert (project_path / "src/handler/auth.py").exists()
-    
+
     def test_rust_service_creation_with_helm(self, temp_project_dir: Path, mock_config: GeneratorConfig):
         """Test Rust service creation with Helm charts."""
         service_name = "test-rust-service"
-        
+
         project_path = _generate_service(temp_project_dir, mock_config, service_name, "rust", helm=True)
 
         rust_files = [
@@ -341,14 +342,14 @@ class TestServiceCreation:
         cargo_toml = (project_path / "Cargo.toml").read_text()
         assert 'crate-type = ["cdylib"]' in cargo_toml
         assert 'worker = "0.8"' in cargo_toml
-    
+
     def test_service_creation_error_handling(self, temp_project_dir: Path, mock_config: GeneratorConfig):
         """Test error handling during service creation."""
         service_name = "test-service-errors"
 
         existing_dir = temp_project_dir / service_name
         existing_dir.mkdir()
-        
+
         generator = ServiceGenerator(
             name=service_name,
             lang="python",
@@ -411,7 +412,7 @@ class TestProjectStructure:
 
 class TestAPIFunctions:
     """Test the high-level API functions used by CLI."""
-    
+
     @pytest.mark.parametrize(
         ("create", "name", "options"),
         [
@@ -428,7 +429,7 @@ class TestAPIFunctions:
         project_path = temp_project_dir / name
         assert project_path.exists()
         assert (project_path / "src").exists()
-    
+
     @pytest.mark.parametrize(
         ("lang", "paths", "project_fields"),
         [
@@ -479,7 +480,7 @@ class TestAPIFunctions:
     def test_create_system_api_renders_kustomize(self, temp_project_dir: Path, mock_config: GeneratorConfig):
         """Test that create_system renders Kustomize by default."""
         system_name = "api-test-kustomize-system"
-        
+
         project_path = _generate_system(temp_project_dir, mock_config, system_name)
         assert project_path.exists()
         assert (project_path / "services").exists()
@@ -533,7 +534,7 @@ class TestAPIFunctions:
 
 class TestErrorRecovery:
     """Test error recovery and graceful degradation."""
-    
+
     def test_missing_python_templates_leave_no_partial_service(self, tmp_path):
         generator = ServiceGenerator("demo", "python", False, {}, root=str(tmp_path))
         generator.lang_template_dir = tmp_path / "missing-templates" / "python"
@@ -576,7 +577,7 @@ class TestErrorRecovery:
 
 class TestTemplateRendering:
     """Test template rendering and variable substitution."""
-    
+
     def test_jinja2_template_features(self, temp_project_dir: Path):
         """Test advanced Jinja2 template features work correctly."""
         from src.utils.fs import write_file
@@ -591,16 +592,16 @@ Languages:
 - {{ lang }}
 {% endfor %}
         """.strip()
-        
+
         output_file = temp_project_dir / "jinja_test.txt"
         write_file(
-            output_file, 
+            output_file,
             template_content,
             name="TestProject",
             description="A test project",
             languages=["Python", "Rust", "Go"]
         )
-        
+
         content = output_file.read_text()
         assert "Project: TestProject" in content
         assert "Description: A test project" in content

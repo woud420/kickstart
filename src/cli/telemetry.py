@@ -10,7 +10,6 @@ from src.telemetry.policy import resolve_telemetry
 from src.telemetry.state import TelemetryStateStore
 from src.utils.errors import TelemetryStateError
 
-
 telemetry_app = typer.Typer(help="Inspect and control default-on pseudonymous telemetry.")
 
 

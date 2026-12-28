@@ -1,9 +1,18 @@
+import logging
 from dataclasses import replace
 from functools import partial
 from pathlib import Path
-import logging
+
 from src.generator.base import BaseGenerator
+from src.generator.managed_docs.projections import PROFILE_TYPESCRIPT_CLOUDFLARE_WORKER, ProjectionProfile
+from src.generator.manifest.scaffold_contract import (
+    ScaffoldArtifacts,
+    ScaffoldContract,
+    ScaffoldLifecycle,
+    ScaffoldServiceExtensions,
+)
 from src.generator.planning.language_setup import (
+    RUST_MYSQL_TEMPLATES,
     RUST_SQLITE_TEMPLATES,
     cpp_service_content_files,
     go_service_content_files,
@@ -14,32 +23,25 @@ from src.generator.planning.language_setup import (
     typescript_service_content_files,
     typescript_service_templates,
 )
-from src.generator.planning.template_plans import python_service_core_template_plan
-from src.utils.logger import success
-from src.utils.github import create_repo
-from src.utils.extension_manager import ExtensionManager
-from src.stack.registry import stack_registry
-from src.stack.python_dependencies import PythonDependencyPlan, python_service_dependency_plan
-from src.stack.types import HttpProbes, TemplateConfig
 from src.generator.planning.layouts import python_package_directories, service_directories, worker_directories
-from src.generator.managed_docs.projections import PROFILE_TYPESCRIPT_CLOUDFLARE_WORKER, ProjectionProfile
-from src.generator.manifest.scaffold_contract import (
-    ScaffoldArtifacts,
-    ScaffoldContract,
-    ScaffoldLifecycle,
-    ScaffoldServiceExtensions,
-)
 from src.generator.planning.service_capabilities import (
     ServiceExtensionSelection,
     validate_service_example,
     validate_service_extensions,
 )
+from src.generator.planning.template_plan import TemplatePlan
+from src.generator.planning.template_plans import python_service_core_template_plan
 from src.generator.specs import ServiceSpec
 from src.generator.system_membership import place_project
-from src.generator.planning.template_plan import TemplatePlan
-from src.utils.types import GeneratorConfig, TemplateValue, TemplateVars
+from src.stack.python_dependencies import PythonDependencyPlan, python_service_dependency_plan
+from src.stack.registry import stack_registry
+from src.stack.types import HttpProbes, TemplateConfig
 from src.utils.error_handling import safe_operation_context
 from src.utils.errors import LanguageNotSupportedError
+from src.utils.extension_manager import ExtensionManager
+from src.utils.github import create_repo
+from src.utils.logger import success
+from src.utils.types import GeneratorConfig, TemplateValue, TemplateVars
 
 logger = logging.getLogger(__name__)
 
@@ -48,12 +50,12 @@ DEFAULT_ENV_EXAMPLE = "EXAMPLE_ENV_VAR=value\n"
 
 class ServiceGenerator(BaseGenerator):
     """Generator for creating microservice projects.
-    
+
     This generator creates a complete microservice project structure with
     language-specific templates, Docker configuration, testing framework,
     and optional Helm charts for Kubernetes deployment.
     """
-    
+
     lang: str
     runtime: str
     gh: bool
@@ -188,9 +190,9 @@ class ServiceGenerator(BaseGenerator):
         overrides: dict[str, TemplateVars] = {}
         if self.lang == "rust":
             cargo_vars: dict[str, TemplateValue] = {}
-            if self.database == "sqlite":
-                cargo_vars["database"] = "sqlite"
-                overrides[".gitignore"] = {"database": "sqlite"}
+            if self.database in ("sqlite", "mysql"):
+                cargo_vars["database"] = self.database
+                overrides[".gitignore"] = {"database": self.database}
             if self.cache == "redis":
                 cargo_vars["cache"] = "redis"
             if self.auth == "jwt":
@@ -200,8 +202,8 @@ class ServiceGenerator(BaseGenerator):
             package_vars: dict[str, TemplateValue] = {}
             if self.auth == "jwt":
                 package_vars["auth"] = "jwt"
-            if self.database == "postgres":
-                package_vars["database"] = "postgres"
+            if self.database in ("postgres", "mysql"):
+                package_vars["database"] = self.database
             overrides["package.json"] = package_vars
             if self.auth == "jwt":
                 readme_vars: TemplateVars = {"database": "postgres"} if self.database == "postgres" else {}
@@ -368,7 +370,7 @@ class ServiceGenerator(BaseGenerator):
 
     def _create_rust_structure(self) -> None:
         """Create Rust-specific project structure.
-        
+
         Sets up a Rust microservice with:
         - mod.rs files for module organization
         - Actix-web-based main.rs with basic HTTP server
@@ -378,15 +380,19 @@ class ServiceGenerator(BaseGenerator):
         include_redis_cache = self.cache == "redis"
         include_jwt_auth = self.auth == "jwt"
         include_sqlite_database = self.database == "sqlite"
+        include_mysql_database = self.database == "mysql"
         self.write_template_content_files(
             rust_service_content_templates(
                 include_redis_cache=include_redis_cache,
                 include_jwt_auth=include_jwt_auth,
                 include_sqlite_database=include_sqlite_database,
+                include_mysql_database=include_mysql_database,
             )
         )
         if include_sqlite_database:
             self.write_template_configs(RUST_SQLITE_TEMPLATES)
+        if include_mysql_database:
+            self.write_template_configs(RUST_MYSQL_TEMPLATES)
         if include_redis_cache:
             self.write_template("src/clients/cache.rs", "rust/extensions/cache/redis.rs.tpl")
         if include_jwt_auth:
@@ -395,6 +401,8 @@ class ServiceGenerator(BaseGenerator):
         env_content = DEFAULT_ENV_EXAMPLE
         if include_sqlite_database:
             env_content += "SQLITE_PATH=data/app.sqlite3\n"
+        if include_mysql_database:
+            env_content += "DATABASE_URL=mysql://app:app@127.0.0.1:3306/app\n"
         if include_redis_cache:
             env_content += "REDIS_URL=redis://127.0.0.1:6379/0\n"
         if include_jwt_auth:
@@ -412,7 +420,7 @@ class ServiceGenerator(BaseGenerator):
 
     def _create_go_structure(self) -> None:
         """Create Go-specific project structure.
-        
+
         Sets up a Go microservice with:
         - main.go with basic HTTP server using net/http
         - go.mod file for module definition
@@ -426,16 +434,18 @@ class ServiceGenerator(BaseGenerator):
     def _create_typescript_structure(self) -> None:
         """Create TypeScript-specific service structure.
 
-        Sets up a Hono service on @hono/node-server with strict TypeScript, environment parsing,
+        Sets up a Hono service on Bun.serve with strict TypeScript, environment parsing,
         a health route, and a small test harness.
         """
         include_postgres_database = self.database == "postgres"
         include_sqlite_database = self.database == "sqlite"
+        include_mysql_database = self.database == "mysql"
         include_jwt_auth = self.auth == "jwt"
         self.write_template_configs(
             typescript_service_templates(
                 include_postgres_database=include_postgres_database,
                 include_sqlite_database=include_sqlite_database,
+                include_mysql_database=include_mysql_database,
                 include_jwt_auth=include_jwt_auth,
             )
         )
@@ -443,6 +453,7 @@ class ServiceGenerator(BaseGenerator):
             typescript_service_content_files(
                 include_postgres_database=include_postgres_database,
                 include_sqlite_database=include_sqlite_database,
+                include_mysql_database=include_mysql_database,
                 include_jwt_auth=include_jwt_auth,
                 service_name=self.name,
             )

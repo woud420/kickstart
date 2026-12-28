@@ -5,25 +5,25 @@ then aged into the format an older kickstart wrote, so every assertion compares
 against what the current standard renders.
 """
 
-from collections.abc import Callable
 import json
 import os
-from pathlib import Path
 import re
+from collections.abc import Callable
+from pathlib import Path
 
 import pytest
 
 from src.generator.changes import region_rerender
+from src.generator.changes.region_rerender import RerenderEntry, apply_rerender, carry_layout_over, plan_rerender
 from src.generator.inspection.adoption import inspect_repo
 from src.generator.inspection.docs_plan import inspect_docs
 from src.generator.inspection.drift import inspect_drift
-from src.generator.planning.layouts import ARCHITECTURE_LAYOUT_OWNERSHIP
-from src.generator.managed_docs.markers import end_marker, find_fenced_region
-from src.generator.monorepo import SystemGenerator
 from src.generator.inspection.ownership_check import inspect_ownership
+from src.generator.managed_docs.markers import end_marker, find_fenced_region
 from src.generator.managed_docs.projections import architecture_readme_content, managed_docs_projections
-from src.generator.changes.region_rerender import RerenderEntry, apply_rerender, carry_layout_over, plan_rerender
 from src.generator.manifest.scaffold_contract import ScaffoldArtifacts, ScaffoldContract
+from src.generator.monorepo import SystemGenerator
+from src.generator.planning.layouts import ARCHITECTURE_LAYOUT_OWNERSHIP
 from src.generator.service import ServiceGenerator
 from src.utils.errors import MarkerError, RegionRerenderError
 from tests.unit.cli.test_ideas_category_upgrade import DOCS_INDEX, IDEAS, pre_change_repo
@@ -290,6 +290,65 @@ def test_a_doc_changed_after_planning_writes_nothing(tmp_path: Path) -> None:
     assert tree(root) == before
 
 
+def test_a_region_that_became_a_seed_after_planning_is_never_replaced(tmp_path: Path) -> None:
+    root = service(tmp_path)
+    agents = root / "AGENTS.md"
+    agents.write_text(agents.read_text().replace("## Validation", "## Validation (project edit)"))
+    report = plan_rerender(root)
+    assert report.writes == ("AGENTS.md",)
+
+    payload = manifest(root)
+    payload["ownership"]["AGENTS.md"] = "seed"
+    save(root, payload)
+    before = tree(root)
+    assert plan_rerender(root).writes == ()
+
+    with pytest.raises(RegionRerenderError, match="scaffold.json changed since planning.*no file was changed"):
+        apply_rerender(report)
+    assert tree(root) == before
+
+
+@pytest.mark.parametrize("change", ["removed", "replaced", "symlink", "directory-symlink"])
+def test_a_manifest_path_changed_before_a_region_write_is_refused(tmp_path: Path, change: str) -> None:
+    root = service(tmp_path)
+    agents = root / "AGENTS.md"
+    agents.write_text(agents.read_text().replace("## Validation", "## Validation (project edit)"))
+    report = plan_rerender(root)
+    assert report.writes == ("AGENTS.md",)
+
+    path = root / MANIFEST
+    if change == "removed":
+        path.unlink()
+    elif change == "replaced":
+        replacement = tmp_path / "replacement.json"
+        replacement.write_bytes(path.read_bytes())
+        replacement.replace(path)
+    else:
+        target = path.parent if change == "directory-symlink" else path
+        original = target.rename(tmp_path / target.name)
+        target.symlink_to(original, target_is_directory=original.is_dir())
+    before = tree(root)
+
+    with pytest.raises(RegionRerenderError, match="make a new plan; no file was changed"):
+        apply_rerender(report)
+    assert tree(root) == before
+
+
+def test_creation_without_ownership_still_checks_the_manifest(tmp_path: Path) -> None:
+    root = pre_change_repo(tmp_path, ownership=False, regions=False)
+    report = plan_rerender(root)
+    assert report.writes == (DOCS_INDEX, IDEAS)
+    payload = manifest(root)
+    payload["ownership"] = {DOCS_INDEX: "seed", IDEAS: "seed"}
+    save(root, payload)
+    before = tree(root)
+    assert plan_rerender(root).writes == ()
+
+    with pytest.raises(RegionRerenderError, match="scaffold.json changed since planning.*no file was changed"):
+        apply_rerender(report)
+    assert tree(root) == before and not (root / "docs/ideas").exists()
+
+
 def test_an_interrupted_apply_converges_on_rerun(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     root = service(tmp_path)
     readme, agents = root / ARCHITECTURE, root / "AGENTS.md"
@@ -327,6 +386,24 @@ def deny_manifest_replace(monkeypatch: pytest.MonkeyPatch, before: Callable[[], 
         replace_file(source, target)
 
     monkeypatch.setattr(os, "replace", deny)
+
+
+def test_manifest_update_pairs_the_authorizing_snapshot_with_the_planned_write(tmp_path: Path) -> None:
+    root = pre_change_repo(tmp_path)
+    original = (root / MANIFEST).read_bytes()
+    report = plan_rerender(root)
+
+    update = report.manifest
+    assert isinstance(update, region_rerender.ManifestUpdate)
+    assert update.snapshot is report.manifest_snapshot
+    assert update.snapshot.content == original
+    assert update.content != original
+    assert (root / MANIFEST).read_bytes() == original
+
+    applied = apply_rerender(report)
+    assert applied.manifest == update
+    assert (root / MANIFEST).read_bytes() == update.content
+    assert plan_rerender(root).manifest is None
 
 
 def test_a_manifest_changed_after_planning_writes_nothing(tmp_path: Path) -> None:
@@ -430,6 +507,17 @@ def test_without_ownership_records_a_doc_that_appears_after_planning_writes_noth
     assert tree(root) == before
 
 
+def test_invalid_new_ownership_does_not_change_the_planned_input(tmp_path: Path) -> None:
+    root = pre_change_repo(tmp_path)
+    snapshot = plan_rerender(root).manifest_snapshot
+    planned = json.loads(snapshot.content)
+    invalid = RerenderEntry("unknown-artifact", DOCS_INDEX, "create")
+
+    with pytest.raises(RegionRerenderError, match="cannot record the created docs"):
+        region_rerender._record_created(snapshot, planned, (invalid,))
+    assert planned == manifest(root)
+
+
 def test_a_manifest_changed_while_planning_is_refused(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     root = pre_change_repo(tmp_path)
     render = region_rerender.managed_docs_projections
@@ -445,14 +533,18 @@ def test_a_manifest_changed_while_planning_is_refused(tmp_path: Path, monkeypatc
         plan_rerender(root)
 
 
-def test_a_symlinked_manifest_is_never_planned_for_an_ownership_write(tmp_path: Path) -> None:
-    root = pre_change_repo(tmp_path)
+@pytest.mark.parametrize("create", [True, False])
+def test_a_symlinked_manifest_cannot_authorize_a_plan(tmp_path: Path, create: bool) -> None:
+    root = pre_change_repo(tmp_path) if create else service(tmp_path)
+    if not create:
+        agents = root / "AGENTS.md"
+        agents.write_text(agents.read_text().replace("## Validation", "## Validation (project edit)"))
     shared = tmp_path / "scaffold.json"
     shared.write_bytes((root / MANIFEST).read_bytes())
     (root / MANIFEST).unlink()
     (root / MANIFEST).symlink_to(shared)
 
-    with pytest.raises(RegionRerenderError, match="cannot record the created docs in .*symlinks are refused"):
+    with pytest.raises(RegionRerenderError, match="needs a valid .kickstart/scaffold.json.*symlinks are refused"):
         plan_rerender(root)
 
 

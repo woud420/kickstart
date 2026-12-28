@@ -1,10 +1,10 @@
 """Rust SQLite services record the extension and keep their seeds, tests and exclusions."""
 
-from contextlib import closing
 import json
-from pathlib import Path
 import sqlite3
 import tomllib
+from contextlib import closing
+from pathlib import Path
 
 import pytest
 
@@ -31,7 +31,9 @@ def test_rust_sqlite_generation_has_working_metadata_and_seeds(
     assert contract.service_extensions.auth == auth
     report = inspect_drift(project)
     assert report.in_sync
-    assert [fact.detail for fact in report.facts if fact.fact == "extensions.database"] == ["found dependency rusqlite"]
+    assert [fact.detail for fact in report.facts if fact.fact == "extensions.database"] == [
+        "found dependency rusqlite, path src/clients/database.rs"
+    ]
 
     cargo = tomllib.loads((project / "Cargo.toml").read_text())
     assert cargo["dependencies"]["rusqlite"] == {"version": "0.43", "features": ["bundled"]}

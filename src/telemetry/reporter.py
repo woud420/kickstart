@@ -51,7 +51,7 @@ class TelemetryReporter:
                 event=event,
             )
             self.sink.record(envelope)
-        except Exception:
+        except Exception:  # noqa: BLE001
             # Telemetry must never change another command's output or exit status.
             return
 

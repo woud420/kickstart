@@ -1,14 +1,15 @@
 """Focused updater checks."""
 
 from __future__ import annotations
+
 import json
 from contextlib import ExitStack
 from unittest.mock import MagicMock, patch
 
 import pytest
 import requests
-from src.utils import updater
 
+from src.utils import updater
 from tests.unit.utils.updater.helpers import release_archive, release_payload
 
 

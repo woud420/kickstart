@@ -17,7 +17,7 @@ kickstart creates project scaffolds so the first hour of setup is repeatable ins
 Languages:
 
 - `python`: FastAPI by default, or `--framework minimal`
-- `typescript` or `ts`: Bun + Hono on `@hono/node-server`
+- `typescript` or `ts`: Bun + Hono on `Bun.serve`
 - `rust`: Actix-web
 - `cpp`: C++20 + CMake
 - `go`: minimal `net/http`
@@ -35,7 +35,7 @@ start the container under the chart’s `runAsNonRoot` policy. The C++ starter i
 
 Implemented service extensions:
 
-- `--database mysql` (Python/FastAPI containers; see the [MySQL contract](contracts/mysql-extension.md))
+- `--database mysql` (Python/FastAPI, Rust and TypeScript containers; see the [MySQL contract](contracts/mysql-extension.md))
 - `--database postgres`
 - `--database sqlite` (Python/FastAPI, Rust, and TypeScript containers; see the [SQLite contract](contracts/sqlite-extension.md))
 - `--cache redis`
@@ -44,8 +44,8 @@ Implemented service extensions:
 Support is intentionally narrow:
 
 - Python/FastAPI container services support Postgres, SQLite, MySQL, Redis, and JWT.
-- Rust container services support SQLite, Redis, and JWT.
-- TypeScript container services support Postgres, SQLite, and JWT.
+- Rust container services support SQLite, MySQL, Redis, and JWT.
+- TypeScript container services support Postgres, SQLite, MySQL, and JWT.
 
 Other language/runtime/framework combinations fail loudly.
 

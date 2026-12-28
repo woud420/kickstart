@@ -1,7 +1,10 @@
-from pathlib import Path
 import logging
-from jinja2 import Environment, FileSystemLoader, DictLoader
-from jinja2.exceptions import TemplateError as Jinja2TemplateError, TemplateNotFound
+from pathlib import Path
+
+from jinja2 import DictLoader, Environment, FileSystemLoader
+from jinja2.exceptions import TemplateError as Jinja2TemplateError
+from jinja2.exceptions import TemplateNotFound
+
 from src.utils.errors import TemplateError
 from src.utils.logger import warn
 from src.utils.types import RenderValue, RenderVars
@@ -11,11 +14,11 @@ logger = logging.getLogger(__name__)
 
 class TemplateEngine:
     """Jinja2 environment with a ``classname`` filter that wraps Jinja errors in kickstart's ``TemplateError``."""
-    
+
     def __init__(self, template_dirs: list[Path] | None = None):
         self.template_dirs = template_dirs or []
         self._env: Environment | None = None
-    
+
     @property
     def env(self) -> Environment:
         """Lazy-load the Jinja2 environment."""
@@ -46,7 +49,7 @@ class TemplateEngine:
         clean_name = re.sub(r'[^a-zA-Z0-9]', ' ', str(value))
         words = [word.capitalize() for word in clean_name.split() if word]
         return ''.join(words) if words else 'Service'
-    
+
     def render_template(self, template_path: str, variables: RenderVars) -> str:
         """Render a template file with the given variables.
 
@@ -57,7 +60,7 @@ class TemplateEngine:
         try:
             template = self.env.get_template(template_path)
             return template.render(**variables)
-            
+
         except TemplateNotFound as e:
             logger.error(f"Template not found: {template_path}")
             raise FileNotFoundError(f"Template not found: {template_path}") from e
@@ -67,7 +70,7 @@ class TemplateEngine:
         except UnicodeDecodeError as e:
             logger.error(f"Template encoding error in {template_path}: {e}")
             raise TemplateError(f"Template encoding error: {e}") from e
-    
+
     def render_string(self, template_content: str, variables: RenderVars) -> str:
         """Render a template string with the given variables.
 
@@ -158,7 +161,7 @@ def _find_template_base_dir(template_path: Path) -> Path:
 
 def _legacy_replace(content: str, variables: RenderVars) -> str:
     """Legacy placeholder replacement for backward compatibility.
-    
+
     Replaces placeholders in the format {{VARIABLE_NAME}} with values.
     """
     for key, value in variables.items():

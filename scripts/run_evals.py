@@ -22,13 +22,13 @@ Usage::
 from __future__ import annotations
 
 import argparse
-from dataclasses import dataclass
 import os
-from pathlib import Path
 import subprocess
 import sys
 import tempfile
 import time
+from dataclasses import dataclass
+from pathlib import Path
 
 
 class UnknownTierError(Exception):
@@ -82,8 +82,10 @@ _PR_BOOTSTRAP_CASES = (
     "typescript-worker",
     "typescript-cli",
     "typescript-service-sqlite",
+    "typescript-service-mysql",
     "rust-cli",
     "rust-service-sqlite",
+    "rust-service-mysql",
     "frontend",
     "local-system",
 )

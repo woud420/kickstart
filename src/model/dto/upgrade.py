@@ -9,7 +9,6 @@ from src.model.dto.telemetry import (
     CliUpgradeOutcome,
 )
 
-
 _STABLE_SEMVER = re.compile(r"^v?((?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*))$")
 UNKNOWN_TARGET_VERSION = "unknown"
 

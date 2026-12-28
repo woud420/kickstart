@@ -10,6 +10,7 @@ types (database, cache, auth) with configuration-driven approach.
 from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Protocol
+
 from src.stack.python_dependencies import (
     JWT_DEPENDENCIES,
     MYSQL_DEPENDENCIES,

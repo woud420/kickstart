@@ -13,15 +13,15 @@ from pathlib import Path
 
 import pytest
 
+from src.generator.changes.region_rerender import apply_rerender, plan_rerender
+from src.generator.frontend import FrontendGenerator
 from src.generator.inspection.adoption import inspect_repo
 from src.generator.inspection.docs_plan import inspect_docs
 from src.generator.inspection.drift import inspect_drift
-from src.generator.frontend import FrontendGenerator
-from src.generator.planning.layouts import ARCHITECTURE_LAYOUT_OWNERSHIP
+from src.generator.inspection.ownership_check import inspect_ownership
 from src.generator.lib import CLIGenerator, LibraryGenerator
 from src.generator.managed_docs.markers import end_marker
-from src.generator.inspection.ownership_check import inspect_ownership
-from src.generator.changes.region_rerender import apply_rerender, plan_rerender
+from src.generator.planning.layouts import ARCHITECTURE_LAYOUT_OWNERSHIP
 from src.generator.service import ServiceGenerator
 from src.generator.system import SystemGenerator
 from src.stack.registry import stack_registry

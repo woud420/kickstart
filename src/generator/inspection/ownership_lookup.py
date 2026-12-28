@@ -7,18 +7,18 @@ makes. Directory arguments are not expanded: ownership records files, so a
 directory reports `unmanaged`.
 """
 
+import json
+import os
+import subprocess
 from collections.abc import Iterator, Mapping, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass
-import json
-import os
 from pathlib import Path
-import subprocess
 from typing import Literal
 
 from src.generator.artifact_checks import WORKING_TREE, ContentReader
-from src.generator.manifest.manifest_types import MANIFEST_PATH
 from src.generator.inspection.ownership_check import OwnershipEntry, OwnershipReport, inspect_ownership
+from src.generator.manifest.manifest_types import MANIFEST_PATH
 from src.utils.errors import OwnershipLookupError, OwnershipPlanTargetError
 
 PathClassification = Literal["managed-region", "structural", "seed", "unmanaged"]

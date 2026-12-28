@@ -5,20 +5,21 @@ import pytest
 from src.utils.errors import KickstartError, TemplateError
 from src.utils.fs import TemplateEngine, write_file
 
+
 def test_write_file_with_path_template(tmp_path):
     template_path = tmp_path / "template.txt"
     template_path.write_text("Hello {{ name }}")
-    
+
     output_path = tmp_path / "output.txt"
     write_file(output_path, template_path, name="World")
-    
+
     assert output_path.exists()
     assert output_path.read_text() == "Hello World"
 
 def test_write_file_with_multiple_variables(tmp_path):
     output_path = tmp_path / "output.txt"
     write_file(output_path, "Hello {{ name }} from {{ place }}", name="World", place="Earth")
-    
+
     assert output_path.exists()
     assert output_path.read_text() == "Hello World from Earth"
 

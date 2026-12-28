@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import worker from "../src/index";
+import { incomingRequest } from "./incoming-request";
 import { commandExamples, defaultProjectMeta, installCommand, releaseNotes } from "../src/site/content";
 
 const defaultEnv = {
@@ -11,7 +12,7 @@ const latestVersion = defaultProjectMeta.latestVersion;
 
 describe("kickstart website worker", () => {
   it("returns health status with the served version", async () => {
-    const request = new Request("https://example.test/healthz") as Parameters<typeof worker.fetch>[0];
+    const request = incomingRequest("https://example.test/healthz");
 
     const response = await worker.fetch(request, defaultEnv);
 
@@ -24,7 +25,7 @@ describe("kickstart website worker", () => {
   });
 
   it("reports the deployed version from Worker vars in /healthz", async () => {
-    const request = new Request("https://example.test/healthz") as Parameters<typeof worker.fetch>[0];
+    const request = incomingRequest("https://example.test/healthz");
 
     const response = await worker.fetch(request, { ...defaultEnv, PROJECT_VERSION: "v9.9.9" });
 
@@ -36,9 +37,7 @@ describe("kickstart website worker", () => {
   });
 
   it("redirects the production hostname from HTTP to HTTPS", async () => {
-    const request = new Request("http://kickstart-cli.org/generate") as Parameters<
-      typeof worker.fetch
-    >[0];
+    const request = incomingRequest("http://kickstart-cli.org/generate");
 
     const response = await worker.fetch(request, defaultEnv);
 
@@ -49,9 +48,7 @@ describe("kickstart website worker", () => {
   });
 
   it("redirects www to the apex over HTTPS, keeping path and query", async () => {
-    const request = new Request("https://www.kickstart-cli.org/generate?kind=service") as Parameters<
-      typeof worker.fetch
-    >[0];
+    const request = incomingRequest("https://www.kickstart-cli.org/generate?kind=service");
 
     const response = await worker.fetch(request, defaultEnv);
 
@@ -63,9 +60,7 @@ describe("kickstart website worker", () => {
   });
 
   it("redirects HTTP www straight to the HTTPS apex in one hop", async () => {
-    const request = new Request("http://WWW.kickstart-cli.org/examples?v=1") as Parameters<
-      typeof worker.fetch
-    >[0];
+    const request = incomingRequest("http://WWW.kickstart-cli.org/examples?v=1");
 
     const response = await worker.fetch(request, defaultEnv);
 
@@ -77,7 +72,7 @@ describe("kickstart website worker", () => {
   });
 
   it("adds HSTS on the production hostname", async () => {
-    const request = new Request("https://kickstart-cli.org/") as Parameters<typeof worker.fetch>[0];
+    const request = incomingRequest("https://kickstart-cli.org/");
 
     const response = await worker.fetch(request, defaultEnv);
 
@@ -87,9 +82,7 @@ describe("kickstart website worker", () => {
   });
 
   it("serves security.txt", async () => {
-    const request = new Request("https://kickstart-cli.org/.well-known/security.txt") as Parameters<
-      typeof worker.fetch
-    >[0];
+    const request = incomingRequest("https://kickstart-cli.org/.well-known/security.txt");
 
     const response = await worker.fetch(request, defaultEnv);
     const body = await response.text();
@@ -101,7 +94,7 @@ describe("kickstart website worker", () => {
   });
 
   it("serves the SPA shell", async () => {
-    const request = new Request("https://example.test/") as Parameters<typeof worker.fetch>[0];
+    const request = incomingRequest("https://example.test/");
 
     const response = await worker.fetch(request, defaultEnv);
 
@@ -118,7 +111,7 @@ describe("kickstart website worker", () => {
   });
 
   it("renders version and repository metadata from Worker vars", async () => {
-    const request = new Request("https://example.test/release") as Parameters<typeof worker.fetch>[0];
+    const request = incomingRequest("https://example.test/release");
 
     const response = await worker.fetch(request, {
       PROJECT_VERSION: "v0.5.0",
@@ -138,7 +131,7 @@ describe("kickstart website worker", () => {
   });
 
   it("serves stylesheet assets", async () => {
-    const request = new Request("https://example.test/assets/site.css") as Parameters<typeof worker.fetch>[0];
+    const request = incomingRequest("https://example.test/assets/site.css");
 
     const response = await worker.fetch(request, defaultEnv);
 
@@ -149,7 +142,7 @@ describe("kickstart website worker", () => {
   });
 
   it("serves script assets", async () => {
-    const request = new Request(`https://example.test/assets/site.js?v=${latestVersion}`) as Parameters<typeof worker.fetch>[0];
+    const request = incomingRequest(`https://example.test/assets/site.js?v=${latestVersion}`);
 
     const response = await worker.fetch(request, defaultEnv);
     const script = await response.text();
@@ -158,11 +151,11 @@ describe("kickstart website worker", () => {
     expect(response.headers.get("content-type")).toContain("application/javascript");
     expect(response.headers.get("cache-control")).toBe("no-store");
     expect(script).toContain("navigator.clipboard");
-    expect(script).toContain('"outputHtml":"api/\\n├── Dockerfile\\n├── Makefile');
-    expect(script).not.toContain('"outputHtml":"api/\\\\n├── Dockerfile');
-    expect(script).toContain('├── <span class=\\"agent-path\\">AGENTS.md</span>');
+    expect(script).toContain(String.raw`"outputHtml":"api/\n├── Dockerfile\n├── Makefile`);
+    expect(script).not.toContain(String.raw`"outputHtml":"api/\\n├── Dockerfile`);
+    expect(script).toContain(String.raw`├── <span class=\"agent-path\">AGENTS.md</span>`);
     expect(script).toContain("kickstart create system platform --cloud aws --runtime kubernetes --knowledge none");
-    expect(script).toContain('└── docs/ <span class=\\"tree-count\\">(8 files)</span>');
+    expect(script).toContain(String.raw`└── docs/ <span class=\"tree-count\">(8 files)</span>`);
     expect(script).not.toContain("agents/recommended.md");
     expect(script).toContain("tools/");
     expect(script).not.toContain("config/tsconfig/base.json");
@@ -171,7 +164,7 @@ describe("kickstart website worker", () => {
   });
 
   it("falls back to the SPA for client-side routes", async () => {
-    const request = new Request("https://example.test/generate") as Parameters<typeof worker.fetch>[0];
+    const request = incomingRequest("https://example.test/generate");
 
     const response = await worker.fetch(request, defaultEnv);
 
@@ -180,7 +173,7 @@ describe("kickstart website worker", () => {
   });
 
   it("shows concrete generated files and component details", async () => {
-    const request = new Request("https://example.test/generate") as Parameters<typeof worker.fetch>[0];
+    const request = incomingRequest("https://example.test/generate");
 
     const response = await worker.fetch(request, defaultEnv);
 
@@ -195,7 +188,7 @@ describe("kickstart website worker", () => {
   });
 
   it("marks the agent contract in the tree and the component map", async () => {
-    const request = new Request("https://example.test/") as Parameters<typeof worker.fetch>[0];
+    const request = incomingRequest("https://example.test/");
 
     const html = await (await worker.fetch(request, defaultEnv)).text();
 
@@ -206,7 +199,7 @@ describe("kickstart website worker", () => {
   });
 
   it("leads with a copyable install command", async () => {
-    const request = new Request("https://example.test/") as Parameters<typeof worker.fetch>[0];
+    const request = incomingRequest("https://example.test/");
 
     const html = await (await worker.fetch(request, defaultEnv)).text();
 
@@ -216,7 +209,7 @@ describe("kickstart website worker", () => {
   });
 
   it("wires the example tabs to one labelled tab panel", async () => {
-    const request = new Request("https://example.test/") as Parameters<typeof worker.fetch>[0];
+    const request = incomingRequest("https://example.test/");
 
     const html = await (await worker.fetch(request, defaultEnv)).text();
 
@@ -229,7 +222,7 @@ describe("kickstart website worker", () => {
   });
 
   it("opens only the newest release note", async () => {
-    const request = new Request("https://example.test/") as Parameters<typeof worker.fetch>[0];
+    const request = incomingRequest("https://example.test/");
 
     const html = await (await worker.fetch(request, defaultEnv)).text();
 

@@ -3,12 +3,11 @@
 from dataclasses import dataclass
 from datetime import datetime
 from enum import StrEnum
-from typing import TypeAlias, TypedDict
+from typing import TypedDict
 from uuid import UUID
 
-
 TELEMETRY_STATE_SCHEMA_VERSION = 1
-TelemetryPropertyValue: TypeAlias = str | int | float | bool
+type TelemetryPropertyValue = str | int | float | bool
 
 
 class TelemetryConsent(StrEnum):

@@ -4,7 +4,6 @@ from unittest.mock import patch
 
 import pytest
 
-from src.utils.errors import DirectoryCreationError
 from src.utils.error_handling import (
     ErrorCollector,
     batch_operation_wrapper,
@@ -14,6 +13,7 @@ from src.utils.error_handling import (
     handle_template_operations,
     safe_operation_context,
 )
+from src.utils.errors import DirectoryCreationError
 
 
 def test_handle_file_operations_returns_value_on_success():
@@ -213,6 +213,5 @@ def test_ensure_directory_exists_creates_directory(tmp_path: Path):
 
 def test_ensure_directory_exists_raises_on_oserror(tmp_path: Path):
     target = tmp_path / "dir"
-    with patch("pathlib.Path.mkdir", side_effect=OSError("no space")):
-        with pytest.raises(DirectoryCreationError):
-            ensure_directory_exists(target)
+    with patch("pathlib.Path.mkdir", side_effect=OSError("no space")), pytest.raises(DirectoryCreationError):
+        ensure_directory_exists(target)

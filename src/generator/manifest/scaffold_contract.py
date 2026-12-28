@@ -1,18 +1,20 @@
 """Machine-readable scaffold contract metadata for generated projects."""
 
-from dataclasses import dataclass, field
 import json
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import cast
 
 from src import __version__
-from src.utils.errors import ManifestShapeError
 from src.generator.artifact_checks import WORKING_TREE, ContentReader
+from src.generator.manifest.manifest_schema import validate_v4_manifest
+from src.generator.manifest.manifest_types import (
+    MANIFEST_PATH as MANIFEST_PATH,
+)
 from src.generator.manifest.manifest_types import (
     JsonValue,
-    MANIFEST_PATH as MANIFEST_PATH,
-    OwnershipManifest,
     ManifestPayload,
+    OwnershipManifest,
     ParsedManifest,
     ProjectKind,
     RepoLayout,
@@ -27,8 +29,8 @@ from src.generator.manifest.manifest_types import (
     ScaffoldServiceExtensionsManifest,
     SystemScaffoldManifest,
 )
-from src.generator.manifest.manifest_schema import validate_v4_manifest
 from src.generator.manifest.ownership_plan import OwnershipRecord, ownership_from_manifest
+from src.utils.errors import ManifestShapeError
 
 # Pinned to the generating version's tag so the semantics cannot change under a manifest already written.
 SEMANTICS_REFERENCE = f"https://github.com/woud420/kickstart/blob/v{__version__}/docs/scaffold-contract.md"
@@ -52,9 +54,16 @@ def load_parsed_manifest(manifest_file: "Path", reader: ContentReader = WORKING_
     Raises ``ManifestShapeError`` with a human-readable reason.
     """
     try:
-        parsed = json.loads(reader.read_text(manifest_file))
+        content = reader.read_text(manifest_file)
     except (OSError, UnicodeDecodeError) as error:
         raise ManifestShapeError(f"unreadable manifest: {error}") from error
+    return parse_manifest_text(content)
+
+
+def parse_manifest_text(content: str) -> ParsedManifest:
+    """Parse a manifest from a reader or a captured write-plan snapshot."""
+    try:
+        parsed = json.loads(content)
     except json.JSONDecodeError as error:
         raise ManifestShapeError(f"manifest is not valid JSON: {error}") from error
     if not isinstance(parsed, dict):

@@ -13,7 +13,6 @@ from src.telemetry.state import TelemetryStateStore
 from tests.unit.model.dto.test_posthog_dto import telemetry_envelope
 from tests.unit.telemetry.sink_helpers import InMemoryTelemetrySink
 
-
 EVENT_ID = UUID("33333333-3333-4333-8333-333333333333")
 NOW = datetime(2026, 7, 19, 15, 0, tzinfo=UTC)
 

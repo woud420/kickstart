@@ -4,7 +4,7 @@ TypeScript CLI scaffold with oclif-backed commands, Bun package management, and 
 
 ## Development
 
-Use Bun and Node.js {{ typescript_node_version }} or later for development.
+Bun runs the CLI and its tooling. Node.js is not needed.
 
 ```bash
 make dev

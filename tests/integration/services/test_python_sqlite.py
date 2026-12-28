@@ -1,11 +1,11 @@
 """SQLite services keep their own seeds and declare only working support."""
 
 import ast
-from contextlib import closing
 import json
-from pathlib import Path
 import sqlite3
 import tomllib
+from contextlib import closing
+from pathlib import Path
 
 import pytest
 

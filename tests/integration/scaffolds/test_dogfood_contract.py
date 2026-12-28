@@ -1,12 +1,12 @@
 """The project's own manifest is an accurate, enforceable adoption contract."""
 
-from pathlib import Path
 import shutil
 import subprocess
 import tomllib
+from pathlib import Path
 
-from src.generator.inspection.adoption import inspect_repo
 from src.generator.exports.backstage_export import DEFAULT_OWNER, export_backstage
+from src.generator.inspection.adoption import inspect_repo
 from src.generator.manifest.scaffold_contract import MANIFEST_PATH, ScaffoldContract, load_parsed_manifest
 
 

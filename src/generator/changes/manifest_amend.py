@@ -16,16 +16,15 @@ apply leaves the old fact recorded and the same command converges.
 
 from __future__ import annotations
 
-from collections.abc import Callable
 import copy
-from dataclasses import dataclass, field
 import difflib
 import hashlib
 import json
+from collections.abc import Callable
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Literal
 
-from src.generator.inspection.docs_plan import DocsPlanTargetError, candidate_profiles, managed_scope
 from src.generator.changes.guarded_write import (
     FileSnapshot,
     check_snapshot,
@@ -33,11 +32,16 @@ from src.generator.changes.guarded_write import (
     replace_snapshot,
     snapshot_file,
 )
-from src.generator.manifest.manifest_types import ParsedManifest
+from src.generator.inspection.docs_plan import DocsPlanTargetError, candidate_profiles, managed_scope
 from src.generator.managed_docs.markers import find_fenced_region, replace_fenced_region
 from src.generator.managed_docs.projections import DocsProjection, ProjectionProfile, managed_docs_projections
+from src.generator.manifest.manifest_types import ParsedManifest
 from src.generator.manifest.scaffold_contract import MANIFEST_PATH, ScaffoldContract, manifest_project_name
-from src.generator.planning.service_capabilities import ServiceExtensionSupport, normalize_framework, service_extension_support
+from src.generator.planning.service_capabilities import (
+    ServiceExtensionSupport,
+    normalize_framework,
+    service_extension_support,
+)
 from src.utils.errors import GuardedWriteError, ManifestAmendError, ManifestShapeError, MarkerError
 from src.utils.types import JsonValue
 
@@ -202,7 +206,7 @@ class AmendPlan:
         snapshots = (self.manifest, *(region.snapshot for region in self.regions if region.snapshot is not None))
         digest = hashlib.sha256()
         for snapshot in snapshots:
-            digest.update(f"{snapshot.target}\0{hashlib.sha256(snapshot.content).hexdigest()}\n".encode("utf-8"))
+            digest.update(f"{snapshot.target}\0{hashlib.sha256(snapshot.content).hexdigest()}\n".encode())
         return digest.hexdigest()
 
     @property

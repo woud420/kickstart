@@ -3,11 +3,9 @@
 from dataclasses import dataclass
 from typing import Protocol, Unpack
 
-
 from src.cli.creation.options import CreateOptions, ServiceCreateKwargs, SystemCreateKwargs
 from src.utils.errors import UnsupportedOptionError, UnsupportedProjectTypeError
 from src.utils.types import GeneratorConfig
-
 
 SYSTEM_PROJECT_TYPES = {"system"}
 HELM_PROJECT_TYPES = SYSTEM_PROJECT_TYPES | {"service"}

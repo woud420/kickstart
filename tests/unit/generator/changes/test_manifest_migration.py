@@ -1,8 +1,8 @@
 """Manifest migration preserves history and only writes a validated snapshot."""
 
-from dataclasses import replace
 import json
 import os
+from dataclasses import replace
 from pathlib import Path
 
 import pytest

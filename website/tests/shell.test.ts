@@ -2,20 +2,21 @@ import { describe, expect, it } from "vitest";
 
 import { copyScript } from "../src/assets/copy-script";
 import worker from "../src/index";
+import { incomingRequest } from "./incoming-request";
 
 function request(path: string) {
-  return worker.fetch(new Request(`https://kickstart-cli.org${path}`) as Parameters<typeof worker.fetch>[0], {});
+  return worker.fetch(incomingRequest(`https://kickstart-cli.org${path}`), {});
 }
 
 describe("shared website shell", () => {
   it("gives the landing page and docs the same fonts, favicon, and light and dark themes", async () => {
     const home = await (await request("/")).text();
     const docs = await (await request("/docs/get-started")).text();
-    const fontLink = /<link href="(https:\/\/fonts.googleapis.com[^\"]+)" rel="stylesheet"/.exec(home)?.[1];
+    const fontLink = /<link href="(https:\/\/fonts.googleapis.com[^"]+)" rel="stylesheet"/.exec(home)?.[1];
     expect(fontLink).toContain("Atkinson+Hyperlegible");
     expect(fontLink).toContain("Geist+Mono");
     expect(docs).toContain(`href="${fontLink}"`);
-    const favicon = /<link rel="icon" href="([^\"]+)"/.exec(home)?.[1];
+    const favicon = /<link rel="icon" href="([^"]+)"/.exec(home)?.[1];
     expect(favicon).toBeDefined();
     expect(docs).toContain(`rel="icon" href="${favicon}"`);
     for (const html of [home, docs]) {
@@ -65,17 +66,18 @@ describe("shared website shell", () => {
     };
     const source = { textContent: "wrapped display", getAttribute: () => "original one-line command" };
     const status = { textContent: "" };
+    // oxlint-disable-next-line typescript/no-unsafe-call -- runs the inline copy script against a fake DOM.
     new Function("document", "navigator", "window", copyScript)(
       { querySelector: () => status, querySelectorAll: () => [button], getElementById: () => source },
-      { clipboard: { writeText: async (value: string) => { if (blocked) throw new Error("blocked"); copied = value; } } },
+      { clipboard: { writeText: async (value: string) => { if (blocked) { throw new Error("blocked"); } copied = value; } } },
       { getSelection: () => ({ selectAllChildren: () => { selected = true; } }), clearTimeout: () => {}, setTimeout: (callback: () => void) => { reset = callback; return 1; } },
     );
     expect(listener).toBeDefined();
     await listener!();
     expect(button.textContent).toBe(blocked ? "selected" : "copied");
     expect(selected).toBe(blocked);
-    if (blocked) expect(status.textContent).toContain("command is selected");
-    else expect(copied).toBe("original one-line command");
+    if (blocked) { expect(status.textContent).toContain("command is selected"); }
+    else { expect(copied).toBe("original one-line command"); }
     reset!();
     expect(button.textContent).toBe("copy");
     expect(attributes.has("data-state")).toBe(false);

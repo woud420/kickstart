@@ -8,7 +8,6 @@ import os
 from pathlib import Path
 from typing import Final
 
-
 POSTHOG_PROJECT_TOKEN_ENV: Final[str] = "POSTHOG_PUBLIC_CUSTOMER_API_TOKEN"
 DEFAULT_TARGET: Final[Path] = Path(__file__).parents[1] / "src" / "telemetry" / "_build_config.py"
 

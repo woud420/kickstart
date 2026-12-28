@@ -1,16 +1,14 @@
 """Read-only docs plan: per-scenario statuses and manifest round-trips."""
 
 import json
+import re
 from dataclasses import replace
 from pathlib import Path
-import re
 from typing import get_args
 
 import pytest
 
 from src.generator.inspection.docs_plan import DocsPlanTargetError, PlanStatus, inspect_docs
-from src.generator.planning.layouts import render_architecture_layout, service_directories
-from src.generator.manifest.managed_artifacts import ALL_MANAGED_DOCS
 from src.generator.managed_docs.markers import begin_marker
 from src.generator.managed_docs.projections import (
     PROFILE_DEFAULT,
@@ -20,7 +18,9 @@ from src.generator.managed_docs.projections import (
     managed_docs_projections,
     scaffold_docs_projections,
 )
+from src.generator.manifest.managed_artifacts import ALL_MANAGED_DOCS
 from src.generator.manifest.scaffold_contract import ScaffoldArtifacts, ScaffoldContract
+from src.generator.planning.layouts import render_architecture_layout, service_directories
 from src.utils.errors import ManifestShapeError
 
 REPO_ROOT = Path(__file__).resolve().parents[4]

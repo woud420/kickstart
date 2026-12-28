@@ -1,6 +1,8 @@
-import { defaultProjectMeta, type ProjectMeta } from "../site/content";
+import { defaultProjectMeta } from '../site/content';
+import type { ProjectMeta } from '../site/content';
 import { escapeHtml, formatCommand } from "../site/format";
-import { docGroups, docPath, documentationPages, type DocBlock, type DocPage } from "./content";
+import { docGroups, docPath, documentationPages } from './content';
+import type { DocBlock, DocPage } from './content';
 import { renderCopyButton, renderPageHead, renderPageScripts, renderSiteHeader } from "../site/shell";
 import { docsOrigin, markdownPath } from "./markdown";
 
@@ -21,8 +23,8 @@ function blockHtml(block: DocBlock, id: string): string {
     case "paragraph": return `<p>${inline(block.text)}</p>`;
     case "code": {
       const display = block.value.split("\n").map((line) => {
-        if (line.startsWith("kickstart create ") && !line.endsWith(" --help")) return formatCommand(line);
-        if (line.startsWith("curl ") && line.length > 85) return line.replace(" https:", " \\\n  https:").replace(" | ", " \\\n  | ");
+        if (line.startsWith("kickstart create ") && !line.endsWith(" --help")) { return formatCommand(line); }
+        if (line.startsWith("curl ") && line.length > 85) { return line.replace(" https:", " \\\n  https:").replace(" | ", " \\\n  | "); }
         return line;
       }).join("\n");
       return `<div class="docs-code"><div class="docs-code-head"><span>${escapeHtml(block.label)}</span>${renderCopyButton(id, `Copy ${block.label.toLowerCase()}`)}</div><pre><code id="${id}" data-copy="${escapeHtml(block.value)}">${escapeHtml(display)}</code></pre></div>`;

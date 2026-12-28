@@ -126,9 +126,22 @@ Findings do not stop the other regions from being written.
 | --- | --- |
 | 0 | No finding: after the run (or, for a dry run, after `--apply`) nothing is left for the managed docs. Includes nothing to do. |
 | 1 | At least one finding remains; this command does not fix it. Every other region was written (`--apply`) or would be (dry run). |
-| 2 | Usage error, no report: `--check` with `--apply`, a missing target, a missing or invalid manifest (this command needs a valid one), a Worker manifest without `project.language` (record it with `kickstart migrate --language`), a manifest that cannot record created docs (a symlink, or changed while planning), or a failed write. |
+| 2 | Usage error, no report: `--check` with `--apply`, a missing target, a missing, invalid, symlinked or stale manifest, a Worker manifest without `project.language` (record it with `kickstart migrate --language`), or a failed write. |
 
 ## Apply contract
+
+The manifest snapshot used to plan a run authorizes every write, even when
+the manifest itself is absent from `writes`. Before the first write, `--apply`
+checks that the manifest still has the same identity and bytes. Both the
+manifest and its `.kickstart` directory must be free of symlinks. If a
+project has since marked a doc as `seed`, the run stops without changing
+any file.
+
+Kickstart repeats the check immediately before each atomic replacement
+and before creating each directory or doc. If ownership changes between
+writes, the run stops at the next check and reports which regions it
+already replaced. Rerun the command to plan against the new ownership.
+These checks do not lock the project against concurrent writers.
 
 Writes reuse the [migration apply contract](manifest-migration.md#apply-contract):
 each planned file's bytes and identity are captured, every snapshot is checked
@@ -140,16 +153,17 @@ which, and rerunning the command finishes the rest. A second `--apply` writes
 nothing.
 
 The created docs and the manifest that records them are one unit, written
-after the regions. Before the first write, the manifest snapshot is checked
-and every doc to create is checked to be still absent below plain directories,
+after the regions. Before the first write, every doc to create is also
+checked to be still absent below plain directories,
 so a doc that appeared since planning writes nothing. Each doc is created
 exclusively, so a file that appears meanwhile is never overwritten. The new
 manifest is validated against schema 4.0 and written last, through the
 snapshot guard. If any part of the unit fails, the docs and directories the
-run created are removed again, directories only while empty; the error says
-that the manifest is unchanged, which regions were re-rendered, and anything
-that could not be removed. The regions stay independent of the unit. For a
-manifest without ownership records the unit is the created docs alone.
+run created are removed again, directories only while empty. The error
+reports the manifest state, the regions already re-rendered and anything
+that could not be removed. Kickstart leaves another writer's manifest
+changes intact. The regions stay independent of the unit. For a manifest
+without ownership records the unit is the created docs alone.
 
 ## JSON
 

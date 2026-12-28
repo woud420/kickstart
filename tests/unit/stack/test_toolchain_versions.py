@@ -21,8 +21,8 @@ def test_python_matrix_is_contiguous_oldest_first() -> None:
 
 
 def test_pyproject_bound_and_docker_tag_derive_from_the_matrix() -> None:
-    assert (PYTHON_MIN_VERSION, PYTHON_LATEST_VERSION) == (PYTHON_MATRIX[0], PYTHON_MATRIX[-1])
-    assert PYTHON_REQUIRES == f">={PYTHON_MATRIX[0]},<3.{_minor(PYTHON_MATRIX[-1]) + 1}"
+    assert (PYTHON_MATRIX[0], PYTHON_MATRIX[-1]) == (PYTHON_MIN_VERSION, PYTHON_LATEST_VERSION)
+    assert f">={PYTHON_MATRIX[0]},<3.{_minor(PYTHON_MATRIX[-1]) + 1}" == PYTHON_REQUIRES
     assert PYTHON_DOCKER_TAG.startswith(f"{PYTHON_LATEST_VERSION}-slim-")
 
 

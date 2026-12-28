@@ -1,11 +1,12 @@
 from contextlib import contextmanager
 from types import SimpleNamespace
+from unittest.mock import call, patch
 
 import pytest
-from unittest.mock import patch, call
-from src.generator.lib import LibraryGenerator, CLIGenerator
-from src.utils.errors import ProjectCreationError, LanguageNotSupportedError
+
+from src.generator.lib import CLIGenerator, LibraryGenerator
 from src.generator.managed_docs.projections import architecture_title
+from src.utils.errors import LanguageNotSupportedError, ProjectCreationError
 
 
 @pytest.fixture

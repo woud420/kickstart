@@ -8,12 +8,13 @@ regular files are captured; symlinks are refused. The replacement keeps the
 original permission bits, and the temporary file is removed on failure.
 """
 
-from contextlib import suppress
-from dataclasses import dataclass, field
 import os
-from pathlib import Path
 import stat
 import tempfile
+from collections.abc import Callable
+from contextlib import suppress
+from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Literal
 
 from src.generator.manifest.manifest_types import MANIFEST_PATH
@@ -65,14 +66,19 @@ def check_snapshot(snapshot: FileSnapshot) -> None:
     """Fail unless the file still has the identity and bytes the plan read."""
     try:
         identity = regular_file_identity(snapshot.path, snapshot.target)
-        if identity != snapshot.identity or snapshot.path.read_bytes() != snapshot.content:
-            raise GuardedWriteError(f"{snapshot.target} changed since planning; make a new plan")
+        if identity == snapshot.identity and snapshot.path.read_bytes() == snapshot.content:
+            return
+    except GuardedWriteError as error:
+        raise GuardedWriteError(f"{error}; make a new plan") from error
     except OSError as error:
-        raise GuardedWriteError(f"cannot read {snapshot.target}: {error}") from error
+        raise GuardedWriteError(f"cannot read {snapshot.target}: {error}; make a new plan") from error
+    raise GuardedWriteError(f"{snapshot.target} changed since planning; make a new plan")
 
 
-def replace_snapshot(snapshot: FileSnapshot, content: bytes, *, temp_prefix: str) -> Literal["applied", "unchanged"]:
-    """Atomically replace a planned file with new content if it still matches its snapshot."""
+def replace_snapshot(
+    snapshot: FileSnapshot, content: bytes, *, temp_prefix: str, before_replace: Callable[[], None] | None = None
+) -> Literal["applied", "unchanged"]:
+    """Recheck the file and any separate authorization after staging, immediately before replacement."""
     path = snapshot.path
     temporary: Path | None = None
     try:
@@ -89,6 +95,8 @@ def replace_snapshot(snapshot: FileSnapshot, content: bytes, *, temp_prefix: str
             os.fsync(handle.fileno())
         os.chmod(temporary, stat.S_IMODE(path.stat().st_mode))
         check_snapshot(snapshot)
+        if before_replace is not None:
+            before_replace()
         os.replace(temporary, path)
     except OSError as error:
         raise GuardedWriteError(f"cannot replace {snapshot.target}: {error}") from error

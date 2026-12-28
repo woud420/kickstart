@@ -1,8 +1,9 @@
 from copy import deepcopy
+from unittest.mock import MagicMock, patch
 
 import pytest
-from unittest.mock import patch, MagicMock
-from src.api import create_service, create_frontend, create_lib, create_cli, create_system
+
+from src.api import create_cli, create_frontend, create_lib, create_service, create_system
 
 
 @patch("src.api.ServiceGenerator")

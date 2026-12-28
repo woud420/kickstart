@@ -1,7 +1,7 @@
 import errno
 import json
-from pathlib import Path
 import sys
+from pathlib import Path
 
 import pytest
 
@@ -41,6 +41,7 @@ def _report(root: Path):
 
 def test_report_retains_dated_context_and_consistent_runtime_and_prewarm_counts(tmp_path: Path) -> None:
     from dataclasses import asdict
+
     from scripts.generated_eval_report import write_report
 
     report = _report(tmp_path)
@@ -161,6 +162,7 @@ def test_provenance_marks_unavailable_source_state_as_unknown(monkeypatch) -> No
 
 def test_report_records_opt_in_cleanup_and_affected_component_count(tmp_path: Path) -> None:
     from dataclasses import replace
+
     from scripts.generated_eval_report import write_report
 
     report = _report(tmp_path)
@@ -176,6 +178,7 @@ def test_report_records_opt_in_cleanup_and_affected_component_count(tmp_path: Pa
 
 def test_cleanup_warnings_are_persisted_without_changing_completed_test_counts(tmp_path: Path) -> None:
     from dataclasses import replace
+
     from scripts.generated_eval_report import write_report
 
     report = _report(tmp_path)

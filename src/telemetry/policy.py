@@ -8,7 +8,6 @@ from src.model.dto.telemetry import EffectiveTelemetry, TelemetryConsent, Teleme
 from src.telemetry.state import TelemetryStateStore
 from src.utils.errors import TelemetryStateError
 
-
 _TRUTHY_VALUES = {"1", "true", "yes", "on"}
 
 

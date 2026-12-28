@@ -1,8 +1,8 @@
 from __future__ import annotations
 
 import difflib
+from collections.abc import Iterable
 from pathlib import Path
-from typing import Iterable
 
 
 def _collect_tree_entries(root: Path) -> tuple[set[str], set[str]]:

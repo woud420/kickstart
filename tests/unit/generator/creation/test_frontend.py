@@ -4,8 +4,8 @@ from unittest.mock import call, patch
 import pytest
 
 from src.generator.frontend import FrontendGenerator
-from src.utils.errors import ProjectCreationError
 from src.generator.managed_docs.projections import architecture_title
+from src.utils.errors import ProjectCreationError
 
 
 @pytest.fixture

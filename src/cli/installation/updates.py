@@ -75,7 +75,7 @@ def managed_layout_handoff(
             else unknown_failure(CliUpgradeErrorCategory.INTERRUPTED)
         )
         raise
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001
         print(f"[red]✖ Update failed: {escape(str(exc))}")
         if phase is HandoffPhase.ACTIVATE and handoff is not None:
             print("  The previous installation was left in place.")

@@ -1,12 +1,12 @@
 from src.generator.base import BaseGenerator
-from src.utils.github import create_repo
-from src.stack.registry import stack_registry
-from src.stack.types import SystemSelection
-from src.generator.planning.layouts import system_directories
 from src.generator.manifest.scaffold_contract import SYSTEM_CHILD_MANIFEST_GLOBS, ScaffoldArtifacts, ScaffoldContract
+from src.generator.planning.layouts import system_directories
+from src.generator.planning.template_plan import TemplatePlan
 from src.generator.specs import SystemSpec
 from src.generator.system_membership import place_project
-from src.generator.planning.template_plan import TemplatePlan
+from src.stack.registry import stack_registry
+from src.stack.types import SystemSelection
+from src.utils.github import create_repo
 from src.utils.types import GeneratorConfig, TemplateValue
 
 
@@ -66,18 +66,18 @@ class SystemGenerator(BaseGenerator):
         place_project(self.project, "system", gh=self.gh)
 
         directories = system_directories(selection)
-        
+
         template_vars = self._template_vars()
         template_plan = TemplatePlan.from_templates(selection.templates, template_vars)
-        
+
         success_message: str = (
             f"System '{self.name}' scaffolded as a monorepo for {selection.runtime_label} "
             f"with {selection.artifact_label} artifacts in '{self.project}'."
         )
-        
+
         def github_create_fn() -> bool | None:
             return create_repo(self.name) if self.gh else None
-        
+
         self.execute_create_flow(
             directories=directories,
             template_plan=template_plan,
@@ -95,7 +95,7 @@ class SystemGenerator(BaseGenerator):
             additional_setup_fn=self._setup_system_specific,
             github_create_fn=github_create_fn if self.gh else None
         )
-    
+
     def _setup_system_specific(self) -> bool:
         if self.selection.uses_kubernetes:
             if self.helm:

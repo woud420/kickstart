@@ -24,16 +24,16 @@ the template is the intended response.
 from __future__ import annotations
 
 import argparse
-from dataclasses import dataclass
 import json
 import os
-from pathlib import Path
 import re
 import shutil
 import subprocess
 import sys
 import tempfile
 import time
+from dataclasses import dataclass
+from pathlib import Path
 
 from scripts.generated_make_test_eval import eval_environment
 
@@ -194,11 +194,19 @@ DEFAULT_CASES: tuple[BootstrapCase, ...] = (
         slug="typescript-service-sqlite",
         args=("create", "service", "local-api", "--lang", "typescript", "--database", "sqlite"),
     ),
+    BootstrapCase(
+        slug="typescript-service-mysql",
+        args=("create", "service", "orders-api", "--lang", "typescript", "--database", "mysql"),
+    ),
     BootstrapCase(slug="typescript-cli", args=("create", "cli", "ops-tool", "--lang", "typescript")),
     BootstrapCase(slug="rust-cli", args=("create", "cli", "ops-tool", "--lang", "rust")),
     BootstrapCase(
         slug="rust-service-sqlite",
         args=("create", "service", "local-api", "--lang", "rust", "--database", "sqlite"),
+    ),
+    BootstrapCase(
+        slug="rust-service-mysql",
+        args=("create", "service", "orders-api", "--lang", "rust", "--database", "mysql"),
     ),
     BootstrapCase(
         slug="python-service-minimal",

@@ -1,6 +1,5 @@
 """Kickstart application registration and root command entrypoints."""
 
-from typing import Optional
 
 import typer
 from rich import print
@@ -12,12 +11,11 @@ from src.cli.drift import drift
 from src.cli.exports import export_app
 from src.cli.inspection import adopt, plan
 from src.cli.installation.commands import install, uninstall
+from src.cli.installation.updates import managed_layout_handoff, upgrade
 from src.cli.migrate import migrate
 from src.cli.ownership import ownership
 from src.cli.telemetry import telemetry_app
-from src.cli.installation.updates import managed_layout_handoff, upgrade
 from src.utils.handoff import HANDOFF_COMMAND
-
 
 app: typer.Typer = typer.Typer(help="kickstart: Full-stack project scaffolding CLI")
 app.add_typer(telemetry_app, name="telemetry")
@@ -34,7 +32,7 @@ def _print_version_and_exit(value: bool) -> None:
 
 @app.callback()
 def _root_options(
-    version: Optional[bool] = typer.Option(
+    version: bool | None = typer.Option(
         None,
         "--version",
         callback=_print_version_and_exit,

@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
+from itertools import pairwise
 from typing import Literal
 
 from src.utils.errors import MarkerError
@@ -187,7 +188,7 @@ def _validated_regions(text: str) -> dict[tuple[MarkerStyle, str], FencedRegion]
         spans.append((begin.start, end.end, artifact_id))
 
     spans.sort()
-    for (_, previous_end, previous_id), (next_start, _, next_id) in zip(spans, spans[1:]):
+    for (_, previous_end, previous_id), (next_start, _, next_id) in pairwise(spans):
         if next_start < previous_end:
             raise MarkerError(f"kickstart regions '{previous_id}' and '{next_id}' overlap")
     return regions

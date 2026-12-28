@@ -12,7 +12,6 @@ from typing import Final
 
 from scripts.embed_posthog_token import is_public_project_token
 
-
 BUILD_CONFIG_SUFFIX: Final[str] = "src/telemetry/_build_config.py"
 TOKEN_NAME: Final[str] = "EMBEDDED_POSTHOG_PROJECT_TOKEN"
 

@@ -4,7 +4,6 @@ from unittest.mock import patch
 
 from typer.testing import CliRunner
 
-
 from src.cli.main import app
 from src.utils.errors import ExtensionError
 

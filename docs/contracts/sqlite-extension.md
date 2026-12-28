@@ -113,17 +113,15 @@ Rust container services follow the same contract with a synchronous client.
 TypeScript container services follow the same contract with these
 language-specific choices.
 
-The service runs on Bun (`make dev`, `make run` and the Docker image), and its
-Vitest suite runs on Node.js. The client uses
+The service (`make dev`, `make run` and the Docker image) and its Vitest suite
+both run on Bun. The client uses
 [`node:sqlite`](https://nodejs.org/api/sqlite.html), the synchronous SQLite
-module built into both; Bun lists it as
+module that Bun lists as
 [fully implemented](https://bun.com/docs/runtime/nodejs-compat). No npm package
 or native build is added. `better-sqlite3` is not used because Bun refuses to
-load it ([oven-sh/bun#4290](https://github.com/oven-sh/bun/issues/4290)), so
-tests on Node.js would pass while the service failed at runtime. `bun:sqlite`
-exists only in Bun and would move the tests off Node.js. Tests need Node.js
-22.13 or later, where `node:sqlite` needs no flag. With no dependency to
-declare, the recorded-fact check finds `src/clients/database.ts`.
+load it ([oven-sh/bun#4290](https://github.com/oven-sh/bun/issues/4290)). With
+no dependency to declare, the recorded-fact check finds
+`src/clients/database.ts`.
 
 `env.SQLITE_PATH` in `src/config/env.ts` is a non-blank string loaded from
 `SQLITE_PATH`, default `data/app.sqlite3`; Bun loads `.env` when it runs the

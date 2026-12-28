@@ -34,12 +34,12 @@ _SERVICE_EXTENSION_SUPPORT: dict[tuple[str, str, str], ServiceExtensionSupport] 
         auth=IMPLEMENTED_AUTH_EXTENSIONS,
     ),
     ("rust", "container", "default"): ServiceExtensionSupport(
-        databases=("sqlite",),
+        databases=("sqlite", "mysql"),
         caches=IMPLEMENTED_CACHE_EXTENSIONS,
         auth=IMPLEMENTED_AUTH_EXTENSIONS,
     ),
     ("typescript", "container", "default"): ServiceExtensionSupport(
-        databases=("postgres", "sqlite"),
+        databases=IMPLEMENTED_DATABASE_EXTENSIONS,
         auth=IMPLEMENTED_AUTH_EXTENSIONS,
     ),
 }

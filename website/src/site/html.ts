@@ -1,17 +1,5 @@
-import {
-  commandExamples,
-  defaultProjectMeta,
-  installCommand,
-  installNotes,
-  installPlatforms,
-  isNotPoints,
-  isPoints,
-  type GeneratedComponent,
-  type PositioningPoint,
-  type ProjectMeta,
-  type ReleaseNote,
-  releaseNotes,
-} from "./content";
+import { commandExamples, defaultProjectMeta, installCommand, installNotes, installPlatforms, isNotPoints, isPoints, releaseNotes } from './content';
+import type { GeneratedComponent, PositioningPoint, ProjectMeta, ReleaseNote } from './content';
 import { escapeHtml, exampleTree, formatCommand, renderOutputTreeHtml } from "./format";
 import { renderCopyButton, renderPageHead, renderPageScripts, renderSiteHeader } from "./shell";
 
@@ -37,7 +25,7 @@ function lineCount(text: string): number {
 const commandLines = Math.max(...commandExamples.map((example) => lineCount(formatCommand(example.command))));
 const shapeLines = Math.max(...commandExamples.map((example) => lineCount(exampleTree(example))));
 
-function renderPositioningPoints(points: PositioningPoint[]): string {
+function renderPositioningPoints(points: Array<PositioningPoint>): string {
   return points
     .map(
       (point) => `
@@ -71,7 +59,7 @@ function currentReleaseNote(meta: ProjectMeta): ReleaseNote {
   };
 }
 
-function releaseNotesFor(meta: ProjectMeta): ReleaseNote[] {
+function releaseNotesFor(meta: ProjectMeta): Array<ReleaseNote> {
   if (releaseNotes.some((entry) => entry.version === meta.latestVersion)) {
     return releaseNotes;
   }
@@ -91,7 +79,7 @@ function renderInlineCode(text: string): string {
     .join("");
 }
 
-function renderReleaseHighlights(highlights: string[]): string {
+function renderReleaseHighlights(highlights: Array<string>): string {
   return highlights.map((highlight) => `<li>${renderInlineCode(highlight)}</li>`).join("");
 }
 
@@ -123,7 +111,7 @@ function releaseMetaText(meta: ProjectMeta): string {
   return `Support starts at v${meta.supportedFrom}.`;
 }
 
-function renderComponentMap(components: GeneratedComponent[]): string {
+function renderComponentMap(components: Array<GeneratedComponent>): string {
   return components
     .map(
       (component) => `
@@ -137,7 +125,7 @@ function renderComponentMap(components: GeneratedComponent[]): string {
 
 function renderBreakableCommand(command: string): string {
   return escapeHtml(command)
-    .replace(/([^:/])\/(?=[^/])/g, "$1/<wbr>")
+    .replaceAll(/([^:/])\/(?=[^/])/g, "$1/<wbr>")
     .replace(/ \| (\S+)$/, ' <span class="nowrap">| $1</span>');
 }
 

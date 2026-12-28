@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import worker from "../src/index";
+import { incomingRequest } from "./incoming-request";
 
 const token = "a".repeat(64);
 const expiresAt = Date.UTC(2026, 0, 1);
@@ -14,7 +15,7 @@ const env = {
 
 async function request(path: string, options: RequestInit = {}, bindings = env) {
   return worker.fetch(
-    new Request(`https://kickstart-site.polarcoordinates.workers.dev${path}`, options) as Parameters<typeof worker.fetch>[0],
+    incomingRequest(`https://kickstart-site.polarcoordinates.workers.dev${path}`, options),
     bindings,
   );
 }
@@ -69,14 +70,14 @@ describe("workers.dev deployment access", () => {
     "kickstart-site.polarcoordinates.workers.dev.",
   ])("protects provider hostname %s too", async (hostname) => {
     const response = await worker.fetch(
-      new Request(`https://${hostname}/`) as Parameters<typeof worker.fetch>[0], env,
+      incomingRequest(`https://${hostname}/`), env,
     );
     expect(response.status).toBe(404);
   });
 
   it("keeps the public custom domain accessible without a token", async () => {
     const response = await worker.fetch(
-      new Request("https://kickstart-cli.org/") as Parameters<typeof worker.fetch>[0], env,
+      incomingRequest("https://kickstart-cli.org/"), env,
     );
     expect(response.status).toBe(200);
     expect(await response.text()).toContain("kickstart");

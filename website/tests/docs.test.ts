@@ -6,9 +6,10 @@ import { describe, expect, it } from "vitest";
 import { docPath, documentationPages } from "../src/docs/content";
 import { renderDocHtml } from "../src/docs/html";
 import worker from "../src/index";
+import { incomingRequest } from "./incoming-request";
 
 function request(path: string) {
-  return worker.fetch(new Request(`https://kickstart-cli.org${path}`) as Parameters<typeof worker.fetch>[0], {});
+  return worker.fetch(incomingRequest(`https://kickstart-cli.org${path}`), {});
 }
 
 describe("documentation", () => {
@@ -58,7 +59,7 @@ describe("documentation", () => {
     expect(new Set(documentationPages.map((page) => page.slug)).size).toBe(documentationPages.length);
     for (const page of documentationPages) {
       expect(page.sources.length).toBeGreaterThan(0);
-      for (const source of page.sources) expect(existsSync(resolve("..", source)), source).toBe(true);
+      for (const source of page.sources) { expect(existsSync(resolve("..", source)), source).toBe(true); }
       expect(new Set(page.sections.map((section) => section.id)).size).toBe(page.sections.length);
     }
   });

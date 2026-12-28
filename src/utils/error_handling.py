@@ -5,12 +5,12 @@ managers, and utilities to eliminate duplication across the codebase. The
 exception types themselves live in `src.utils.errors`.
 """
 
-import logging
 import functools
+import logging
 from collections.abc import Callable, Generator, Sequence
 from contextlib import contextmanager
 from pathlib import Path
-from typing import ParamSpec, TypeVar
+
 from src.utils.errors import DirectoryCreationError
 from src.utils.logger import warn
 
@@ -27,12 +27,9 @@ __all__ = [
     "ensure_directory_exists",
 ]
 
-P = ParamSpec("P")
-R = TypeVar("R")
-T = TypeVar("T")
 
 
-def handle_file_operations(
+def handle_file_operations[**P, R](
     default_return: R,
     log_errors: bool = True
 ) -> Callable[[Callable[P, R]], Callable[P, R]]:
@@ -50,7 +47,7 @@ def handle_file_operations(
     return decorator
 
 
-def handle_template_operations(
+def handle_template_operations[**P, R](
     default_return: R,
     log_errors: bool = True
 ) -> Callable[[Callable[P, R]], Callable[P, R]]:
@@ -72,7 +69,7 @@ def handle_template_operations(
     return decorator
 
 
-def handle_http_operations(
+def handle_http_operations[**P, R](
     operation_name: str,
     default_return: R,
     log_errors: bool = True
@@ -165,7 +162,7 @@ class ErrorCollector:
             warn(f"{self.operation_name} errors: {error_list}")
 
 
-def batch_operation_wrapper(
+def batch_operation_wrapper[T](
     items: Sequence[T],
     operation_func: Callable[[T], bool],
     operation_name: str,
@@ -184,7 +181,7 @@ def batch_operation_wrapper(
                 logger.debug(f"[{operation_name}] Success: {item_name}")
             else:
                 collector.add_error(f"Operation failed for {item_name}")
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001
             collector.add_error(f"Exception processing {item_name}: {e}")
 
     collector.log_summary()

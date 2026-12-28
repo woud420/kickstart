@@ -2,12 +2,11 @@
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from pathlib import Path
-import re
 
 from scripts.template_wiring_audit import TEMPLATE_ROOT, _active_templates, _referenced_templates, _template_files
-
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 SOURCE_ROOTS = ("src", "scripts", "ci", "tests")

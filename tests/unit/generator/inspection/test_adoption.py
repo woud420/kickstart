@@ -1,14 +1,13 @@
 """Tiered adoption check: Level 1 conformant, Level 2 managed."""
 
-from dataclasses import replace
 import json
-from pathlib import Path
 import re
+from dataclasses import replace
+from pathlib import Path
 
 import pytest
 
 import src.generator.inspection.adoption as adoption
-
 from src.generator.inspection.adoption import (
     LEVEL1_ARTIFACTS,
     MANIFEST_PATH,
@@ -17,9 +16,9 @@ from src.generator.inspection.adoption import (
     AdoptionTargetError,
     inspect_repo,
 )
-from src.generator.manifest.manifest_types import RepoLayout
 from src.generator.managed_docs.markers import fence
 from src.generator.managed_docs.projections import scaffold_docs_projections
+from src.generator.manifest.manifest_types import RepoLayout
 from src.generator.manifest.scaffold_contract import ScaffoldArtifacts, ScaffoldContract
 
 REPO_ROOT = Path(__file__).resolve().parents[4]

@@ -12,10 +12,10 @@ export function escapeHtml(value: string): string {
 interface TreeNode {
   name: string;
   isDir: boolean;
-  children: TreeNode[];
+  children: Array<TreeNode>;
 }
 
-function buildTree(paths: string[]): TreeNode[] {
+function buildTree(paths: Array<string>): Array<TreeNode> {
   const root: TreeNode = { name: "", isDir: true, children: [] };
   for (const path of paths) {
     const parts = path.replace(/\/$/, "").split("/");
@@ -44,11 +44,11 @@ function label(node: TreeNode): string {
   return node.isDir ? `${node.name}/` : node.name;
 }
 
-function visibleChildren(node: TreeNode): TreeNode[] {
+function visibleChildren(node: TreeNode): Array<TreeNode> {
   return collapses(node) ? visibleChildren(node.children[0]) : node.children;
 }
 
-function leaves(node: TreeNode): TreeNode[] {
+function leaves(node: TreeNode): Array<TreeNode> {
   return node.children.length === 0 ? [node] : node.children.flatMap(leaves);
 }
 
@@ -58,7 +58,7 @@ function summary(node: TreeNode): string {
   return ` (${contents.length} ${noun})`;
 }
 
-function renderLines(nodes: TreeNode[], prefix: string, depthLeft: number): string[] {
+function renderLines(nodes: Array<TreeNode>, prefix: string, depthLeft: number): Array<string> {
   return nodes.flatMap((node, index) => {
     const isLast = index === nodes.length - 1;
     const children = visibleChildren(node);
@@ -74,7 +74,7 @@ export function projectNameFromCommand(command: string): string {
   return command.split(/\s+/)[3] ?? "project";
 }
 
-export function renderOutputTree(projectName: string, paths: string[], maxDepth = Infinity): string {
+export function renderOutputTree(projectName: string, paths: Array<string>, maxDepth = Infinity): string {
   return [`${projectName}/`, ...renderLines(buildTree(paths), "", maxDepth)].join("\n");
 }
 

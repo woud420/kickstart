@@ -10,13 +10,13 @@
   },
   "scripts": {
     "dev": "wrangler dev",
-    "deploy": "wrangler deploy",
-    "test": "vitest run",
-    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "deploy": "bun --bun wrangler deploy",
+    "test": "bun --bun vitest run --dir tests",
+    "typecheck": "bun --bun tsc -p tsconfig.json --noEmit",
     "lint": "bun --bun oxlint . --deny-warnings",
     "lint:fix": "bun --bun oxlint . --fix",
-    "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format": "bun --bun prettier --write .",
+    "format:check": "bun --bun prettier --check ."
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^4.20260405.1",
@@ -27,7 +27,7 @@
     "prettier": "^3.4.2",
     "typescript": "npm:@typescript/typescript6@{{ typescript_compat_version }}",
     "tsrs": "{{ tsrs_version }}",
-    "vitest": "^3.0.0",
+    "vitest": "^{{ vitest_version }}",
     "wrangler": "^4.80.0"
   }
 }

@@ -5,7 +5,6 @@ from dataclasses import dataclass
 import yaml
 from yaml.nodes import MappingNode, Node, ScalarNode
 
-
 _STANDARD_JOBS = {
     ".github/workflows/ci.yml": "check",
     ".github/workflows/build.yml": "workspace",

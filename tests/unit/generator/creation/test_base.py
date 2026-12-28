@@ -1,8 +1,11 @@
-import pytest
 import json
+from unittest.mock import patch
+
+import pytest
+
 from src.generator.base import BaseGenerator
 from src.generator.manifest.scaffold_contract import ScaffoldArtifacts, ScaffoldContract
-from unittest.mock import patch
+
 
 @pytest.fixture
 def base_generator():

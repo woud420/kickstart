@@ -3,10 +3,10 @@
 import ast
 import json
 import os
-from pathlib import Path
 import subprocess
 import sys
 import tomllib
+from pathlib import Path
 
 import pytest
 
@@ -72,8 +72,6 @@ def test_python_mysql_generation_records_the_database_and_writes_its_seeds(
 @pytest.mark.parametrize(
     "language,runtime,framework",
     [
-        ("typescript", "container", None),
-        ("rust", "container", None),
         ("go", "container", None),
         ("cpp", "container", None),
         ("python", "container", "minimal"),

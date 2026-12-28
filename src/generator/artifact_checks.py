@@ -1,7 +1,7 @@
 """Shared structural facts for read-only managed-artifact consumers."""
 
-from pathlib import Path
 import re
+from pathlib import Path
 from typing import Protocol
 
 

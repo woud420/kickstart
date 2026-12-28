@@ -3,24 +3,22 @@
 from __future__ import annotations
 
 import argparse
-from concurrent.futures import ThreadPoolExecutor, as_completed
-from dataclasses import asdict, dataclass
-from datetime import UTC, datetime
 import json
 import os
 import platform
-from pathlib import Path
-import signal
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
 import time
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from dataclasses import asdict, dataclass
+from datetime import UTC, datetime
+from pathlib import Path
 from typing import cast
 from uuid import uuid4
 
-
-from scripts.generated_eval_workspaces import target_groups
 from scripts.generated_eval_report import (
     DependencyMode,
     GeneratedEvalReport,
@@ -28,6 +26,7 @@ from scripts.generated_eval_report import (
     RunProvenance,
     write_report,
 )
+from scripts.generated_eval_workspaces import target_groups
 
 
 @dataclass(frozen=True)

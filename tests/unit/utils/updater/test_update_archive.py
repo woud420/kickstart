@@ -1,12 +1,14 @@
 """Focused updater checks."""
 
 from __future__ import annotations
+
 import io
 import tarfile
 from pathlib import Path
-import pytest
-from src.utils import updater
 
+import pytest
+
+from src.utils import updater
 from tests.unit.utils.updater.helpers import release_archive
 
 

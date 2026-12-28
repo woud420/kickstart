@@ -5,8 +5,8 @@ from unittest.mock import patch
 
 import pytest
 
-from src.cli.main import app
 from src.cli.installation.updates import upgrade
+from src.cli.main import app
 from src.model.dto.telemetry import (
     CliUpgradeChecksumStatus,
     CliUpgradeErrorCategory,
@@ -99,11 +99,13 @@ def test_handoff_command_is_hidden_from_help(runner):
 def test_handoff_activate_phase_repairs_layout_then_execs_finalize(runner, tmp_path, handoff_chain):
     stage_dir, handoff = _stage_with_manifest(tmp_path)
 
-    with patch("src.cli.installation.updates.capture_cli_upgrade_terminal") as capture:
-        with pytest.raises(handoff_chain.replaced) as replaced:
-            runner.invoke(
-                app, [HANDOFF_COMMAND, "--stage-dir", str(stage_dir), "--phase", "activate"], catch_exceptions=False
-            )
+    with (
+        patch("src.cli.installation.updates.capture_cli_upgrade_terminal") as capture,
+        pytest.raises(handoff_chain.replaced) as replaced,
+    ):
+        runner.invoke(
+            app, [HANDOFF_COMMAND, "--stage-dir", str(stage_dir), "--phase", "activate"], catch_exceptions=False
+        )
 
     capture.assert_not_called()
     assert replaced.value.result.outcome is CliUpgradeOutcome.REPAIRED

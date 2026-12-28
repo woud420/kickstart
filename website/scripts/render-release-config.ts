@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 
 import { defaultProjectMeta } from "../src/site/content";
+import { nodeProcess } from "./node-process";
 
 interface ReleaseConfig {
   domain: string;
@@ -25,7 +26,7 @@ const defaultConfig = {
   supportedFrom: defaultProjectMeta.supportedFrom,
 };
 
-function argumentValue(args: string[], name: string): string | undefined {
+function argumentValue(args: Array<string>, name: string): string | undefined {
   const prefix = `${name}=`;
   const inline = args.find((arg) => arg.startsWith(prefix));
 
@@ -64,7 +65,7 @@ function tomlString(value: string): string {
 }
 
 export function resolveReleaseConfig(
-  args: string[],
+  args: Array<string>,
   env: Record<string, string | undefined>,
 ): ReleaseConfig {
   const repositoryUrl =
@@ -107,7 +108,7 @@ RELEASE_URL = ${tomlString(config.releaseUrl)}
 }
 
 if (import.meta.main) {
-  const config = resolveReleaseConfig(Bun.argv.slice(2), process.env);
+  const config = resolveReleaseConfig(Bun.argv.slice(2), nodeProcess.env);
   await Bun.write(config.output, renderWranglerConfig(config));
   console.log(`Wrote ${config.output} for v${config.version}`);
 }

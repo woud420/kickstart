@@ -1,5 +1,7 @@
-import { defaultProjectMeta, type ProjectMeta } from "../site/content";
-import { docGroups, docPath, documentationPages, findDocPage, type DocBlock, type DocPage } from "./content";
+import { defaultProjectMeta } from '../site/content';
+import type { ProjectMeta } from '../site/content';
+import { docGroups, docPath, documentationPages, findDocPage } from './content';
+import type { DocBlock, DocPage } from './content';
 
 export const docsOrigin = "https://kickstart-cli.org";
 
@@ -11,13 +13,13 @@ function textLink(href: string): string {
   const url = new URL(href, docsOrigin);
   if (url.origin === docsOrigin && url.pathname.startsWith("/docs/")) {
     const page = findDocPage(url.pathname.slice("/docs/".length));
-    if (page) url.pathname = markdownPath(page);
+    if (page) { url.pathname = markdownPath(page); }
   }
   return url.toString();
 }
 
 function tableCell(value: string): string {
-  return value.replaceAll("|", "\\|").replaceAll("\n", " ");
+  return value.replaceAll("|", String.raw`\|`).replaceAll("\n", " ");
 }
 
 function blockMarkdown(block: DocBlock): string {

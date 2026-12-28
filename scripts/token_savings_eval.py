@@ -20,15 +20,14 @@ evals, not release CI.
 from __future__ import annotations
 
 import argparse
-from dataclasses import dataclass
 import json
 import os
-from pathlib import Path
 import shutil
 import subprocess
 import sys
 import tempfile
-
+from dataclasses import dataclass
+from pathlib import Path
 
 # Rough heuristic for code-heavy text; bytes are reported alongside tokens.
 BYTES_PER_TOKEN = 4

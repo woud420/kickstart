@@ -1,11 +1,13 @@
+from unittest.mock import call, patch
+
 import pytest
-from unittest.mock import patch, call
-from src.generator.planning.language_setup import CPP_MAIN_CONTENT, CPP_ROUTES_HEADER_CONTENT, CPP_USER_HEADER_CONTENT
+
 from src.generator.managed_docs.projections import architecture_title
+from src.generator.manifest.scaffold_contract import ScaffoldArtifacts
+from src.generator.planning.language_setup import CPP_MAIN_CONTENT, CPP_ROUTES_HEADER_CONTENT, CPP_USER_HEADER_CONTENT
 from src.generator.service import ServiceGenerator
 from src.stack.types import HttpProbes, TemplateConfig
-from src.generator.manifest.scaffold_contract import ScaffoldArtifacts
-from src.utils.errors import ProjectCreationError, ExtensionError, LanguageNotSupportedError
+from src.utils.errors import ExtensionError, LanguageNotSupportedError, ProjectCreationError
 
 
 @pytest.fixture
@@ -45,7 +47,7 @@ def test_create_success_python_with_helm_and_gh(
     mock_init_basic_structure.assert_called_once_with([
         "src/model", "src/api", "src/routes", "src/handler", "src/clients",
         "src/config",
-        "tests/unit/model", "tests/unit/api", "tests/unit/routes", 
+        "tests/unit/model", "tests/unit/api", "tests/unit/routes",
         "tests/integration/api", "tests/integration/clients",
         "tests/fixtures",
         ".kickstart",
@@ -65,7 +67,7 @@ def test_create_success_python_with_helm_and_gh(
         call("Makefile", "python/Makefile.tpl", has_docker=True)
     ]
     mock_write_template.assert_has_calls(expected_template_calls, any_order=True)
-    
+
     mock_create_architecture_docs.assert_called_once()
     assert architecture_title(mock_create_architecture_docs.call_args.args[1], "test-service") == "test-service Architecture Notes"
     assert [c.args[0] for c in mock_write_content.call_args_list] == [".kickstart/scaffold.json"]
@@ -312,6 +314,32 @@ def test_create_rust_structure_with_sqlite_database(mock_write_content, mock_wri
     }
 
 
+@patch.object(ServiceGenerator, 'write_template')
+@patch.object(ServiceGenerator, 'write_content')
+def test_create_rust_structure_with_mysql_database(mock_write_content, mock_write_template, service_generator):
+    generator = ServiceGenerator("test-service", "rust", False, {}, database="mysql", cache="redis")
+    generator._create_rust_structure()
+
+    mock_write_content.assert_any_call("src/clients/mod.rs", "pub mod cache;\npub mod database;\n")
+    mock_write_content.assert_any_call(
+        ".env.example",
+        "EXAMPLE_ENV_VAR=value\nDATABASE_URL=mysql://app:app@127.0.0.1:3306/app\nREDIS_URL=redis://127.0.0.1:6379/0\n",
+    )
+    written = {c.args[0]: c.args[1] for c in mock_write_template.call_args_list}
+    assert written == {
+        "src/clients/database.rs": "rust/extensions/mysql/database.rs.tpl",
+        "src/clients/database/tests.rs": "rust/extensions/mysql/database_tests.rs.tpl",
+        "migrations/001_initial.sql": "rust/extensions/mysql/migration.sql.tpl",
+        "docs/operations/mysql.md": "rust/extensions/mysql/operations.md.tpl",
+        ".dockerignore": "rust/extensions/mysql/dockerignore.tpl",
+        "src/clients/cache.rs": "rust/extensions/cache/redis.rs.tpl",
+    }
+    assert generator._profile_extension_vars() == {
+        "Cargo.toml": {"database": "mysql", "cache": "redis"},
+        ".gitignore": {"database": "mysql"},
+    }
+
+
 @patch.object(ServiceGenerator, 'write_content')
 @patch.object(ServiceGenerator, 'write_template')
 def test_rust_cargo_toml_renders_once_from_profile(mock_write_template, mock_write_content, service_generator):
@@ -350,14 +378,14 @@ def test_create_cpp_structure(mock_write_content, mock_write_template, service_g
 def test_create_go_structure(mock_write_content, mock_write_template, service_generator):
     generator = ServiceGenerator("test-service", "go", False, {})
     generator._create_go_structure()
-    
+
     expected_calls = [
         call("src/api/.gitkeep", ""),
         call("src/model/.gitkeep", ""),
         call("tests/api/.gitkeep", ""),
         call("tests/model/.gitkeep", ""),
     ]
-    
+
     mock_write_content.assert_has_calls(expected_calls, any_order=True)
     mock_write_content.assert_any_call(".env.example", "EXAMPLE_ENV_VAR=value\n")
 
@@ -378,7 +406,7 @@ def test_go_mod_renders_once_from_profile(mock_write_template, mock_write_conten
 def test_create_helm_chart(mock_create_directories, mock_write_template, mock_success, tmp_path):
     generator = ServiceGenerator("test-service", "python", False, {})
     generator.project = tmp_path
-    
+
     generator._create_helm_chart(HttpProbes("/healthz", "/healthz"))
 
     mock_create_directories.assert_called_once_with(["helm/test-service/templates"])
@@ -501,14 +529,14 @@ def test_unsupported_language_does_not_call_structure_method(tmp_path):
          patch.object(ServiceGenerator, '_create_rust_structure') as mock_rust, \
          patch.object(ServiceGenerator, '_create_cpp_structure') as mock_cpp, \
          patch.object(ServiceGenerator, '_create_go_structure') as mock_go:
-        
+
         generator = ServiceGenerator("test-service", "unsupported", False, {})
         generator.lang_template_dir = tmp_path / "unsupported"
         generator.lang_template_dir.mkdir()
-        
+
         with pytest.raises(LanguageNotSupportedError):
             generator.create()
-        
+
         mock_python.assert_not_called()
         mock_rust.assert_not_called()
         mock_cpp.assert_not_called()
@@ -587,6 +615,35 @@ def test_create_typescript_structure_with_sqlite_database(mock_write_template, m
     mock_write_content.assert_called_once_with(
         ".env.example",
         "HOST=0.0.0.0\nPORT=8080\nLOG_LEVEL=info\nSQLITE_PATH=data/app.sqlite3\n",
+    )
+
+
+@patch.object(ServiceGenerator, 'write_content')
+@patch.object(ServiceGenerator, 'write_template')
+def test_create_typescript_structure_with_mysql_database(mock_write_template, mock_write_content):
+    generator = ServiceGenerator("test-service", "typescript", False, {}, database="mysql", auth="jwt")
+    generator._create_typescript_structure()
+
+    mock_write_template.assert_has_calls(
+        [
+            call("src/config/env.ts", "typescript/src/config/env.ts.tpl", database="mysql", auth="jwt"),
+            call("src/clients/database.ts", "typescript/extensions/mysql/database.ts.tpl"),
+            call("tests/database.test.ts", "typescript/extensions/mysql/database.test.ts.tpl"),
+            call("migrations/001_initial.sql", "typescript/extensions/mysql/migration.sql.tpl"),
+            call(".dockerignore", "typescript/extensions/mysql/dockerignore.tpl"),
+            call("docs/operations/mysql.md", "typescript/extensions/mysql/operations.md.tpl"),
+        ],
+        any_order=True,
+    )
+    written = [c.args[1] for c in mock_write_template.call_args_list]
+    assert "typescript/src/clients/database.ts.tpl" not in written
+    assert "typescript/extensions/database/migrations.sql.tpl" not in written
+    assert generator._profile_extension_vars()["package.json"] == {"auth": "jwt", "database": "mysql"}
+    assert ".gitignore" not in generator._profile_extension_vars()
+    mock_write_content.assert_called_once_with(
+        ".env.example",
+        "HOST=0.0.0.0\nPORT=8080\nLOG_LEVEL=info\nDATABASE_URL=mysql://app:app@127.0.0.1:3306/app\n"
+        "JWT_SECRET=\nJWT_ALGORITHM=HS256\nJWT_ISSUER=test-service\nJWT_ACCESS_TOKEN_SECONDS=1800\n",
     )
 
 

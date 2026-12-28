@@ -1,13 +1,13 @@
 """`kickstart adopt` dry run and `--apply`: actions, exit codes and output."""
 
-from collections.abc import Callable
-from dataclasses import dataclass
 import json
 import os
+from collections.abc import Callable
+from dataclasses import dataclass
 from pathlib import Path
 
-from click import unstyle
 import pytest
+from click import unstyle
 from typer import rich_utils
 from typer.testing import CliRunner
 

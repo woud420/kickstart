@@ -5,26 +5,27 @@
   "type": "module",
   "packageManager": "bun@{{ bun_version }}",
   "engines": {
-    "node": "{{ typescript_node_requires }}",
     "bun": ">={{ bun_version }} <2"
   },
   "scripts": {
     "dev": "bun --watch src/main.ts",
-    "build": "tsc -p tsconfig.build.json",
+    "build": "bun --bun tsc -p tsconfig.build.json",
     "start": "bun dist/main.js",
-    "test": "vitest run",
-    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "bun --bun vitest run --dir tests",
+    "typecheck": "bun --bun tsc -p tsconfig.json --noEmit",
     "lint": "bun --bun oxlint . --deny-warnings",
     "lint:fix": "bun --bun oxlint . --fix",
-    "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format": "bun --bun prettier --write .",
+    "format:check": "bun --bun prettier --check ."
   },
   "dependencies": {
-    "@hono/node-server": "^1.13.7",
     "@hono/zod-validator": "^0.4.2",
     "hono": "^4.6.13",
 {% if auth == "jwt" %}
     "jose": "^6.2.12",
+{% endif %}
+{% if database == "mysql" %}
+    "mysql2": "^3.26.0",
 {% endif %}
 {% if database == "postgres" %}
     "pg": "^8.13.1",
@@ -44,6 +45,6 @@
     "prettier": "^3.4.2",
     "typescript": "npm:@typescript/typescript6@{{ typescript_compat_version }}",
     "tsrs": "{{ tsrs_version }}",
-    "vitest": "^3.0.0"
+    "vitest": "^{{ vitest_version }}"
   }
 }

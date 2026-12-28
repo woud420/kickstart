@@ -1,6 +1,7 @@
 """Human and JSON output for bounded persisted-ownership planning and per-path lookup."""
 
 from pathlib import Path
+
 import typer
 from rich import print
 from rich.markup import escape

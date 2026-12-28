@@ -8,19 +8,18 @@
     "{{ package_name }}": "./bin/run.js"
   },
   "engines": {
-    "node": "{{ typescript_node_requires }}",
     "bun": ">={{ bun_version }} <2"
   },
   "scripts": {
-    "dev": "node ./bin/dev.js check",
-    "build": "tsc -p tsconfig.build.json",
-    "start": "node ./bin/run.js check",
-    "test": "vitest run",
-    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "dev": "bun ./bin/dev.js check",
+    "build": "bun --bun tsc -p tsconfig.build.json",
+    "start": "bun ./bin/run.js check",
+    "test": "bun --bun vitest run --dir tests",
+    "typecheck": "bun --bun tsc -p tsconfig.json --noEmit",
     "lint": "bun --bun oxlint . --deny-warnings",
     "lint:fix": "bun --bun oxlint . --fix",
-    "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format": "bun --bun prettier --write .",
+    "format:check": "bun --bun prettier --check ."
   },
   "dependencies": {
     "@oclif/core": "^4.0.0"
@@ -33,10 +32,9 @@
     "@types/node": "^22.13.1",
     "oxlint": "{{ oxlint_version }}",
     "prettier": "^3.4.2",
-    "tsx": "^4.20.0",
     "typescript": "npm:@typescript/typescript6@{{ typescript_compat_version }}",
     "tsrs": "{{ tsrs_version }}",
-    "vitest": "^3.0.0"
+    "vitest": "^{{ vitest_version }}"
   },
   "oclif": {
     "bin": "{{ package_name }}",

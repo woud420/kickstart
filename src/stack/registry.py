@@ -1,9 +1,8 @@
 """Stack profile registry selection logic."""
 
-from typing import Mapping
+from collections.abc import Mapping
 
-from src.stack import defaults
-from src.stack import templates
+from src.stack import defaults, templates
 from src.stack.types import (
     Profile,
     RuntimeProfile,

@@ -1,8 +1,8 @@
 import json
 import os
-from pathlib import Path
 import shlex
 import sys
+from pathlib import Path
 from threading import Barrier, Event
 
 import pytest

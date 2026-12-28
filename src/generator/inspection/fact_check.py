@@ -1,18 +1,17 @@
 """Read-only, existence-only evidence check for recorded scaffold facts."""
 
+import json
+import re
+import tomllib
 from collections.abc import Iterator
 from dataclasses import dataclass, fields
 from functools import cached_property
-import json
 from pathlib import Path
-import re
-import tomllib
 from typing import Literal, TypedDict
 
 from src.generator.artifact_checks import owned_target
 from src.generator.inspection.fact_rules import FACT_RULES, Evidence, EvidenceKind
 from src.generator.manifest.scaffold_contract import ScaffoldArtifacts, ScaffoldContract, ScaffoldServiceExtensions
-
 
 FactStatus = Literal["supported", "unsupported", "unchecked"]
 

@@ -2,6 +2,7 @@
 
 import json
 from pathlib import Path
+
 from typer.testing import CliRunner
 
 from src.cli.main import app

@@ -11,10 +11,10 @@ The default is `data/app.sqlite3`, relative to the process working directory.
 when it runs the service. The client creates missing parent directories when a
 connection is opened; generation and imports do not create a database.
 
-The client uses `node:sqlite`, the synchronous SQLite module built into both
-runtimes this project uses: Bun runs the service and Node.js 22.13 or later runs
-the Vitest suite. No npm package or native build is needed. Each statement
-blocks the event loop while it runs, so keep queries short.
+The client uses `node:sqlite`, the synchronous SQLite module built into Bun,
+which runs both the service and the Vitest suite. No npm package or native build
+is needed. Each statement blocks the event loop while it runs, so keep queries
+short.
 
 Apply the user-owned starter migration explicitly from the project root:
 

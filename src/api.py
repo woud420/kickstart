@@ -1,8 +1,8 @@
 """Public API for kickstart generators."""
 
-from src.generator.service import ServiceGenerator
 from src.generator.frontend import FrontendGenerator
-from src.generator.lib import LibraryGenerator, CLIGenerator
+from src.generator.lib import CLIGenerator, LibraryGenerator
+from src.generator.service import ServiceGenerator
 from src.generator.system import SystemGenerator
 from src.utils.types import GeneratorConfig
 
@@ -27,7 +27,7 @@ def create_service(name: str, lang: str, gh: bool, config: GeneratorConfig, *, h
         config: Configuration dictionary
         helm: Include Helm charts
         root: Root directory
-        database: Database extension (postgres: Python/FastAPI and TypeScript containers; sqlite: Python/FastAPI, Rust, and TypeScript containers; mysql: Python/FastAPI containers)
+        database: Database extension (postgres: Python/FastAPI and TypeScript containers; sqlite: Python/FastAPI, Rust, and TypeScript containers; mysql: Python/FastAPI, Rust, and TypeScript containers)
         cache: Cache extension (implemented: redis for Python/FastAPI and Rust container services)
         auth: Authentication extension (implemented: jwt for Python/FastAPI, Rust, and TypeScript container services)
         framework: HTTP framework (None for FastAPI default, minimal for standard library)
