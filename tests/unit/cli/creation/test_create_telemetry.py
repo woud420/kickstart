@@ -13,10 +13,11 @@ from src.utils.errors import ProjectCreationError
 
 def test_success_attempts_one_terminal_event_after_creation() -> None:
     order: list[str] = []
+    origin = "https://private.example.test"
     runner = CliRunner()
     with (
         patch("src.cli.create.load_config", return_value={}),
-        patch("src.cli.create.create_service", side_effect=lambda *args, **kwargs: order.append("create")),
+        patch("src.cli.create.create_service", side_effect=lambda *args, **kwargs: order.append("create")) as create,
         patch(
             "src.cli.create.capture_scaffold_create_terminal",
             side_effect=lambda *args, **kwargs: order.append("capture"),
@@ -25,16 +26,28 @@ def test_success_attempts_one_terminal_event_after_creation() -> None:
     ):
         result = runner.invoke(
             app,
-            ["create", "service", "private-project-name", "--root", "/private/project/root", "--lang", "ts"],
+            [
+                "create",
+                "service",
+                "private-project-name",
+                "--root",
+                "/private/project/root",
+                "--lang",
+                "ts",
+                "--route-policy-origin",
+                origin,
+            ],
         )
 
     assert result.exit_code == 0
     assert order == ["create", "capture"]
+    assert create.call_args.kwargs["route_policy_origin"] == origin
     capture.assert_called_once()
     context, outcome, error_category, duration = capture.call_args.args
     assert isinstance(context, ScaffoldCreateContext)
     assert not hasattr(context, "name")
     assert not hasattr(context, "root")
+    assert not hasattr(context, "route_policy_origin")
     assert context.project_type == "service"
     assert context.language == "ts"
     assert outcome is ScaffoldCreateOutcome.SUCCESS

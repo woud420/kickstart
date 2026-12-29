@@ -64,6 +64,15 @@ database and token/password helpers; signup, login, credential persistence, and
 route protection are application work. See the
 [Python Postgres/JWT contract](docs/contracts/python-postgres-jwt.md).
 
+For an HTTP service, add `--route-policy-origin https://api.example.test`
+to generate `route-policy.json` and include declaration validation in
+`make check`. The generated `docs/contracts/route-policy.md` explains how
+to check the service's own deployment report against an independent release
+ID using the bundled Python checker or local GitHub action. The option
+registers HEAD explicitly for FastAPI reads, limits Worker handlers to GET
+on `/` and `/healthz`, and limits the Go root to GET and HEAD. Omit it to
+keep the original routing and checks.
+
 ## What it generates
 
 - `service`: Python, TypeScript, Rust, C++ or Go backend. TypeScript and Rust can also target Cloudflare Workers.

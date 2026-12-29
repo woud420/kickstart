@@ -15,6 +15,9 @@ def create_user(request: CreateUserRequest) -> UserResponse:
     return service.create_user(request)
 
 
+{% if route_policy %}
+@router.head("/{user_id}", include_in_schema=False)
+{% endif %}
 @router.get("/{user_id}", response_model=UserResponse)
 def get_user(user_id: str) -> UserResponse:
     """Return an example user by id."""

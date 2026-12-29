@@ -14,12 +14,14 @@ from src.generator.planning.language_setup import (
     rust_service_content_templates,
     typescript_service_templates,
 )
+from src.generator.planning.route_policy import service_template_plan
 from src.generator.planning.template_plans import (
     cli_template_plan,
     frontend_template_plan,
     library_template_plan,
     python_service_core_template_plan,
 )
+from src.generator.specs import ServiceSpec
 from src.stack.registry import stack_registry
 from src.utils.errors import LanguageNotSupportedError
 from src.utils.extension_manager import ExtensionManager
@@ -94,6 +96,8 @@ def _template_files() -> set[str]:
 
 def _active_templates() -> set[str]:
     active: set[str] = set()
+    http = ServiceSpec("api", "python", False, {}, route_policy_origin="https://api.example.test")
+    active.update(entry.template for entry in service_template_plan(http, ()).entries())
 
     for language in stack_registry.languages:
         for runtime in stack_registry.service_runtimes:

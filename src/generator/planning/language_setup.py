@@ -81,13 +81,15 @@ def python_init_content_files(package_paths: Sequence[str]) -> tuple[ContentFile
     return tuple(ContentFile(f"{package_path}/__init__.py", "") for package_path in package_paths)
 
 
-def python_service_content_files(*, framework: str | None = None) -> tuple[ContentFile, ...]:
+def python_service_content_files(*, framework: str | None = None, route_policy: bool = False) -> tuple[ContentFile, ...]:
     """Return direct content files for Python services.
 
     The core template plan renders `.env.example` and, with `--example`, the
     sample migration; the SQLite and MySQL extensions replace the env file with their own.
     """
     smoke_test = PYTHON_MINIMAL_SMOKE_TEST_CONTENT if framework == "minimal" else PYTHON_FASTAPI_SMOKE_TEST_CONTENT
+    if route_policy and framework != "minimal":
+        smoke_test += '    assert client.head("/healthz").status_code == 200\n'
     return (ContentFile("tests/test_smoke.py", smoke_test),)
 
 
@@ -161,13 +163,13 @@ def go_service_content_files() -> tuple[ContentFile, ...]:
     )
 
 
-def go_service_content_templates() -> tuple[TemplateConfig, ...]:
+def go_service_content_templates(*, route_policy: bool = False) -> tuple[TemplateConfig, ...]:
     """Return source templates written as direct content for Go services."""
     return (
         TemplateConfig("src/main.go", "go/src/main.go.tpl"),
-        TemplateConfig("src/api/health.go", "go/src/api/health.go.tpl"),
+        TemplateConfig("src/api/health.go", "go/src/api/health.go.tpl", {"route_policy": route_policy}),
         TemplateConfig("src/model/user.go", "go/src/model/user.go.tpl"),
-        TemplateConfig("tests/api/health_test.go", "go/tests/api/health_test.go.tpl"),
+        TemplateConfig("tests/api/health_test.go", "go/tests/api/health_test.go.tpl", {"route_policy": route_policy}),
     )
 
 

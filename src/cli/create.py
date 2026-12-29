@@ -135,6 +135,11 @@ def create(
             "(Python/FastAPI container services only; without it a service starts with a health route only)"
         ),
     ),
+    route_policy_origin: str | None = typer.Option(
+        None,
+        "--route-policy-origin",
+        help="Generate an HTTP route policy and CI checks for this HTTPS origin (services only, no trailing slash).",
+    ),
 ) -> None:
     """Create a new service, lib, CLI, frontend, or system."""
     command_options = CreateCommandOptions(
@@ -153,6 +158,7 @@ def create(
         runtime=runtime,
         workspace_tooling=workspace_tooling,
         example=example,
+        route_policy_origin=route_policy_origin,
     )
     interactive = not project_type or not name
     telemetry_context = _telemetry_context(command_options, interactive=interactive)
