@@ -24,6 +24,7 @@ from src.generator.planning.language_setup import (
     typescript_service_templates,
 )
 from src.generator.planning.layouts import python_package_directories, service_directories, worker_directories
+from src.generator.planning.route_policy import service_template_plan
 from src.generator.planning.service_capabilities import (
     ServiceExtensionSelection,
     validate_service_example,
@@ -83,6 +84,7 @@ class ServiceGenerator(BaseGenerator):
         framework: str | None = None,
         runtime: str = "container",
         example: bool = False,
+        route_policy_origin: str | None = None,
     ) -> None:
         spec = ServiceSpec.from_options(
             name=name,
@@ -97,6 +99,7 @@ class ServiceGenerator(BaseGenerator):
             framework=framework,
             runtime=runtime,
             example=example,
+            route_policy_origin=route_policy_origin,
         )
         super().__init__(spec.name, spec.config, spec.root)
         self.spec = spec
@@ -144,7 +147,7 @@ class ServiceGenerator(BaseGenerator):
         directories = service_directories()
         placement = place_project(self.project, "service", gh=self.gh)
 
-        template_plan = TemplatePlan.from_templates(self._with_extension_vars(profile.templates))
+        template_plan = service_template_plan(self.spec, self._with_extension_vars(profile.templates))
 
         success_message: str = f"{self.lang.title()} service '{self.name}' created successfully in '{self.project}'!"
         def github_create_fn() -> bool | None:
@@ -272,7 +275,7 @@ class ServiceGenerator(BaseGenerator):
 
     def _cloudflare_worker_template_plan(self) -> TemplatePlan:
         selection = stack_registry.service_selection(self.lang, "cloudflare-workers")
-        return TemplatePlan.from_templates(selection.templates)
+        return service_template_plan(self.spec, selection.templates)
 
     def _cloudflare_worker_lifecycle(self) -> ScaffoldLifecycle | None:
         """Return profile-specific lifecycle metadata for Worker services."""
@@ -326,7 +329,12 @@ class ServiceGenerator(BaseGenerator):
         - Clean architecture with proper separation of concerns
         - Type hints and proper error handling
         """
-        core_plan = python_service_core_template_plan(self.framework, example=self.example, database=self.database)
+        core_plan = python_service_core_template_plan(
+            self.framework,
+            example=self.example,
+            database=self.database,
+            route_policy=self.spec.route_policy_origin is not None,
+        )
         core_targets = {template.target for template in core_plan.templates}
 
         self.write_content_files(
@@ -341,7 +349,9 @@ class ServiceGenerator(BaseGenerator):
         if self.framework != "minimal":
             self._add_python_extensions()
 
-        for content_file in python_service_content_files(framework=self.framework):
+        for content_file in python_service_content_files(
+            framework=self.framework, route_policy=self.spec.route_policy_origin is not None
+        ):
             self.write_content(content_file.target, content_file.content)
 
     def _add_python_extensions(self) -> None:
@@ -429,7 +439,9 @@ class ServiceGenerator(BaseGenerator):
         """
         self.write_content(".env.example", DEFAULT_ENV_EXAMPLE)
         self.write_content_files(go_service_content_files())
-        self.write_template_content_files(go_service_content_templates())
+        self.write_template_content_files(
+            go_service_content_templates(route_policy=self.spec.route_policy_origin is not None)
+        )
 
     def _create_typescript_structure(self) -> None:
         """Create TypeScript-specific service structure.

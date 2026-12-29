@@ -36,7 +36,7 @@ format-check: install
 	@$(call log,Checking TypeScript formatting)
 	@$(BUN_ENV) $(BUN) run format:check
 
-check: lint typecheck test
+{% include "_shared/make_check.mk.tpl" %}
 
 build: install
 	@$(call log,Building TypeScript service)

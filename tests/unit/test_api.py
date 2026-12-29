@@ -26,6 +26,7 @@ def test_create_service_basic(mock_service_generator):
         framework=None,
         runtime="container",
         example=False,
+        route_policy_origin=None,
     )
     mock_generator_instance.create.assert_called_once()
 
@@ -50,6 +51,7 @@ def test_create_service_with_helm_and_root(mock_service_generator):
         framework=None,
         runtime="container",
         example=False,
+        route_policy_origin=None,
     )
     mock_generator_instance.create.assert_called_once()
 
@@ -162,7 +164,9 @@ def test_create_service_with_runtime(mock_service_generator):
     mock_generator_instance = MagicMock()
     mock_service_generator.return_value = mock_generator_instance
 
-    create_service("edge-api", "typescript", False, {}, runtime="cloudflare-workers")
+    create_service(
+        "edge-api", "typescript", False, {}, runtime="cloudflare-workers", route_policy_origin="https://edge.example.test"
+    )
 
     mock_service_generator.assert_called_once_with(
         "edge-api",
@@ -177,6 +181,7 @@ def test_create_service_with_runtime(mock_service_generator):
         framework=None,
         runtime="cloudflare-workers",
         example=False,
+        route_policy_origin="https://edge.example.test",
     )
     mock_generator_instance.create.assert_called_once()
 

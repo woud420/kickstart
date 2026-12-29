@@ -23,6 +23,7 @@ class CreateCommandOptions:
     runtime: str | None = None
     workspace_tooling: str | None = None
     example: bool = False
+    route_policy_origin: str | None = None
 
 
 @dataclass(frozen=True)
@@ -44,6 +45,7 @@ class CreateOptions:
     runtime: str | None = None
     workspace_tooling: str | None = None
     example: bool = False
+    route_policy_origin: str | None = None
 
 
 class ServiceCreateKwargs(TypedDict, total=False):
@@ -57,6 +59,7 @@ class ServiceCreateKwargs(TypedDict, total=False):
     framework: str
     runtime: str
     example: bool
+    route_policy_origin: str
 
 
 class SystemCreateKwargs(TypedDict, total=False):

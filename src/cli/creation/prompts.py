@@ -106,4 +106,5 @@ def prompt_for_missing_args(
         runtime=runtime,
         workspace_tooling=workspace_tooling,
         example=options.example,
+        route_policy_origin=options.route_policy_origin,
     )

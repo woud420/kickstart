@@ -17,6 +17,9 @@ class HealthResponse(BaseModel):
 router = APIRouter(tags=["health"])
 
 
+{% if route_policy %}
+@router.head("/healthz", include_in_schema=False)
+{% endif %}
 @router.get("/healthz", response_model=HealthResponse)
 def health() -> HealthResponse:
     """Return basic service health."""

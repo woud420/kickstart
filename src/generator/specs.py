@@ -27,6 +27,7 @@ class ServiceSpec:
     framework: str | None = None
     runtime: str = "container"
     example: bool = False
+    route_policy_origin: str | None = None
 
     @classmethod
     def from_options(
@@ -44,6 +45,7 @@ class ServiceSpec:
         framework: str | None = None,
         runtime: str = "container",
         example: bool = False,
+        route_policy_origin: str | None = None,
     ) -> "ServiceSpec":
         """Create a service spec from public constructor options."""
         return cls(
@@ -59,6 +61,7 @@ class ServiceSpec:
             framework=framework,
             runtime=stack_registry.normalize_service_runtime(runtime),
             example=example,
+            route_policy_origin=route_policy_origin,
         )
 
 

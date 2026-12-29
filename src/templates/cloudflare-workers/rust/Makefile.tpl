@@ -23,7 +23,7 @@ typecheck: install
 	@$(call log,Running Rust typecheck)
 	@$(CARGO) check
 
-check: lint typecheck test
+{% include "_shared/make_check.mk.tpl" %}
 
 fmt:
 	@$(call log,Formatting Rust sources)

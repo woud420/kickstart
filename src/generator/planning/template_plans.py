@@ -64,7 +64,7 @@ def cli_template_plan(language: str) -> TemplatePlan:
 
 
 def python_service_core_template_plan(
-    framework: str | None, *, example: bool = False, database: str | None = None
+    framework: str | None, *, example: bool = False, database: str | None = None, route_policy: bool = False
 ) -> TemplatePlan:
     """Return the core Python service template plan for the selected framework.
 
@@ -87,7 +87,8 @@ def python_service_core_template_plan(
             TemplateConfig("src/config/__init__.py", "python/core/config/__init__.py.tpl"),
             TemplateConfig("src/config/settings.py", "python/core/config/settings.py.tpl"),
             TemplateConfig(".env.example", "python/core/env.example.tpl"),
-        ]
+        ],
+        base_vars={"route_policy": True} if route_policy else None,
     )
 
 
