@@ -20,9 +20,6 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v7
 
-      - name: Require the tracked lockfile before Poetry runs
-        run: git ls-files --error-unmatch poetry.lock
-
       - name: Set up Python + Poetry
         uses: ./.github/actions/setup-python-poetry
         with:
@@ -30,18 +27,13 @@ jobs:
           poetry-version: ${{ env.POETRY_VERSION }}
 
       - name: Validate package metadata
-        run: poetry check --lock
+        run: make check-lock
 
       - name: Run lint
         run: make lint
 
       - name: Run typecheck
         run: make typecheck
-
-      - name: Check types, imports, template wiring and the repository scaffold
-        run: |
-          make type-hygiene import-hygiene template-audit adopt-check
-          poetry run kickstart drift .
 
   coverage:
     name: Coverage

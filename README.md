@@ -107,3 +107,10 @@ make check
 
 Supports Python 3.12 to 3.14. [AGENTS.md](AGENTS.md) maps the repo, and
 [contributing](docs/contributing.md) covers how to change it.
+
+### Local lint checks
+
+Run `make lint-tools` once per checkout and after tool updates, then `make lint-all` for
+the same checks as the Lint job. Use Python 3.14, Poetry, Node 26 and Bun 1.5.0. The
+focused scaffold test checks generated CI workflows without running the generated
+projects.
