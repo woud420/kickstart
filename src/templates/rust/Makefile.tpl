@@ -19,7 +19,7 @@ typecheck: install
 	@$(call log,Running Rust typecheck)
 	@cargo check
 
-check: lint typecheck test
+{% include "_shared/make_check.mk.tpl" %}
 
 build: install
 	@$(call log,Building Rust release)

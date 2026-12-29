@@ -25,3 +25,18 @@ func TestRoutes(t *testing.T) {
 		}
 	}
 }
+{% if route_policy %}
+
+func TestRouteMethods(t *testing.T) {
+	handler := api.NewHandler()
+	for _, path := range []string{"/", "/healthz"} {
+		for method, want := range map[string]int{http.MethodHead: 200, http.MethodPost: 405} {
+			w := httptest.NewRecorder()
+			handler.ServeHTTP(w, httptest.NewRequest(method, path, nil))
+			if w.Code != want {
+				t.Errorf("%s %s: got %d, want %d", method, path, w.Code, want)
+			}
+		}
+	}
+}
+{% endif %}

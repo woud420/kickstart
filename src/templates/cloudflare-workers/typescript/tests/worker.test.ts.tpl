@@ -17,4 +17,18 @@ describe("Cloudflare Worker", () => {
       service: "{{ service_name }}",
     });
   });
+{% if route_policy %}
+
+  it.each([
+    ["GET", "/", 200],
+    ["GET", "/missing", 404],
+    ["POST", "/", 404],
+    ["HEAD", "/healthz", 404],
+  ])("checks %s %s against the declared routes", async (method, path, status) => {
+    const request = new Request(`https://example.test${path}`, { method });
+    const response = await worker.fetch(request, {});
+
+    expect(response.status).toBe(status);
+  });
+{% endif %}
 });

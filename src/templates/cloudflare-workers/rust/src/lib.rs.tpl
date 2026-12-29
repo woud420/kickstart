@@ -9,6 +9,11 @@ async fn fetch(req: Request, env: Env, _ctx: Context) -> Result<Response> {
     console_error_panic_hook::set_once();
 
     let url = req.url()?;
+{% if route_policy %}
+    if req.method() != Method::Get || !matches!(url.path(), "/" | "/healthz") {
+        return Response::error("Not found", 404);
+    }
+{% endif %}
     let service = env
         .var("SERVICE_NAME")
         .map(|value| value.to_string())

@@ -37,7 +37,7 @@ typecheck: install
 	@$(call log,Running mypy)
 	@$(POETRY_RUN) mypy src
 
-check: lint typecheck test
+{% include "_shared/make_check.mk.tpl" %}
 
 build: install
 	@$(call log,Building Python package)

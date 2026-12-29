@@ -33,7 +33,7 @@ lint: install
 	@$(call log,Running go vet)
 	@go vet ./...
 
-check: lint typecheck test
+{% include "_shared/make_check.mk.tpl" %}
 
 build: install
 	@$(call log,Building Go binary)
