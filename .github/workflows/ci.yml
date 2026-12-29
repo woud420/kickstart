@@ -27,7 +27,7 @@ jobs:
           poetry-version: ${{ env.POETRY_VERSION }}
 
       - name: Validate package metadata
-        run: poetry check
+        run: make check-lock
 
       - name: Run lint
         run: make lint

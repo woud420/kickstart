@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+actionlint -shellcheck= -pyflakes=
+
+git ls-files -z -- '*.md' | xargs -0 npx --yes markdownlint-cli@0.50.1 --config ci/lint/markdown.json
+git ls-files -z -- '*.md' | xargs -0 lychee --offline --include-fragments --no-progress
+
+git ls-files -z -- '*.sh' | xargs -0 -n 1 bash -n
+git ls-files -z -- '*.sh' | xargs -0 shellcheck --include=2148,2164,3010,3040,2086
+
+(
+  cd website
+  npx --yes --package=typescript@6.0.3 --package=dependency-cruiser@18.9.1 depcruise --config ../ci/lint/dependency-cruiser.cjs src/index.ts
+)
+
+deslop-please --lang python --ignore tangle,field-leak,shallow-module,wide-directory,long-file,time-in-test

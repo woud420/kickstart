@@ -31,6 +31,7 @@ help:
 	@echo "  make test-integration Run integration tests"
 	@echo "  make coverage         Run tests with coverage (terminal + coverage.xml)"
 	@echo "  make typecheck        Run mypy"
+	@echo "  make lint-all         Check the repository, scaffold contracts and website"
 	@echo "  make lint             Run Ruff lint checks"
 	@echo "  make format           Format source, tests, and CI Python with Ruff"
 	@echo "  make format-check     Check Ruff formatting without changing files"
@@ -129,3 +130,22 @@ release-check:
 clean:
 	@$(call log,Removing local build and test artifacts)
 	@rm -rf build/ dist/ kickstart *.egg-info kickstart.spec .pytest_cache .ruff_cache
+
+.PHONY: lint-tools static-checks lint-all
+lint-all static-checks: export PATH := $(CURDIR)/ci/lint/.tools/bin:$(PATH)
+
+lint-tools:
+	bash ci/lint/setup.sh
+
+static-checks:
+	bash ci/lint/checks.sh
+
+.PHONY: check-lock
+check-lock:
+	git ls-files --error-unmatch poetry.lock
+	$(POETRY) check --lock
+
+lint-all: static-checks check-lock lint type-hygiene import-hygiene template-audit adopt-check
+	$(POETRY_RUN) kickstart drift .
+	$(POETRY_RUN) pytest tests/integration/scaffolds/test_ci_workflow_emission.py::test_scaffold_emits_ci_workflow
+	cd website && bun install --frozen-lockfile && bun run lint && bun run typecheck
