@@ -5,8 +5,10 @@ import subprocess
 from pathlib import Path
 
 import pytest
+from typer.testing import CliRunner
 
 from src.api import create_service
+from src.cli.main import app
 from src.utils.errors import UnsupportedOptionError
 
 ORIGIN = "https://api.example.test:8443"
@@ -83,21 +85,14 @@ def test_invalid_origin_fails_before_writes(tmp_path: Path, origin: str):
     ("kind", "lang"),
     [("service", "cpp"), ("cli", "python"), ("lib", "rust"), ("frontend", "typescript"), ("system", "python")],
 )
-def test_cannot_request_policy_without_http_routes(kickstart_run, tmp_path: Path, kind, lang):
-    result = kickstart_run(
-        "create",
-        kind,
-        "demo",
-        "--lang",
-        lang,
-        "--route-policy-origin",
-        ORIGIN,
-        cwd=tmp_path,
-        capture_output=True,
-        text=True,
+def test_cannot_request_policy_without_http_routes(tmp_path: Path, kind: str, lang: str):
+    result = CliRunner().invoke(
+        app,
+        ["create", kind, "demo", "--lang", lang, "--route-policy-origin", ORIGIN, "--root", str(tmp_path)],
     )
-    assert result.returncode != 0
-    assert "--route-policy-origin" in result.stdout
+    reason = "requires a service with HTTP routes" if kind == "service" else "only applies to services"
+    assert result.exit_code != 0
+    assert f"--route-policy-origin {reason}" in " ".join(result.stdout.split())
     assert not (tmp_path / "demo").exists()
 
 
