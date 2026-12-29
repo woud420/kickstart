@@ -57,6 +57,13 @@ src = ["src", "tests"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "N", "UP", "B", "SIM", "BLE"]
+extend-select = [
+    "ANN401",
+    "ASYNC210", "ASYNC220", "ASYNC221", "ASYNC222", "ASYNC230", "ASYNC251",
+    "DTZ003", "DTZ005", "DTZ006",
+    "PGH003", "PGH004", "RUF100",
+    "S110", "S112", "S113",
+]
 ignore = ["E501", "SIM108"]
 
 [tool.ruff.lint.isort]

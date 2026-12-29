@@ -6,6 +6,7 @@ export default defineConfig({
   env: cloudflare.env,
   ignorePatterns: [...cloudflare.ignorePatterns, "dist/**", "coverage/**", ".alchemy/**", ".wrangler/**"],
   rules: {
+    "import/no-cycle": "error",
     "no-unassigned-vars": "error",
     "no-unused-vars": [
       "error",
