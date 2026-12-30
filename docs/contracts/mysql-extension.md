@@ -264,6 +264,8 @@ hand with Bun 1.4.5 on MySQL 8.4.13, 8.0.46 and 9.7.4 and on MariaDB 12.3.4 and
 the reason given above. Against MySQL 8.4.13 started with
 `--require-secure-transport=ON`, `createDatabasePool(url, { ssl: { ca,
 rejectUnauthorized: true } })` with the container's CA connected over TLSv1.3.
+That run did not check the server's host name: mysql2 does so only with
+`verifyIdentity: true`, which the generated guide sets for deployed services.
 
 ## Rust
 
