@@ -1,0 +1,3 @@
+# The MySQL teardown polls a deadline. The lookup test asserts a latency bound.
+time-in-test tests.fixtures.python_mysql_probe.check_database
+time-in-test tests.unit.generator.inspection.test_ownership_lookup.test_ten_paths_inspect_each_manifest_once_within_a_second_without_writes

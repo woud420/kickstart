@@ -66,7 +66,7 @@ def check_clones(base: str) -> None:
 
 
 def output(root: Path, *command: str | Path) -> str:
-    result = subprocess.run(command, cwd=root, text=True, stdout=subprocess.PIPE)
+    result = subprocess.run(command, cwd=root, text=True, stdout=subprocess.PIPE, check=False)
     if result.returncode not in (0, 1) or (result.returncode and not result.stdout.strip()):
         raise SystemExit(f"{command[0]} failed to produce diagnostics ({result.returncode})")
     return result.stdout
@@ -124,7 +124,7 @@ def python_checks(root: Path, paths: set[str]) -> Iterator[Diagnostic]:
         "py312",
         "--preview",
         "--select",
-        "C901,PLW1514",
+        "C901,PLW1510,PLW1514",
         "--output-format",
         "json",
         *files,
@@ -170,7 +170,10 @@ def main() -> None:
     print(f"Lint baseline: {base}", flush=True)
     check_clones(base)
     report = subprocess.run(
-        ["complexipy", "--diff", base, "-mx", "15", "--failed", "."], text=True, stdout=subprocess.PIPE
+        ["complexipy", "--diff", base, "-mx", "15", "--failed", "."],
+        text=True,
+        stdout=subprocess.PIPE,
+        check=False,
     )
     if report.returncode:
         raise SystemExit(report.stdout or "complexipy failed")

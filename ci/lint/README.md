@@ -14,7 +14,14 @@ Use `LINT_BASE=HEAD^ make lint-all` to replay a single commit. Fetch the base fi
 - `new_code.py` matches diagnostics by path, rule and source line text, keeping repeated occurrences. A moved line keeps its allowance. Editing that line can require fixing an existing finding.
 - complexipy fails new or more complex Python functions above 15.
 - Oxlint checks `complexity`.
-- Ruff checks `C901`, `PLW1514`.
+- Ruff checks `C901`, `PLW1510`, `PLW1514`.
+
+## Time in tests
+
+The MySQL teardown polls a deadline. The lookup test asserts a latency bound.
+Only the listed test keys may read the clock or wait. Review new keys explicitly.
+Ruff checks DTZ001 across tracked Python. The rejection test deliberately
+removes the timezone from a valid timestamp to exercise the invalid input.
 
 ## Updating tools
 

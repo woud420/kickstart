@@ -150,7 +150,7 @@ def test_request_rejects_naive_timestamp() -> None:
     naive_envelope = TelemetryEnvelope(
         event_id=envelope.event_id,
         anonymous_id=envelope.anonymous_id,
-        occurred_at=datetime(2026, 7, 19, 14, 30),
+        occurred_at=envelope.occurred_at.replace(tzinfo=None),
         event=envelope.event,
     )
 
