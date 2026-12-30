@@ -54,7 +54,7 @@ def check_clones(base: str) -> None:
             "rust,python,javascript,typescript,tsx,jsx,bash",
             "--ignore",
             (
-                "**/node_modules/**,**/.tools/**,**/.venv/**,**/dist/**,**/target/**,"
+                "**/node_modules/**,**/.tools/**,**/.venv/**,**/.lint-venv/**,**/dist/**,**/target/**,"
                 "**/vendor/**,**/fixtures/**,**/tests/**,**/test/**,**/__tests__/**,"
                 "**/tests.rs,**/test_*.py,**/*_test.py,**/*.test.*,**/*.spec.*"
             ),

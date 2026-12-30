@@ -27,5 +27,6 @@ fi
 
 make check-lock
 poetry install --no-interaction
-python3 -m venv "$dest"
-"$dest/bin/python" -m pip install --disable-pip-version-check ruff==0.17.8 complexipy==7.0.0
+# The source audits walk every Python file under ci/, including ignored files.
+python3 -m venv .lint-venv
+.lint-venv/bin/python -m pip install --disable-pip-version-check ruff==0.17.8 complexipy==7.0.0

@@ -132,7 +132,7 @@ clean:
 	@rm -rf build/ dist/ kickstart *.egg-info kickstart.spec .pytest_cache .ruff_cache
 
 .PHONY: lint-tools static-checks lint-all
-lint-all static-checks: export PATH := $(CURDIR)/ci/lint/.tools/bin:$(PATH)
+lint-all static-checks: export PATH := $(CURDIR)/ci/lint/.tools/bin:$(CURDIR)/.lint-venv/bin:$(PATH)
 
 lint-tools:
 	bash ci/lint/setup.sh

@@ -2,6 +2,7 @@ __pycache__/
 *.pyc
 *.log
 .venv/
+.lint-venv/
 /.env
 /.env.*
 !/.env.example
