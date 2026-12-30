@@ -24,7 +24,7 @@
     "@effect/platform-bun": "4.2.2",
     "@effect/platform-node": "4.2.2",
     "@types/bun": "^1.5.0",
-    "@types/node": "^25.6.0",
+    "@types/node": "^26.6.12",
     "alchemy": "2.0.0-beta.88",
     "effect": "4.2.2",
     "oxlint": "1.99.0",
