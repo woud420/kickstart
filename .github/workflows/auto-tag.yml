@@ -88,4 +88,9 @@ jobs:
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git tag -a "$TAG" -m "Release $TAG"
           git push origin "refs/tags/$TAG"
+          tag_commit=$(git ls-remote --exit-code origin "refs/tags/$TAG^{}" | cut -f1)
+          if [ "$tag_commit" != "$(git rev-parse HEAD)" ]; then
+            echo "::error::Could not verify $TAG on the release commit. Inspect the remote tag before retrying."
+            exit 1
+          fi
           echo "Pushed $TAG. The release workflow takes it from here."

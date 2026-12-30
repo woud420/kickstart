@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+python3 ci/lint/pins.py
+
 actionlint -shellcheck= -pyflakes=
 
 git ls-files -z -- '*.md' | xargs -0 npx --yes markdownlint-cli@0.50.1 --config ci/lint/markdown.json
@@ -15,3 +17,4 @@ git ls-files -z -- '*.sh' | xargs -0 shellcheck --include=2148,2164,3010,3040,20
 )
 
 deslop-please --lang python --ignore tangle,field-leak,shallow-module,wide-directory,long-file,time-in-test
+bash ci/lint/package-cycles.sh
