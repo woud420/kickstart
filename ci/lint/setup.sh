@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+python3 ci/lint/pins.py
+
 # Install only in this checkout. Each row pins the archive and its binary member.
 platform=$(uname -s)-$(uname -m)
 dest=ci/lint/.tools
@@ -25,3 +27,6 @@ fi
 
 make check-lock
 poetry install --no-interaction
+# The source audits walk every Python file under ci/, including ignored files.
+python3 -m venv .lint-venv
+.lint-venv/bin/python -m pip install --disable-pip-version-check ruff==0.17.8 complexipy==7.0.0

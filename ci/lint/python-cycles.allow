@@ -1,0 +1,2 @@
+# extension_manager imports stack dependencies. stack imports utils types and errors.
+module-cycle src.stack,src.utils

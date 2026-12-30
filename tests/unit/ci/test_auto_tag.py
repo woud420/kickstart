@@ -54,3 +54,45 @@ def test_auto_tag_uses_exact_fetched_tag_without_remote_access(tmp_path: Path, e
         check=True,
     )
     assert output.read_text(encoding="utf-8").splitlines() == ["tag=v1.2.3", f"exists={expected}"]
+
+
+def test_new_release_tag_points_to_bump_and_is_not_moved(tmp_path: Path) -> None:
+    origin = tmp_path / "origin.git"
+    work = tmp_path / "work"
+    work.mkdir()
+    gh = tmp_path / "gh"
+    gh.write_text('#!/bin/sh\n[ "$*" = "auth setup-git --hostname github.com" ]\n', encoding="utf-8")
+    gh.chmod(0o700)
+    output = tmp_path / "outputs"
+    env = {
+        "PATH": f"{tmp_path}{os.pathsep}{os.environ['PATH']}",
+        "HOME": str(tmp_path),
+        "GIT_CONFIG_NOSYSTEM": "1",
+        "GIT_ALLOW_PROTOCOL": "file",
+        "GITHUB_OUTPUT": str(output),
+        "GH_TOKEN": "offline-test",
+        "TAG": "v1.2.3",
+    }
+
+    def run(*args: str) -> str:
+        return subprocess.run(args, cwd=work, env=env, text=True, capture_output=True, check=True).stdout.strip()
+
+    run("git", "init", "-q", "--bare", str(origin))
+    run("git", "init", "-q")
+    run("git", "remote", "add", "origin", str(origin))
+    (work / "pyproject.toml").write_text('[project]\nversion = "1.2.3"\n', encoding="utf-8")
+    run("git", "add", "pyproject.toml")
+    run("git", "-c", "user.name=Test", "-c", "user.email=ci@test.invalid", "commit", "-qm", "bump")
+    bump = run("git", "rev-parse", "HEAD")
+    version = next(step for step in STEPS if step.get("id") == "version")
+    push = next(step for step in STEPS if "git push" in step.get("run", ""))
+    run("bash", "-e", "-c", version["run"])
+    assert output.read_text(encoding="utf-8").splitlines() == ["tag=v1.2.3", "exists=false"]
+    run("bash", "-e", "-c", push["run"])
+    assert run("git", "-C", str(origin), "cat-file", "-t", "v1.2.3") == "tag"
+
+    run("git", "commit", "--allow-empty", "-qm", "later change")
+    output.unlink()
+    run("bash", "-e", "-c", version["run"])
+    assert output.read_text(encoding="utf-8").splitlines() == ["tag=v1.2.3", "exists=true"]
+    assert run("git", "-C", str(origin), "rev-parse", "v1.2.3^{}") == bump

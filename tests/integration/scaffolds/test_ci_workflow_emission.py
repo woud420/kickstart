@@ -18,6 +18,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 import pytest
+import yaml
 
 CI_WORKFLOW_PATH = ".github/workflows/ci.yml"
 
@@ -89,6 +90,33 @@ def _generate(kickstart_run, spec: ScaffoldSpec, root: Path) -> Path:
     return root / name
 
 
+def _runs_check(workflow: str) -> bool:
+    # Inspect generated templates only. User-owned workflows may use other commands.
+    document = yaml.load(workflow, Loader=yaml.BaseLoader)
+    triggers = document.get("on", {})
+    job = document.get("jobs", {}).get("check", {})
+    if not {"pull_request", "push"}.issubset(triggers) or "if" in job or "continue-on-error" in job:
+        return False
+    return any(
+        step.get("run", "").strip() == "make check" and "if" not in step and "continue-on-error" not in step
+        for step in job.get("steps", [])
+    )
+
+
+@pytest.mark.parametrize(
+    "step",
+    [
+        "name: make check",
+        "run: echo make check",
+        "run: true # make check",
+        "{run: make check, if: false}",
+        "{run: make check, continue-on-error: true}",
+    ],
+)
+def test_check_step_cannot_be_bypassed(step: str) -> None:
+    assert not _runs_check(f"on: [pull_request, push]\njobs:\n  check:\n    steps:\n      - {step}\n")
+
+
 @pytest.mark.parametrize("spec", SCAFFOLDS_THAT_EMIT_CI)
 def test_scaffold_emits_ci_workflow(kickstart_run, spec: ScaffoldSpec) -> None:
     with tempfile.TemporaryDirectory() as tmpdir:
@@ -100,8 +128,8 @@ def test_scaffold_emits_ci_workflow(kickstart_run, spec: ScaffoldSpec) -> None:
             f"Directory contents: {sorted(p.relative_to(project_root) for p in project_root.rglob('*') if p.is_file())}"
         )
 
-        ci_content = ci_file.read_text()
-        assert "make check" in ci_content, f"{spec.label} CI workflow does not invoke `make check`:\n{ci_content}"
+        ci_content = ci_file.read_text(encoding="utf-8")
+        assert _runs_check(ci_content), f"{spec.label} CI workflow does not enforce `make check`:\n{ci_content}"
 
 
 @pytest.mark.parametrize("spec", SCAFFOLDS_THAT_EMIT_CI)
@@ -129,7 +157,6 @@ def test_dockerfile_and_docker_build_target_agree(kickstart_run, spec: ScaffoldS
 
 @pytest.mark.parametrize("runtime", ["kubernetes", "cloudflare-workers"])
 def test_system_deploy_workflow_preserves_yaml_field_boundaries(kickstart_run, tmp_path: Path, runtime: str) -> None:
-    import yaml
     from yaml.nodes import MappingNode, ScalarNode, SequenceNode
 
     completed = kickstart_run(

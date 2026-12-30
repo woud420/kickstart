@@ -132,7 +132,7 @@ clean:
 	@rm -rf build/ dist/ kickstart *.egg-info kickstart.spec .pytest_cache .ruff_cache
 
 .PHONY: lint-tools static-checks lint-all
-lint-all static-checks: export PATH := $(CURDIR)/ci/lint/.tools/bin:$(PATH)
+lint-all static-checks: export PATH := $(CURDIR)/ci/lint/.tools/bin:$(CURDIR)/.lint-venv/bin:$(PATH)
 
 lint-tools:
 	bash ci/lint/setup.sh
@@ -149,3 +149,4 @@ lint-all: static-checks check-lock lint type-hygiene import-hygiene template-aud
 	$(POETRY_RUN) kickstart drift .
 	$(POETRY_RUN) pytest tests/integration/scaffolds/test_ci_workflow_emission.py::test_scaffold_emits_ci_workflow
 	cd website && bun install --frozen-lockfile && bun run lint && bun run typecheck
+	python3 ci/lint/new_code.py
