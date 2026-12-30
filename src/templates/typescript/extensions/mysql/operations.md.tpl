@@ -91,7 +91,9 @@ it gets back, so an unfinished transaction is rolled back, not committed.
 holds the database password; supply it to deployed containers from a secret
 store. This scaffold does not provision a MySQL server, volume, backups or TLS
 settings. For deployed services, connect over TLS with
-`createDatabasePool(url, { ssl: { ca, rejectUnauthorized: true } })`. A pinned
-public key protects the login password on an unencrypted connection, while
-queries and results remain unencrypted. Obtain the key through a trusted
-channel.
+`createDatabasePool(url, { ssl: { ca, rejectUnauthorized: true, verifyIdentity: true } })`
+and a `DATABASE_URL` host name that the server's certificate covers. mysql2
+leaves `verifyIdentity` off by default, and without it accepts any certificate
+the CA signed, whichever server it was issued to. A pinned public key protects
+the login password on an unencrypted connection, while queries and results
+remain unencrypted. Obtain the key through a trusted channel.
