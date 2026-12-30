@@ -42,8 +42,9 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v7
         with:
+          # Fetch tags with the read-only job token. Only a new tag needs write access.
           fetch-depth: 0
-          token: ${{ secrets.RELEASE_TAG_TOKEN || github.token }}
+          persist-credentials: false
 
       - name: Set up Python
         uses: actions/setup-python@v7
@@ -55,36 +56,36 @@ jobs:
         run: |
           VERSION=$(python3 -c "import tomllib; print(tomllib.load(open('pyproject.toml','rb'))['project']['version'])")
           echo "tag=v${VERSION}" >> "$GITHUB_OUTPUT"
-          if git ls-remote --exit-code --tags origin "refs/tags/v${VERSION}" >/dev/null 2>&1; then
+          if git show-ref --verify --quiet "refs/tags/v${VERSION}"; then
             echo "exists=true" >> "$GITHUB_OUTPUT"
             echo "Tag v${VERSION} already exists; nothing to do."
-          else
+          elif [ "$?" -eq 1 ]; then
             echo "exists=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "::error::Could not check the fetched release tags."
+            exit 1
           fi
 
       - name: Validate release policy
         if: steps.version.outputs.exists == 'false'
-        run: make release-check TAG="${{ steps.version.outputs.tag }}"
-
-      # This step only executes when a new tag is genuinely needed (the
-      # paths trigger plus the exists guard above), so failing here has
-      # zero false positives — and unlike a notice on a green run, a
-      # failed run notifies the merge author.
-      - name: Check tagging credentials
-        if: steps.version.outputs.exists == 'false'
         env:
-          RELEASE_TAG_TOKEN: ${{ secrets.RELEASE_TAG_TOKEN }}
-        run: |
-          if [ -z "$RELEASE_TAG_TOKEN" ]; then
-            echo "::error::RELEASE_TAG_TOKEN is not configured — ${{ steps.version.outputs.tag }} is merged but cannot be auto-tagged, and tags pushed with the default GITHUB_TOKEN cannot trigger the release workflow. Tag manually per docs/release-policy.md, then configure the secret so the next bump tags itself."
-            exit 1
-          fi
+          TAG: ${{ steps.version.outputs.tag }}
+        run: make release-check TAG="$TAG"
 
       - name: Create and push release tag
         if: steps.version.outputs.exists == 'false'
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
+          GH_TOKEN: ${{ secrets.RELEASE_TAG_TOKEN }}
         run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::error::RELEASE_TAG_TOKEN is required to publish $TAG and trigger the release workflow. See docs/release-policy.md for manual tagging."
+            exit 1
+          fi
+
+          gh auth setup-git --hostname github.com
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git tag -a "${{ steps.version.outputs.tag }}" -m "Release ${{ steps.version.outputs.tag }}"
-          git push origin "${{ steps.version.outputs.tag }}"
-          echo "Pushed ${{ steps.version.outputs.tag }}; the release workflow takes it from here."
+          git tag -a "$TAG" -m "Release $TAG"
+          git push origin "refs/tags/$TAG"
+          echo "Pushed $TAG. The release workflow takes it from here."
