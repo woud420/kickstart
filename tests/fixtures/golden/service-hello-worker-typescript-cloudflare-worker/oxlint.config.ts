@@ -6,6 +6,7 @@ export default defineConfig({
   env: cloudflare.env,
   ignorePatterns: [...cloudflare.ignorePatterns, "dist/**", "build/**", "coverage/**", ".cache/**"],
   rules: {
+    "no-console": "warn",
     "no-unassigned-vars": "error",
     "no-unused-vars": [
       "error",

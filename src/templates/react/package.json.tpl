@@ -13,7 +13,7 @@
     "preview": "bun --bun vite preview --host 0.0.0.0",
     "test": "bun --bun vitest run --dir tests --globals --environment=node",
     "typecheck": "bun --bun tsc -b --noEmit",
-    "lint": "bun --bun oxlint . --deny-warnings",
+    "lint": "bun --bun oxlint .",
     "lint:fix": "bun --bun oxlint . --fix",
     "format": "bun --bun prettier --write .",
     "format:check": "bun --bun prettier --check ."

@@ -16,7 +16,7 @@
     "start": "bun ./bin/run.js check",
     "test": "bun --bun vitest run --dir tests",
     "typecheck": "bun --bun tsc -p tsconfig.json --noEmit",
-    "lint": "bun --bun oxlint . --deny-warnings",
+    "lint": "bun --bun oxlint .",
     "lint:fix": "bun --bun oxlint . --fix",
     "format": "bun --bun prettier --write .",
     "format:check": "bun --bun prettier --check ."
