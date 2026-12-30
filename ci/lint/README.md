@@ -23,6 +23,13 @@ Only the listed test keys may read the clock or wait. Review new keys explicitly
 Ruff checks DTZ001 across tracked Python. The rejection test deliberately
 removes the timezone from a valid timestamp to exercise the invalid input.
 
+## Worker boundary
+
+Runtime files cannot import Alchemy or access global fetch directly.
+Cloudflare service and asset bindings remain available. The dependency check
+follows transitive imports from the Worker entry point.
+The deployment release-link request uses the same ten-second limit as the health probe.
+
 ## Updating tools
 
 Update every platform row in `tools.lock` from the same upstream release.

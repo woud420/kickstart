@@ -24,7 +24,11 @@ function workerNameForStage(serviceName: string, stage: string): string {
 
 // A deploy whose release links 404 is a defect, so a missing GitHub release aborts it.
 const releaseUrlResolves = (releaseUrl: string) =>
-  Effect.tryPromise(() => fetch(releaseUrl, { method: "HEAD", redirect: "follow" })).pipe(
+  Effect.tryPromise(() => fetch(releaseUrl, {
+    method: "HEAD",
+    redirect: "follow",
+    signal: AbortSignal.timeout(10_000),
+  })).pipe(
     Effect.flatMap((response) =>
       response.ok
         ? Effect.void

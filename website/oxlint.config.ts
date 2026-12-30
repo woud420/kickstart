@@ -21,6 +21,17 @@ export default defineConfig({
     "typescript/no-this-alias": "error",
   },
   overrides: [
+    {
+      files: ["src/**/*.{ts,tsx,js,mjs}"],
+      rules: {
+        "no-restricted-globals": ["error", "fetch"],
+        "no-restricted-properties": ["error", { object: "globalThis", property: "fetch" }],
+        "no-restricted-imports": [
+          "error",
+          { patterns: ["alchemy", "alchemy/*", "@alchemy.run/*"] },
+        ],
+      },
+    },
     { files: ["**/*.{ts,tsx,mts,cts}"], rules: { "typescript/no-explicit-any": "error" } },
     { files: ["scripts/**"], rules: { "no-console": "off" } },
     { files: ["alchemy.run.ts"], rules: { "import/no-namespace": "off" } },
