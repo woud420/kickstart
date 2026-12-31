@@ -187,7 +187,8 @@ root. Add a service for each contained project you want to run locally, with its
 directory as the build context (`../../services/api` for `services/api`). Until
 one exists, `make compose-up` fails with Docker Compose's `no service selected`
 and `make compose-down` only warns that there is nothing to remove. The root has
-no `dev` target; run a member's `make dev` from its own directory.
+no `dev` target; run a service's, frontend's or CLI's `make dev` from its own
+directory. Libraries have no `dev` target either.
 
 A project inside the system but outside those slots stays standalone, and so
 does a system created inside another system; kickstart prints why. A system

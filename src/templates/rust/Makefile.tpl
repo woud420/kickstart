@@ -1,4 +1,7 @@
-.PHONY: install dev test typecheck check build lint fmt format-check clean{% if has_docker %} docker-build{% endif %}
+{% set kind_label = kind_label | default("service") %}
+{% set dev_command = dev_command | default("cargo run") %}
+{% set package_label = "Rust" if kind_label == "service" else "Rust " ~ kind_label %}
+.PHONY: install{{ " dev" if dev_command }} test typecheck check build lint fmt format-check clean{% if has_docker %} docker-build{% endif %}
 
 {% include "_shared/make_logging.mk.tpl" %}
 {% if has_docker %}{% include "_shared/make_docker.mk.tpl" %}{% endif %}
@@ -7,10 +10,12 @@ install:
 	@$(call log,Fetching Rust dependencies)
 	@cargo fetch
 
+{% if dev_command %}
 dev: install
-	@$(call log,Running Rust service)
-	@cargo run
+	@$(call log,Running Rust {{ kind_label }})
+	@{{ dev_command }}
 
+{% endif %}
 test: install
 	@$(call log,Running Rust tests)
 	@cargo test
@@ -22,7 +27,7 @@ typecheck: install
 {% include "_shared/make_check.mk.tpl" %}
 
 build: install
-	@$(call log,Building Rust release)
+	@$(call log,Building {{ package_label }} release)
 	@cargo build --release
 
 fmt:
