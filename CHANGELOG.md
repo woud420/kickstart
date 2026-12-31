@@ -11,6 +11,100 @@ if a merged version ever sits untagged.
 
 Release mechanics live in [docs/release-policy.md](docs/release-policy.md).
 
+## v0.5.0 - 2026-12-30
+
+Services can now start with MySQL or SQLite in Python, Rust and TypeScript, and
+TypeScript projects run on Bun. Projects created inside a system are wired into
+its checks, and existing repositories can move to the current scaffold standard
+with `kickstart adopt --apply`. This release also adds a Homebrew tap,
+Compose-only systems, and generated HTTP route policies.
+
+### Added
+
+- `--database mysql` for Python/FastAPI, Rust and TypeScript container services,
+  and `--database sqlite` for Rust and TypeScript container services. Each adds a
+  client, tests and an operations guide.
+- `kickstart adopt REPO` previews the managed docs that differ from the current
+  standard, and `--apply` updates them. It also creates and records the managed
+  docs added since the project was generated.
+- `kickstart amend` corrects one fact recorded in `.kickstart/scaffold.json` and
+  re-renders the managed docs that depend on it.
+- `kickstart ownership PATH...` reports whether each path is managed by kickstart
+  and in sync. `--staged` reads the Git index, for use in commit hooks.
+- `kickstart drift` and `adopt --check` report recorded facts, such as JWT auth or
+  Terraform, that the repository no longer supports.
+- `kickstart create system NAME --runtime local` generates a Docker Compose system
+  without Kubernetes, Terraform or a deploy workflow.
+- `--route-policy-origin` generates an HTTP route policy for a service, checked by
+  `make check`, and an action that checks a deployment against it.
+- Every standalone project and system gets a Dependabot configuration, a docs
+  index, and `docs/ideas/` and `docs/plans/` with their naming rules.
+- Install with Homebrew: `brew install woud420/tap/kickstart`.
+- The website has usage guides and reference pages, with Markdown exports for
+  agents.
+
+### Changed
+
+- Generated TypeScript projects run, test, lint and build on Bun. Only a Worker's
+  `make dev` still needs Node.js 24 or later, because `wrangler dev` does not serve
+  requests under Bun.
+- Generated TypeScript projects lint with type-aware Oxlint and Cloudflare's shared
+  rules instead of ESLint. `console` calls are warnings and do not fail
+  `make check`.
+- A project created in a system's component slot is a member of that system. The
+  system's `make` targets and CI run its checks, and it has no `.github/` of its
+  own.
+- New Python services start with a health route only. `--example` adds the sample
+  users code, and for PostgreSQL its migration.
+- New system Compose files start empty, without placeholder app, PostgreSQL and
+  Redis services.
+- Generated Python projects support Python 3.12 to 3.15, use Poetry 2.5.2 and
+  declare dependencies only in `pyproject.toml`. Generated projects also pin
+  TypeScript 7.0.2, Rust 1.100.0 and Bun 1.5.0.
+- `kickstart plan` checks only the docs the project records as managed, matching
+  `adopt`.
+- `adopt --check` requires `docs/ideas/` and `docs/plans/`, and reports spec and
+  plan files left at the repository root.
+- The architecture README's Layout list belongs to the project. kickstart no longer
+  checks or rewrites it.
+- CLI telemetry turns off IP-based location enrichment.
+
+### Fixed
+
+- Generated Rust container services listen on every interface. They listened only
+  on loopback, so a published container port got no response.
+- Generated Helm charts run services as a numeric non-root user and probe routes
+  the service serves. `--helm` is refused for C++, which has no HTTP server.
+- Python service images no longer include test and lint tools.
+- `kickstart uninstall` exits 0 when it removes the copy it runs from, and
+  `--clean-path` cleans the shell file.
+- `kickstart create` fails when a setup step cannot write a file, instead of
+  reporting success.
+- `kickstart migrate` says when a manifest is already on schema 4.0.
+- `kickstart --help` and other commands that need no network or manifest checks no
+  longer load the libraries for them.
+
+### Removed
+
+- The `mono` and `monorepo` project types. Use `kickstart create system NAME
+  --workspace-tooling bun-turbo`.
+
+### Upgrading from v0.4.6
+
+Update kickstart with `brew upgrade woud420/tap/kickstart` for Homebrew, or
+`kickstart upgrade` for a standalone install.
+
+Existing projects keep working as they are, but `adopt --check` reports the new
+docs as missing. In a repository with a schema 4.0 manifest, run `kickstart adopt`
+to see the changes and `kickstart adopt --apply` to write them. Migrate older
+manifests first with `kickstart migrate --apply`.
+
+kickstart v0.4.6 and older cannot read a manifest written by v0.5.0, so update
+kickstart for everyone who works on a project, and in its CI, before applying.
+`adopt` updates managed docs and the manifest only. It does not change
+application code, so the fixes to generated services above do not reach existing
+projects.
+
 ## v0.4.6 - 2026-10-20
 
 Scaffolds now record their provenance and ownership in schema 4.0 manifests,
