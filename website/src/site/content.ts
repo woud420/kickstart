@@ -34,10 +34,10 @@ export interface ReleaseNote {
 }
 
 export const defaultProjectMeta: ProjectMeta = {
-  latestVersion: "0.4.6",
+  latestVersion: "0.5.0",
   supportedFrom: "0.4.0",
   repositoryUrl: "https://github.com/woud420/kickstart",
-  releaseUrl: "https://github.com/woud420/kickstart/releases/tag/v0.4.6",
+  releaseUrl: "https://github.com/woud420/kickstart/releases/tag/v0.5.0",
 };
 
 const agentContract: GeneratedComponent = {
@@ -272,6 +272,16 @@ export const isNotPoints: Array<PositioningPoint> = [
 ];
 
 export const releaseNotes: Array<ReleaseNote> = [
+  {
+    version: "0.5.0",
+    title: "More databases, TypeScript on Bun, and upgrades for existing projects",
+    body: "Python, Rust and TypeScript services can start with MySQL or SQLite, TypeScript projects run on Bun, and existing repositories can move to the current standard.",
+    highlights: [
+      "`--database mysql` and `--database sqlite` work for Python, Rust and TypeScript container services.",
+      "`kickstart adopt` previews updates to the docs it manages in an existing project; `--apply` writes them.",
+      "Projects created inside a system run in its checks, and `--runtime local` creates a system that needs only Docker Compose.",
+    ],
+  },
   {
     version: "0.4.6",
     title: "Scaffold migration, ownership checks, and external I/O export",
