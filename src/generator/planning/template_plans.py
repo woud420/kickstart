@@ -10,6 +10,16 @@ from src.stack.templates import (
     typescript_tooling_templates,
 )
 from src.stack.types import TemplateConfig
+from src.utils.types import TemplateVars
+
+# Each CLI's `make dev` runs its sample `check` command through the language Makefile's runner.
+_CLI_DEV_COMMANDS = {
+    "python": "python -m src.main check",
+    "rust": "cargo run -- check",
+    "typescript": "run dev",
+}
+# A library has nothing to run, so its Makefile and README offer no `dev` target.
+_LIBRARY_VARS: TemplateVars = {"kind_label": "library", "dev_command": ""}
 
 
 def frontend_template_plan() -> TemplatePlan:
@@ -40,7 +50,11 @@ def library_template_plan(language: str) -> TemplatePlan:
 def cli_template_plan(language: str) -> TemplatePlan:
     common = [
         TemplateConfig(".gitignore", f"{language}/gitignore.tpl"),
-        TemplateConfig("Makefile", f"cli/{language}/Makefile.tpl"),
+        TemplateConfig(
+            "Makefile",
+            f"{language}/Makefile.tpl",
+            {"kind_label": "CLI", "dev_command": _CLI_DEV_COMMANDS.get(language, "")},
+        ),
         TemplateConfig("README.md", f"cli/{language}/README.md.tpl"),
         *language_ci_workflow(language),
         *dependabot_config(*language_package_ecosystems(language)),
@@ -121,8 +135,8 @@ def _package_template_plan(language: str) -> TemplatePlan:
     return TemplatePlan.from_templates(
         [
             TemplateConfig(".gitignore", f"{language}/gitignore.tpl"),
-            TemplateConfig("Makefile", f"{language}/Makefile.tpl"),
-            TemplateConfig("README.md", f"{language}/README.md.tpl"),
+            TemplateConfig("Makefile", f"{language}/Makefile.tpl", _LIBRARY_VARS),
+            TemplateConfig("README.md", f"{language}/README.md.tpl", _LIBRARY_VARS),
             *language_ci_workflow(language),
             *dependabot_config(*language_package_ecosystems(language)),
         ]

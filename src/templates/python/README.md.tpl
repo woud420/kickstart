@@ -5,9 +5,11 @@ A Python service with FastAPI (or a `--framework minimal` standard-library HTTP 
 ## Development
 
 ```bash
+{% if kind_label != "library" %}
 # Run the service
 make dev
 
+{% endif %}
 # Run tests
 make test
 
@@ -18,7 +20,7 @@ make build
 make check
 ```
 
-Other canonical targets: `make fmt`, `make format-check`, `make typecheck`, `make docker-build`.
+Other canonical targets: `make fmt`, `make format-check`, `make typecheck`{% if kind_label != "library" %}, `make docker-build`{% endif %}.
 
 ## Project Structure
 

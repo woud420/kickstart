@@ -5,9 +5,11 @@ A Rust service with Actix-web.
 ## Development
 
 ```bash
+{% if kind_label != "library" %}
 # Run the service
 make dev
 
+{% endif %}
 # Run tests
 make test
 

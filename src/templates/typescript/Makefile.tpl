@@ -1,5 +1,11 @@
-.PHONY: install dev test typecheck check build run lint fmt format-check{% if has_docker %} docker-build{% endif %}
+{% set kind_label = kind_label | default("service") %}
+{% set dev_command = dev_command | default("run dev") %}
+{% set package_label = "TypeScript" if kind_label == "service" else "TypeScript " ~ kind_label %}
+.PHONY: install{{ " dev" if dev_command }} test typecheck check build run lint fmt format-check{% if has_docker %} docker-build{% endif %}
 
+{% if kind_label == "CLI" %}
+
+{% endif %}
 BUN ?= bun
 BUN_TMPDIR ?= $(CURDIR)/.tmp
 BUN_CACHE_DIR ?= $(CURDIR)/.cache/bun
@@ -8,14 +14,16 @@ BUN_ENV = TMPDIR=$(BUN_TMPDIR) XDG_CACHE_HOME=$(CURDIR)/.cache BUN_INSTALL_CACHE
 {% if has_docker %}{% include "_shared/make_docker.mk.tpl" %}{% endif %}
 
 install:
-	@$(call log,Installing TypeScript dependencies)
+	@$(call log,Installing {{ package_label }} dependencies)
 	@mkdir -p $(BUN_TMPDIR) $(BUN_CACHE_DIR)/install
 	@$(BUN_ENV) $(BUN) install
 
-dev:
-	@$(call log,Starting TypeScript dev server)
-	@$(BUN_ENV) $(BUN) run dev
+{% if dev_command %}
+dev:{{ " install" if kind_label != "service" }}
+	@$(call log,{{ "Starting TypeScript dev server" if kind_label == "service" else "Running " ~ package_label }})
+	@$(BUN_ENV) $(BUN) {{ dev_command }}
 
+{% endif %}
 test: install
 	@$(call log,Running TypeScript tests)
 	@$(BUN_ENV) $(BUN) run test
@@ -39,10 +47,12 @@ format-check: install
 {% include "_shared/make_check.mk.tpl" %}
 
 build: install
-	@$(call log,Building TypeScript service)
+	@$(call log,Building TypeScript {{ kind_label }})
 	@$(BUN_ENV) $(BUN) run build
 
 run: build
-	@$(call log,Running TypeScript service)
+	@$(call log,Running {{ "built " if kind_label != "service" }}TypeScript {{ kind_label }})
 	@$(BUN_ENV) $(BUN) start
+{% if kind_label == "service" %}
 
+{% endif %}

@@ -79,8 +79,8 @@ def test_library_create_python_success_with_gh(mock_create_repo):
 
         expected_common_calls = [
             call(".gitignore", "python/gitignore.tpl"),
-            call("Makefile", "python/Makefile.tpl"),
-            call("README.md", "python/README.md.tpl"),
+            call("Makefile", "python/Makefile.tpl", kind_label="library", dev_command=""),
+            call("README.md", "python/README.md.tpl", kind_label="library", dev_command=""),
         ]
 
         expected_python_call = call("pyproject.toml", "python/pyproject.toml.tpl")
@@ -107,8 +107,8 @@ def test_library_create_rust_success(mock_create_repo):
 
         expected_common_calls = [
             call(".gitignore", "rust/gitignore.tpl"),
-            call("Makefile", "rust/Makefile.tpl"),
-            call("README.md", "rust/README.md.tpl"),
+            call("Makefile", "rust/Makefile.tpl", kind_label="library", dev_command=""),
+            call("README.md", "rust/README.md.tpl", kind_label="library", dev_command=""),
         ]
 
         expected_rust_call = call("Cargo.toml", "rust/Cargo.lib.toml.tpl")
@@ -171,7 +171,7 @@ def test_cli_create_python_success_with_gh(mock_create_repo):
 
         expected_template_calls = [
             call(".gitignore", "python/gitignore.tpl"),
-            call("Makefile", "cli/python/Makefile.tpl"),
+            call("Makefile", "python/Makefile.tpl", kind_label="CLI", dev_command="python -m src.main check"),
             call("README.md", "cli/python/README.md.tpl"),
             call("pyproject.toml", "python/pyproject.cli.toml.tpl"),
             call("src/main.py", "cli/python/src/main.py.tpl"),
@@ -204,7 +204,7 @@ def test_cli_create_rust_success(mock_create_repo):
 
         expected_template_calls = [
             call(".gitignore", "rust/gitignore.tpl"),
-            call("Makefile", "cli/rust/Makefile.tpl"),
+            call("Makefile", "rust/Makefile.tpl", kind_label="CLI", dev_command="cargo run -- check"),
             call("README.md", "cli/rust/README.md.tpl"),
             call("Cargo.toml", "rust/Cargo.cli.toml.tpl"),
             call("src/main.rs", "cli/rust/src/main.rs.tpl"),
@@ -236,7 +236,7 @@ def test_cli_create_typescript_success(mock_create_repo):
 
         expected_template_calls = [
             call(".gitignore", "typescript/gitignore.tpl"),
-            call("Makefile", "cli/typescript/Makefile.tpl"),
+            call("Makefile", "typescript/Makefile.tpl", kind_label="CLI", dev_command="run dev"),
             call("README.md", "cli/typescript/README.md.tpl"),
             call("package.json", "cli/typescript/package.json.tpl"),
             call("tsconfig.json", "cli/typescript/tsconfig.json.tpl"),
